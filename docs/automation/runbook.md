@@ -57,17 +57,17 @@ One step per run. If tests cannot be made to pass, still open the pull request, 
 
 ## Reviewer
 
-1. For each open pull request into `next` (oldest first):
+1. For each open pull request into `next` (oldest first). A step, fix or watch pull request opened against `main` by mistake gets its base changed first: `gh api -X PATCH repos/chinmayvasdev23-a11y/horror-fighter/pulls/<n> -f base=next`.
    1. Check out its branch; merge `next` into it if it is behind.
-   2. Run the static check, the full test suite, and `tools/ci/capture.sh` (all scenarios). Look at every sheet in `tests/output/sheets/`.
+   2. Run the static check, the full test suite, and `tools/ci/capture.sh` (all scenarios). Look at every sheet in `tests/output/sheets/`. Tiles are 480×270, too small to read the overlay text or see a small or dark figure: open the full shot in `tests/output/shots/` for any tile you cannot judge, and for every shot the pull request is about.
    3. Read the diff against the step's card, `AGENTS.md` and the technical design. Check what tests miss: gameplay timing kept in data, telegraph rules, layers not calling upward, no fairness problems, no leftover debug code.
-   4. If it is right and this run did not change it: set the card to "Done (<date>)" on the branch, push, squash-merge it into `next`, and note it for the log.
+   4. If it is right and this run did not change it (setting its card to Done does not count as a change): set the card to "Done (<date>)" on the branch, push, squash-merge it into `next`, and note it for the log.
    5. If it needs small fixes: make them on the branch and push. The next reviewer run reviews and merges it (a run never merges a pull request it changed).
    6. If the approach is wrong: comment with what to change, add "Needs rework: <reason>" to the card, and close it if a fresh start is better.
 2. If no pull request is waiting and an Opus step (or Opus fix step) is available, build it the builder's way, into `next`. The next reviewer run reviews and merges it.
 3. Owner feedback: if the owner has reported problems (comments by the owner on issue #1, or notes under "Owner notes" in `gates.md`), turn each into a fix card `S<stage>.F<n>` in `docs/plan/build_plan.md` with the model that should build it, on a branch into `next`.
 4. Milestones: see Gates.
-5. Keep one open pull request from `next` into `main`, titled "Milestone batch: <what it holds>". Update its description every run: the steps it holds, test and screenshot results, and what the owner should play if a milestone is waiting. The owner merges it.
+5. Keep one open pull request from `next` into `main`, titled "Milestone batch: <what it holds>". Update its description every run: the steps it holds, test and screenshot results, and what the owner should play if a milestone is waiting. The owner merges it with "Create a merge commit", not squash or rebase: otherwise `next` and `main` share no history and the following batch shows every earlier step again, with conflicts.
 6. Keep `docs/plan/build_plan.md` and the project brief's status current. The Claude Project syncs this repository, so the repository is the copy that counts.
 7. Post a summary on issue #1: merged into `next`, sent back, built, waiting for the owner, and what is next.
 
