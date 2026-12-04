@@ -20,7 +20,7 @@ var weight: float = 1.0
 var in_wind_up: bool = false
 
 
-static func target_weight(action: ActionDefinition, time: float, fade_time: float, recover_time: float) -> float:
+static func target_weight(action: ActionDefinition, time: float, fade_length: float, recover_length: float) -> float:
 	if action == null:
 		return 1.0
 	var first: float = action.first_active_time()
@@ -31,14 +31,14 @@ static func target_weight(action: ActionDefinition, time: float, fade_time: floa
 	var floor_weight: float = 0.0
 	if action.telegraph != null:
 		floor_weight = 1.0 - clampf(action.telegraph.strength, 0.0, 1.0)
-	var fade: float = 0.0
+	var blend: float = 0.0
 	if time < first:
-		fade = clampf((first - time) / maxf(fade_time, 0.0001), 0.0, 1.0)
+		blend = clampf((first - time) / maxf(fade_length, 0.0001), 0.0, 1.0)
 	else:
 		var last_end: float = last_active_end(action)
 		if time > last_end:
-			fade = clampf((time - last_end) / maxf(recover_time, 0.0001), 0.0, 1.0)
-	return lerpf(floor_weight, 1.0, fade)
+			blend = clampf((time - last_end) / maxf(recover_length, 0.0001), 0.0, 1.0)
+	return lerpf(floor_weight, 1.0, blend)
 
 
 static func last_active_end(action: ActionDefinition) -> float:

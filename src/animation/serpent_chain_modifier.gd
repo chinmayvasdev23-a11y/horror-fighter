@@ -34,7 +34,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if _indices.size() < 2:
 		return
 	var to_world: Transform3D = skeleton.global_transform if skeleton.is_inside_tree() else skeleton.transform
-	var to_local: Transform3D = to_world.affine_inverse()
+	var world_to_skel: Transform3D = to_world.affine_inverse()
 	var anchor: Vector3 = to_world * skeleton.get_bone_global_pose(_indices[0]).origin
 	if _joints.size() != _indices.size():
 		_joints = PackedVector3Array()
@@ -46,7 +46,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		var child: int = _indices[i + 1]
 		var origin: Vector3 = skeleton.get_bone_global_pose(bone).origin
 		var current_dir: Vector3 = skeleton.get_bone_global_pose(child).origin - origin
-		var wanted_dir: Vector3 = to_local * _joints[i + 1] - origin
+		var wanted_dir: Vector3 = world_to_skel * _joints[i + 1] - origin
 		_aim_bone(skeleton, bone, current_dir, wanted_dir)
 
 
@@ -68,8 +68,8 @@ func _aim_bone(skeleton: Skeleton3D, bone: int, from_dir: Vector3, to_dir: Vecto
 	if from_dir.length_squared() < 0.0000001 or to_dir.length_squared() < 0.0000001:
 		return
 	var delta: Quaternion = Quaternion(from_dir.normalized(), to_dir.normalized())
-	var global_basis: Basis = skeleton.get_bone_global_pose(bone).basis.orthonormalized()
-	var new_global: Basis = Basis(delta) * global_basis
+	var bone_basis: Basis = skeleton.get_bone_global_pose(bone).basis.orthonormalized()
+	var new_global: Basis = Basis(delta) * bone_basis
 	var parent: int = skeleton.get_bone_parent(bone)
 	var parent_basis: Basis = Basis.IDENTITY
 	if parent >= 0:

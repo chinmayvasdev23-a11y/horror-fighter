@@ -10,14 +10,14 @@ extends UncannyModifier
 var _time: float = 0.0
 
 
-static func offset(time: float, seed_value: int, amplitude_deg: float, frequency: float) -> Vector3:
+static func offset(time: float, seed_value: int, amp_deg: float, freq: float) -> Vector3:
 	# Each component in [-1, 1] x amplitude: three sines with weights summing to 1.
 	var s: float = float(seed_value) * 1.618
 	var out: Vector3 = Vector3.ZERO
 	for axis: int in 3:
 		var p: float = s + float(axis) * 2.399
-		var v: float = 0.5 * sin(TAU * frequency * time + p) + 0.3 * sin(TAU * frequency * 1.731 * time + p * 1.7) + 0.2 * sin(TAU * frequency * 2.917 * time + p * 2.3)
-		out[axis] = v * amplitude_deg
+		var v: float = 0.5 * sin(TAU * freq * time + p) + 0.3 * sin(TAU * freq * 1.731 * time + p * 1.7) + 0.2 * sin(TAU * freq * 2.917 * time + p * 2.3)
+		out[axis] = v * amp_deg
 	return out
 
 

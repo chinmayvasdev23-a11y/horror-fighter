@@ -29,7 +29,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		return
 	var space: PhysicsDirectSpaceState3D = world.direct_space_state
 	var to_world: Transform3D = skeleton.global_transform
-	var to_local: Transform3D = to_world.affine_inverse()
+	var world_to_skel: Transform3D = to_world.affine_inverse()
 	var up: Vector3 = to_world.basis.y.normalized()
 	var limbs: int = mini(roots.size(), mini(mids.size(), tips.size()))
 	for i: int in limbs:
@@ -45,7 +45,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		if hit.is_empty():
 			continue
 		var hit_pos: Vector3 = hit["position"]
-		var target: Vector3 = to_local * SurfaceCrawler.limb_target(tip_world, to_world.origin, up, hit_pos)
+		var target: Vector3 = world_to_skel * SurfaceCrawler.limb_target(tip_world, to_world.origin, up, hit_pos)
 		var forward_pole: bool = pole_forward[i] if i < pole_forward.size() else true
 		_solve(skeleton, root, mid, tip, target, forward_pole)
 

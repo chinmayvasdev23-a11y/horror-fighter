@@ -910,6 +910,26 @@ class Checker:
         elif t and ":" not in t:
             self.check_member_on_type(t, name, recv_name, line)
 
+    def check_shadow(self, name: str, kind: str, line: int) -> None:
+        # Godot's SHADOWED_VARIABLE / SHADOWED_VARIABLE_BASE_CLASS warnings:
+        # a parameter or local named like a member of this class, a project
+        # base class or the engine base class. They print in the editor on
+        # every script reload, so they are errors here.
+        if not name or name == "_" or name.startswith("_"):
+            return
+        cur = self.info
+        guard = 0
+        while cur is not None and guard < 32:
+            guard += 1
+            if name in cur.vars or name in cur.consts or name in cur.funcs or name in cur.signals:
+                where = "the current class" if cur is self.info else f"the base class {cur.name}"
+                self.r.error(self.path, line, f'the {kind} "{name}" shadows a member declared in {where}; rename it')
+                return
+            cur, _ = self.p.base_of(cur)
+        root = self.p.engine_root_of(self.info)
+        if self.p.engine_member(root, name) is not None:
+            self.r.error(self.path, line, f'the {kind} "{name}" shadows a member of the engine base class {root}; rename it')
+
     def walk(self, node, scope: dict) -> None:
         if not _is_tree(node):
             return
@@ -918,12 +938,15 @@ class Checker:
         if d in ("func_def",):
             header = node.children[0]
             local = dict()
+            self._params = set()
             for ch in header.children[1:]:
                 if _is_tree(ch) and ch.data == "func_args":
                     for arg in ch.children:
                         if not _is_tree(arg):
                             continue
                         aname = _tok(arg.children[0])
+                        self.check_shadow(aname, "parameter", line)
+                        self._params.add(aname)
                         if arg.data in ("func_arg_typed", "func_arg_typed_default"):
                             atype = _tok(arg.children[1])
                             self.check_type(atype, line)
@@ -965,6 +988,9 @@ class Checker:
         if d in ("func_var_stmt",):
             inner = node.children[0]
             name = _tok(inner.children[0])
+            self.check_shadow(name, "local variable", line)
+            if name in getattr(self, "_params", set()):
+                self.r.error(self.path, line, f'local variable "{name}" has the same name as a parameter of its function; Godot rejects this')
             if inner.data.startswith("func_var_typed"):
                 vtype = _tok(inner.children[1])
                 self.check_type(vtype, line)
@@ -984,6 +1010,7 @@ class Checker:
         if d in ("for_stmt", "for_stmt_typed"):
             var = node.children[0]
             if not _is_tree(var):
+                self.check_shadow(_tok(var), "loop variable", line)
                 if d == "for_stmt_typed":
                     scope[_tok(var)] = _tok(node.children[1])
                 else:

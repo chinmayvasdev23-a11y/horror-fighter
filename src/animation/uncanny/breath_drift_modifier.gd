@@ -9,11 +9,11 @@ extends UncannyModifier
 var _time: float = 0.0
 
 
-static func angles(time: float, amplitude_deg: Vector3, periods: Vector3, phase: float) -> Vector3:
+static func angles(time: float, amp_deg: Vector3, period_s: Vector3, phase: float) -> Vector3:
 	var out: Vector3 = Vector3.ZERO
 	for axis: int in 3:
-		var period: float = maxf(periods[axis], 0.01)
-		out[axis] = amplitude_deg[axis] * sin(TAU * time / period + phase * float(axis + 1))
+		var period: float = maxf(period_s[axis], 0.01)
+		out[axis] = amp_deg[axis] * sin(TAU * time / period + phase * float(axis + 1))
 	return out
 
 

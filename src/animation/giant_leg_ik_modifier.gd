@@ -36,7 +36,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if legs == 0:
 		return
 	var to_world: Transform3D = skeleton.global_transform
-	var to_local: Transform3D = to_world.affine_inverse()
+	var world_to_skel: Transform3D = to_world.affine_inverse()
 	var thighs: Array[int] = []
 	var shins: Array[int] = []
 	var feet: Array[int] = []
@@ -66,7 +66,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		shins.append(shin)
 		feet.append(foot)
 		corrections.append(correction)
-		targets.append(to_local * (foot_world + Vector3.UP * correction))
+		targets.append(world_to_skel * (foot_world + Vector3.UP * correction))
 		lowest = minf(lowest, correction)
 	if thighs.is_empty():
 		return
@@ -74,7 +74,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var pelvis: int = skeleton.find_bone(pelvis_bone)
 	var pelvis_shift: Vector3 = Vector3.ZERO
 	if pelvis >= 0 and lowest < 0.0:
-		pelvis_shift = to_local.basis * Vector3(0.0, lowest, 0.0)
+		pelvis_shift = world_to_skel.basis * Vector3(0.0, lowest, 0.0)
 		skeleton.set_bone_pose_position(pelvis, skeleton.get_bone_pose_position(pelvis) + pelvis_shift)
 	for i: int in thighs.size():
 		# The leg moved with the pelvis, so the foot target is already in place.
@@ -104,8 +104,8 @@ func _aim_bone(skeleton: Skeleton3D, bone: int, from_dir: Vector3, to_dir: Vecto
 	var a: Vector3 = from_dir.normalized()
 	var b: Vector3 = to_dir.normalized()
 	var delta: Quaternion = Quaternion(a, b)
-	var global_basis: Basis = skeleton.get_bone_global_pose(bone).basis.orthonormalized()
-	var new_global: Basis = Basis(delta) * global_basis
+	var bone_basis: Basis = skeleton.get_bone_global_pose(bone).basis.orthonormalized()
+	var new_global: Basis = Basis(delta) * bone_basis
 	var parent: int = skeleton.get_bone_parent(bone)
 	var parent_basis: Basis = Basis.IDENTITY
 	if parent >= 0:

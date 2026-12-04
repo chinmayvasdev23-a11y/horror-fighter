@@ -18,11 +18,11 @@ var _axis: Vector3 = Vector3.UP
 var _angle: float = 0.0
 
 
-static func envelope(since_snap: float, ease_time: float) -> float:
-	# 1 at the snap frame, eased to 0 over ease_time.
-	if since_snap < 0.0 or since_snap >= ease_time:
+static func envelope(since_snap: float, ease_length: float) -> float:
+	# 1 at the snap frame, eased to 0 over ease_length.
+	if since_snap < 0.0 or since_snap >= ease_length:
 		return 0.0
-	var t: float = since_snap / maxf(ease_time, 0.0001)
+	var t: float = since_snap / maxf(ease_length, 0.0001)
 	return 1.0 - smoothstep(0.0, 1.0, t)
 
 

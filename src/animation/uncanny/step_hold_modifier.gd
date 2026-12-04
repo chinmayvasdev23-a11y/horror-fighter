@@ -12,8 +12,8 @@ var _accum: float = 0.0
 var _refresh: bool = true
 
 
-static func should_refresh(accum: float, hold_frames: int, frame_time: float) -> bool:
-	return accum >= float(hold_frames) * frame_time - 0.000001
+static func should_refresh(accum: float, frames: int, step: float) -> bool:
+	return accum >= float(frames) * step - 0.000001
 
 
 func _tick(dt: float) -> void:
