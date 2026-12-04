@@ -37,7 +37,8 @@ Rules for every step:
 2. A step is finished when `python3 tools/dev/static_check.py` reports 0 errors, its tests exist, this file and the technical design status lines are updated, and Opus has reviewed it.
 3. Godot 4.7.2 runs headless in the Claude workspace (the official Linux build from the GitHub release page downloads there; earlier sessions assumed it could not). Whoever builds a step runs `GODOT=<binary> tools/run_tests.sh` before handing it back. At each milestone (M0-M7) you also run the tests on your machine and play the sandbox, since headless runs cannot show how things look; Opus fixes what fails before the next stage starts.
 4. Steps in a stage can run in parallel unless "Needs" says otherwise.
-5. **(v2)** Done in 0.5: D-29 to D-34 (and D-35) are in `docs/decisions.md`, this file is in sync with the Project copy, and the TD lists the new schema fields.
+5. **Look it up first (added 4 Dec 2026).** Before planning or building a step that leans on engine behaviour (skeleton modifiers, physics, rendering, audio, import, export, platform rules), spend a few searches on what Godot developers already know: the official docs for 4.7/4.8, godotengine GitHub issues and pull requests, the Godot forum and proposals, and well-kept add-ons. Check every finding against the version (much online material is for 3.x or 4.0-4.2) and confirm it with the static check and a test run before relying on it. Copy code only under a compatible licence (MIT and similar), with the source in a comment. Put what matters into the step's card or `AGENTS.md` with its link. This is for engineering questions; design research stays in `docs/plan/research_plan.md`.
+6. **(v2)** Done in 0.5: D-29 to D-34 (and D-35) are in `docs/decisions.md`, this file is in sync with the Project copy, and the TD lists the new schema fields.
 
 ## Does anything wait for Wave 2 research?
 
@@ -360,6 +361,7 @@ Revise this plan into the handover pack for content work elsewhere: per-boss con
 ```
 You are building step <ID> of a Godot 4.7.2 GDScript project at <path>.
 Read first: AGENTS.md, docs/plan/build_plan.md (your card), TD sections <list>, and these files: <list>.
+Before writing code that relies on engine behaviour you are unsure of, search the Godot docs, godotengine GitHub issues and the Godot forum; check the answer is for Godot 4.7/4.8; cite the link in your report.
 Write: <files>. Use exactly these signatures: <list>.
 Behaviour: <rules from the card, expanded>.
 Tests: <file> with test_* methods covering <list>.

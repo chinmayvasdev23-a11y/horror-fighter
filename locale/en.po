@@ -1,0 +1,17 @@
+# English text for translation keys (D-02: player-facing text goes through tr()).
+# Add a msgid/msgstr pair for every new key. Other languages copy this file.
+msgid ""
+msgstr ""
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+msgid "HUD_HEAL_CHARGES"
+msgstr "Heals"
+
+msgid "BOSS_TRAINING_DUMMY"
+msgstr "Training Dummy"
+
+msgid "SPECIAL_PLACEHOLDER"
+msgstr "Special"

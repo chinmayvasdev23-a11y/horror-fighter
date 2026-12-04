@@ -53,3 +53,7 @@ common/physics_interpolation=true
 [rendering]
 
 renderer/rendering_method="forward_plus"
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://locale/en.po")

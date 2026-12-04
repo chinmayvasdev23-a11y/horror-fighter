@@ -61,6 +61,7 @@ var _limb_ik: SurfaceLimbIKModifier = null
 var _guard: TelegraphGuard = TelegraphGuard.new()
 var _pending_clip: StringName = &""
 var _bound: bool = false
+var _death_played: bool = false
 
 
 static func reaction_clip(reaction: int, stunned: bool, dead: bool) -> StringName:
@@ -219,6 +220,10 @@ func _on_hit_taken(result: HitResult) -> void:
 	if result == null or _combatant == null:
 		return
 	var reaction: int = result.reaction
+	if result.killed or _combatant.is_dead():
+		# Death always falls, whatever the tier of the last hit (update_frame
+		# plays it once the hit-stop ends).
+		return
 	if reaction == HitFeel.Reaction.NONE:
 		return
 	if not reacts_to(scale_tier, result):
@@ -276,6 +281,13 @@ func update_frame(_delta: float) -> void:
 	else:
 		_guard.update(null, 0.0)
 	_guard.apply_to(_uncanny)
+	if _combatant.is_dead():
+		if not _death_played and not _combatant.clock.is_frozen():
+			_death_played = true
+			_pending_clip = &""
+			play_cut(CLIP_FALL)
+		return
+	_death_played = false
 	if _pending_clip != &"" and not _combatant.clock.is_frozen():
 		var clip: StringName = _pending_clip
 		_pending_clip = &""

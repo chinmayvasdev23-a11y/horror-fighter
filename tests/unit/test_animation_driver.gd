@@ -184,3 +184,13 @@ func test_arm_driver_follows_its_own_executor() -> void:
 	assert_eq(arm.current_clip(), sweep.action_id, "the arm cuts to its swing")
 	assert_ne(_driver.current_clip(), sweep.action_id, "the body driver is not affected")
 	arm.teardown()
+
+
+func test_death_plays_the_fall_clip_even_after_a_light_hit() -> void:
+	# A light hit that kills used to leave the body frozen in its last pose.
+	var c: Combatant = _fighter.combatant
+	_driver.play_cut(&"run")
+	c.health.damage(c.health.max_hp)
+	assert_true(c.is_dead())
+	_driver.update_frame(0.016)
+	assert_eq(_driver.current_clip(), &"fall")

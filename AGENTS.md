@@ -16,6 +16,10 @@ Rules for anyone editing the code, human or AI. Read this before changing anythi
 2. `tools/run_tests.sh` (or `tools\run_tests.ps1` on Windows) must pass. In the Claude workspace, download the official Godot 4.7.2 Linux build from the godotengine/godot GitHub release page and run `GODOT=<binary> tools/run_tests.sh`. It imports the project, runs every test headless, fails on any script error in the log, and validates `content/`.
 3. Update `docs/plan/build_plan.md` (task status), `docs/technical_design.md` (status line of the section) and, for a new decision, `docs/decisions.md`.
 
+## Looking things up
+
+Godot developers discuss engine behaviour openly. Before relying on how the engine behaves (modifiers, physics, rendering, audio, import), search the official docs, godotengine GitHub issues and pull requests, and the Godot forum. Most posts target 3.x or early 4.x: check the version, then confirm with the static check and a test run. Copy code only under a compatible licence, with the source in a comment. Record lasting findings here or in the step's card, with the link.
+
 ## GDScript rules
 
 - Type every variable, parameter and return value. Values read from a `Dictionary`, an `Array` or a `Variant` need an explicit type (`var x: float = d["x"]`); `:=` on a Variant is an error in this project's settings.
@@ -29,7 +33,7 @@ Rules for anyone editing the code, human or AI. Read this before changing anythi
 - Constants holding arrays use `const NAME := [...]`; avoid typed or packed array constants.
 - `Control.position` is in the parent's coordinates, not relative to the anchors. To pin UI to a screen edge, add the children first, then call `set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, margin)`.
 - JSON stores every number as a float. Convert with `int()` when reading integers back from saves or settings.
-- Player-facing text goes through translation keys (`tr()`); no literal UI strings in gameplay code.
+- Player-facing text goes through translation keys (`tr()`); no literal UI strings in gameplay code. Every new key gets an English line in `locale/en.po`; a key without one shows on screen as the raw key.
 
 ## Game rules the code depends on
 

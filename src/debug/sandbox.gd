@@ -505,7 +505,8 @@ func _build_hint() -> void:
 	_body_label.label_settings = settings
 	_body_label.text = _body_text()
 	layer.add_child(_body_label)
-	_body_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 12)
+	_body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_body_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 
 
 static func _bits(layers: Array) -> int:

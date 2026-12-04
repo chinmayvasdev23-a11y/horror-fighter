@@ -4,10 +4,15 @@ extends SkeletonModifier3D
 # feel heavy (build plan S2.9, TD 8.8). Place it LAST among the skeleton's
 # modifiers. It remembers the rotations it output last frame and moves toward
 # the animated rotation by at most max_degrees_per_second * delta.
+# Only the bones in `bones` are limited (empty = none). Limit procedural bones
+# (IK legs, serpent segments), never the bones an attack clip swings: slowing
+# those would make the visible blow land after its active window, which hides
+# the real timing from the player (D-14, D-17).
 
 @export var max_degrees_per_second: float = 240.0
 # Bone name -> max degrees per second override.
 @export var bone_limits: Dictionary = {}
+@export var bones: PackedStringArray = PackedStringArray()
 
 var _last: Array[Quaternion] = []
 var _seen: Array[bool] = []
@@ -38,6 +43,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	if count != _bone_count:
 		_configure(skeleton, count)
 	for i: int in count:
+		if _limits[i] < 0.0:
+			continue
 		var target: Quaternion = skeleton.get_bone_pose_rotation(i)
 		var out: Quaternion = target
 		if _seen[i]:
@@ -56,8 +63,9 @@ func _configure(skeleton: Skeleton3D, count: int) -> void:
 	for i: int in count:
 		_last.append(skeleton.get_bone_pose_rotation(i))
 		_seen.append(false)
-		var limit: float = max_degrees_per_second
 		var bone_name: String = skeleton.get_bone_name(i)
+		# -1 marks a bone left alone.
+		var limit: float = max_degrees_per_second if bones.has(bone_name) else -1.0
 		if bone_limits.has(bone_name):
 			var override: float = bone_limits[bone_name]
 			limit = override

@@ -38,6 +38,7 @@ static func setup(mannequin: Node3D, add_dead_blend: bool = true) -> Dictionary:
 		skeleton.add_child(serpent)
 		var limit: AngularLimitModifier = AngularLimitModifier.new()
 		limit.name = "AngularLimit"
+		limit.bones = serpent.segment_bones
 		skeleton.add_child(limit)
 		return {"skeleton": skeleton, "dead_blend": dead_blend, "leg_ik": null, "serpent": serpent, "angular_limit": limit}
 	var leg_ik: GiantLegIKModifier = GiantLegIKModifier.new()
@@ -49,6 +50,11 @@ static func setup(mannequin: Node3D, add_dead_blend: bool = true) -> Dictionary:
 	skeleton.add_child(leg_ik)
 	var angular_limit: AngularLimitModifier = AngularLimitModifier.new()
 	angular_limit.name = "AngularLimit"
+	# Only the IK legs; arms and torso follow the attack clips exactly.
+	var legs: PackedStringArray = PackedStringArray(LEG_THIGHS)
+	legs.append_array(PackedStringArray(LEG_SHINS))
+	legs.append_array(PackedStringArray(LEG_FEET))
+	angular_limit.bones = legs
 	skeleton.add_child(angular_limit)
 	return {
 		"skeleton": skeleton,

@@ -57,3 +57,9 @@ func test_reset_section() -> void:
 func test_service_is_loaded() -> void:
 	assert_not_null(SettingsService.settings)
 	assert_true(GameSettings.has_key("comfort/distortion"))
+
+
+func test_translation_keys_have_english_text() -> void:
+	TranslationServer.set_locale("en")
+	for key: String in ["HUD_HEAL_CHARGES", "BOSS_TRAINING_DUMMY", "SPECIAL_PLACEHOLDER"]:
+		assert_ne(TranslationServer.translate(key), StringName(key), "%s has English text" % key)

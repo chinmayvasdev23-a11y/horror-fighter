@@ -186,3 +186,16 @@ func test_serpent_modifier_drags_the_tail_in_the_tree() -> void:
 	assert_vec_almost(tip_world, after[after.size() - 1], 0.5, "bones follow the dragged joints")
 	tree.root.remove_child(rig)
 	rig.free()
+
+
+func test_angular_limit_leaves_attack_bones_alone() -> void:
+	# Arms must follow attack clips exactly so the visible blow matches the
+	# hit window; only the IK legs are slowed.
+	var rig: Node3D = MannequinFactory.giant()
+	var result: Dictionary = GiantRigBuilder.setup(rig)
+	var limit: AngularLimitModifier = result["angular_limit"]
+	assert_true(limit.bones.has("thigh_l"))
+	assert_true(limit.bones.has("foot_r"))
+	assert_false(limit.bones.has("upper_arm_r"), "weapon arm is never slowed")
+	assert_false(limit.bones.has("chest"))
+	rig.free()
