@@ -1,0 +1,21 @@
+# Godot
+.godot/
+.import/
+export/
+build/
+*.translation
+export_presets.cfg
+
+# OS and editors
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Python tooling
+__pycache__/
+*.pyc
+
+# Test output
+tests/output/

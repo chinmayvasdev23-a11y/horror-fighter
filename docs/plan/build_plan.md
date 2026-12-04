@@ -1,0 +1,369 @@
+# Build plan (core and frameworks)
+
+Version 2, 4 December 2026; status updated for code version 0.5. This plan covers everything that can be built without characters, story text, art or audio: the rest of the core and every framework. Content work (bosses, fiction, art, sound) comes after it and gets its own handover plan (step S8.2).
+
+Version 2 adds what the boss reference images (45, reviewed 4 Dec) need: scale tiers up to colossal, climbable colossi, more body types, fights with several enemies, arena devices, and the camera work these need. Changed or new cards are marked **(v2)**. Version 0.5 of the code builds every v2 addition that falls in stages 0-2, on top of stages 1 and 2 from versions 0.3 and 0.4.
+
+Research still to run is in `docs/plan/research_plan.md`; none of it blocks a step here.
+
+## Done so far
+
+| Version | Area | Built | Tests |
+| --- | --- | --- | --- |
+| 0.2 | Project and services | `project.godot`, logging, event bus, time service, input actions, saves (versioned, atomic, migrations), settings with comfort options, boot scene | `test_combat_clock`, `test_time_scale_stack`, `test_deterministic_rng`, `test_input_actions`, `test_save_store`, `test_settings` |
+| 0.2 | Data schemas | Actions and all windows, sweeps, payloads, freeze, telegraphs, defence, input, meter, posture, stats, hurt capsules, specials, prompts, sequences, bosses, phases, moves, branches, enrage, reactions, arena swaps, run and scaling config, moveset | `test_schemas`, `test_placeholder_moves` |
+| 0.2 | Combat logic | Input buffer, action executor, geometry, sweeps, hit detection, pools, posture, special meter, defence, damage resolver, hit feel, run scaling | `test_input_buffer`, `test_action_executor`, `test_geometry`, `test_sweep_evaluator`, `test_hit_detector`, `test_pools`, `test_posture`, `test_special_meter`, `test_defense`, `test_damage_resolver`, `test_hit_feel`, `test_scaling`, `test_combatant` |
+| 0.2 | Combat scene layer | Fixed-order combat step, combat actor and world nodes, player brain and input driver, scripted dummy, camera rig with lock-on and shake, sandbox, debug overlay and wireframes, placeholder exporter | `test_combat_simulation`, `test_lock_on_selector`, `test_camera_shake`, `test_sandbox_smoke` |
+| 0.2 | Tools | Test runner and scripts, static check with the engine API index, content validator | Run by `tools/run_tests.sh` |
+| 0.3 | Stage 1 | Run length choice, difficulty by boss position, combat HUD | `test_scaling`, `test_schemas`, `test_combat_hud` |
+| 0.4 | Stage 2 | Mannequins, procedural clips, animation driver, dead blending, motion warping, bone sockets and capsules, hit flinch, uncanny layers and telegraph guard, giant IK pieces, mannequin sandbox | `test_mannequin`, `test_procedural_clips`, `test_animation_driver`, `test_dead_blend`, `test_motion_warp`, `test_skeleton_sockets`, `test_reaction_layer`, `test_uncanny`, `test_giant_rig`, `test_sandbox_mannequins` |
+| 0.5 | v2 in stages 0-2 | D-29 to D-35 in the docs; schema additions (S0.2); several boss bars (S1.2); every body type (S2.1); hover, crawl and per-arm clips (S2.2); arm-group drivers and executors (S2.3); lock points, climb zones and breakable parts (S2.6); tier-scaled reactions (S2.7); telegraph strength (S2.8); serpent spine (S2.9); surface crawling (S2.10); body selector and crawl alcove in the sandbox (S2.11) | `test_schemas`, `test_mannequin`, `test_procedural_clips`, `test_animation_driver`, `test_uncanny`, `test_giant_rig`, `test_parts_and_arms`, `test_surface_crawler`, `test_combat_hud_group`, `test_sandbox_bodies` |
+
+Test runs in the Claude workspace on Godot 4.7.2 (headless, 4 Dec 2026): version 0.4 passes 246 of 246 tests; version 0.5 passes 290 of 290 with no script errors, and the sandbox runs cleanly through every body type and the crawl. Milestones M0, M1 and M2 still wait for you to run the tests on your machine and play the sandbox.
+
+After stage 8, content work (P8 vertical slice, P9 release preparation) continues elsewhere from the handover plan.
+
+## How the work is split
+
+| Model | Takes | Why |
+| --- | --- | --- |
+| Opus | Architecture, systems with tricky maths or timing, anything other systems depend on, QA reviews, plan revisions | Mistakes here spread into every later step |
+| Sonnet | Systems with a clear spec: data, logic and nodes whose behaviour this plan pins down | Reliable on well-specified code |
+| Haiku | Small, mechanical, fully specified tasks: helpers, wiring, data, tests from a list, doc updates | Cheap; the card leaves nothing to decide |
+
+Rules for every step:
+
+1. Each step is one task card below. When a Sonnet or Haiku step starts, Opus expands its card into an agent brief (template at the end) with the exact current signatures, then reviews the result.
+2. A step is finished when `python3 tools/dev/static_check.py` reports 0 errors, its tests exist, this file and the technical design status lines are updated, and Opus has reviewed it.
+3. Godot 4.7.2 runs headless in the Claude workspace (the official Linux build from the GitHub release page downloads there; earlier sessions assumed it could not). Whoever builds a step runs `GODOT=<binary> tools/run_tests.sh` before handing it back. At each milestone (M0-M7) you also run the tests on your machine and play the sandbox, since headless runs cannot show how things look; Opus fixes what fails before the next stage starts.
+4. Steps in a stage can run in parallel unless "Needs" says otherwise.
+5. **(v2)** Done in 0.5: D-29 to D-34 (and D-35) are in `docs/decisions.md`, this file is in sync with the Project copy, and the TD lists the new schema fields.
+
+## Does anything wait for Wave 2 research?
+
+No step is blocked. Research that has not arrived only changes tuning numbers and content, which stay in data. Defaults are used until then:
+
+| Research | Affects | Default until it arrives |
+| --- | --- | --- |
+| A5 audio | S4.2-S4.4 | Native Godot audio behind the audio director; Wwise can replace the backend later |
+| A6 dread and distortion | S4.1, S4.6, S4.7 | Tension model and comfort limits in TD §10; flashes capped at 3 per second |
+| A7 narrative at scale | S5.3, S5.4 | Template bridges from shared tags; bespoke bridges where written |
+| A8 presentation | S5.5-S5.8 | In-house sequencer, panels and path scenes as in TD §11 |
+| A9 progression | S1.1, S6.x | Provisional curves below |
+| B3 production pipeline | Handover plan only | Code-built placeholders |
+
+## Decisions changed by your answers (4 Dec 2026)
+
+- **D-24 (revised)**: 13, 17, 23 and 29 are run lengths the player picks at the start of a run, like a difficulty setting. The roster still needs at least 30 bosses; 32 or more keeps a real choice at the last bosses of a 29-boss run.
+- **D-10 (revised)**: difficulty depends on the boss's position in the run (N = bosses already beaten), not on the run length. The 17th boss is harder than the 13th in any run. The player's hidden power ("level") also rises with N and carries most of the balance. Provisional curves until A9:
+
+| N (bosses beaten) | 0 | 4 | 8 | 12 | 16 | 22 | 28 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Boss HP x (1 + 0.06N) | 1.00 | 1.24 | 1.48 | 1.72 | 1.96 | 2.32 | 2.68 |
+| Boss damage x (1 + 0.035N) | 1.00 | 1.14 | 1.28 | 1.42 | 1.56 | 1.77 | 1.98 |
+| Boss posture x (1 + 0.03N) | 1.00 | 1.12 | 1.24 | 1.36 | 1.48 | 1.66 | 1.84 |
+| Moveset tier (thresholds 4, 9, 17) | 0 | 1 | 1 | 2 | 2 | 3 | 3 |
+| Player damage x (1 + 0.045N) | 1.00 | 1.18 | 1.36 | 1.54 | 1.72 | 1.99 | 2.26 |
+| Player max HP x (1 + 0.03N) | 1.00 | 1.12 | 1.24 | 1.36 | 1.48 | 1.66 | 1.84 |
+
+A 13-boss run tops out at tier 2; longer runs reach tier 3 and stay there longer.
+
+## Decisions from the boss references (4 Dec 2026, v2)
+
+- **D-29 Scale tiers.** Every boss has `scale_tier` in its data, measured in player heights (player 1.8 m): **S** duelist 1.3-1.5x, **M** Souls 2-4x, **L** giant 5-12x, **XL** colossal 15x and up (Dragon God, God of War titans, Phalanx). The tier picks defaults for camera framing, lock-on, arena size, shadow and fog distance, and hit-stop feel. 1.3x is the smallest boss.
+- **D-30 Climbable colossi.** XL bosses can be climbed by default; a boss can opt out (`climbable = false`) and be fought from the ground when its parts come within reach. Colossus motion is mostly pre-recorded (as with Cronos in God of War III): a colossus can run on scripted motion tracks with set windows, rather than the full boss brain. Climbing works on moving bodies.
+- **D-31 Arena devices.** Arenas and bosses can own interactive objects: switches, objects to pull or break (a sword in stone, chains), hidden ones to discover, parts to combine, and mounted weapons (ballista, cannon, or invented ones). Devices have states, can trigger phases, and a boss can contest them (for example, a demon lord trying to stop the hero pulling the sword out). The boss may or may not know about a hidden device.
+- **D-32 Several enemies per fight.** An encounter can hold several boss actors (a trio, a summoner and its creature, a captive above a crowd). End conditions and phase changes can depend on which actors are down; a token limit caps how many attack at once.
+- **D-33 Telegraph readability.** Wind-ups do not have to be obvious every time, and glow is optional per move (`TelegraphCue.glow`, off by default). Fairness stays with the timing rules (D-14 and the A6 telegraph rule), not with visibility on every attack.
+- **D-34 Body types.** Placeholders and rigs cover: humanoid biped, long-limbed crawler (walls and ceilings included), giant, floating robed (no legs), many-armed (arms as separate parts), and colossus.
+- **D-35 Arms and parts (0.5).** Extra arm pairs are arm groups with their own executor and animation; arm actions cost no stamina or meter and stop with the body. Breakable parts have their own HP; main HP takes `main_damage_share` until the part breaks. XL bosses react only to part breaks and device hits. Details in `docs/decisions.md`.
+
+## Milestones
+
+| Milestone | After stage | You check |
+| --- | --- | --- |
+| M0 | 0 | Test suite passes on your machine |
+| M1 | 1 | Sandbox shows the HUD; run length can be chosen in code |
+| M2 | 2 | Fighters are animated mannequins of every body type (F2 in the sandbox); cancels have no pops; a crawler walks on the ceiling (F3) |
+| M3 | 3 | Placeholder bosses fight with phases, specials and cinematics: a duelist, a giant, a trio, and a climbable colossus with a ballista and a contested device |
+| M4 | 4 | Dread sound and distortion respond to the fight; comfort sliders work |
+| M5 | 5 | A full 13-boss placeholder run with story transitions and choices |
+| M6 | 6 | Achievements, collectibles and the pause screen work across runs |
+| M7 | 7 | Tools run; QA pass done; handover plan written |
+
+M0, M1 and M2 can be checked together on version 0.5: run the tests, then play the sandbox.
+
+---
+
+## Stage 0: Verify what exists
+
+**S0.1 Fix test failures** · Opus · Needs: your test run · Done in the Claude workspace (0.4 and 0.5 pass headless; docs synced in 0.5); your local run confirms M0
+You run `tools/run_tests.sh` and paste the output. Opus fixes every failure and script error, then adds a rule to `AGENTS.md` for each kind of mistake found, so agents avoid it later. **(v2)** Also adds D-29 to D-34 to `docs/decisions.md`, syncs this plan into `docs/plan/build_plan.md`, and adds the new schema fields (S0.2) to the TD. (Done in 0.5.)
+
+**S0.2 Schema additions** · Sonnet · **(v2)** · Done (0.5, built by Opus)
+- `BossDefinition`: `scale_tier` (S, M, L, XL), `climbable: bool` (default true; only XL bosses are climbable, see `is_climbable()`), lock points.
+- `EncounterDefinition`: `actors: Array[EncounterActorDef]` (boss id, role: main, partner, summon, captive, add), `end_condition` (all_down, actor_down with id, device_state, survive_seconds), `attack_tokens: int` (default 1).
+- `ArenaDeviceDef` (see S3.15) and `ArenaDefinition.devices`.
+- Telegraph glow and readability per move.
+- `MotionTrackDef` for scripted colossus motion (see S3.13).
+- Content validator: new fields resolve; XL bosses have at least 2 lock points; encounters with more than one actor have an end condition.
+- Tests: `test_schemas` extended.
+- As built: there is no `MoveDefinition`; glow and readability live on the move's `TelegraphCue` as `glow` and `strength`. Lock points are the existing `LockOnSocket` list (`BossDefinition.lock_on_sockets`), extended with `priority`, `enabled_phases`, `part_id` and `disable_when_broken`; "tier visibility" became `enabled_phases`. Also added because later steps need them: `height` (checked against the tier), `body_type`, `parts` (`BodyPartDef`), `climb_zones` (`ClimbZoneDef`), `arm_groups` (`ArmGroupDef`), `MotionWindowDef`, `DeviceEffectDef`, `MountedWeaponDef`, `HurtCapsuleDef.part_id`. Single-actor encounters may use the MAIN_DOWN end condition; group fights must pick another. The validator also checks requirement chains between devices for unknown ids, unknown states and cycles, and that every encounter's boss ids have definitions.
+
+## Stage 1: Run length and HUD
+
+**S1.1 Difficulty by boss position** · Sonnet · Done (0.3)
+- `RunConfig`: replace the playthrough policy with `lengths: PackedInt32Array = [13, 17, 23, 29]`, `default_length: int = 13`, `is_valid_length(n) -> bool`, `minimum_roster() = max(lengths) + 1`. Keep `validate()`.
+- `ScalingConfig`: per-boss slopes (`boss_hp_per_boss` 0.06, `boss_damage_per_boss` 0.035, `boss_posture_per_boss` 0.03, `player_damage_per_boss` 0.045, `player_hp_per_boss` 0.03), `tier_thresholds: PackedInt32Array = [4, 9, 17]`, `max_index` 28.
+- `RunScaling`: `boss_multipliers(cfg, boss_index) -> Dictionary`, `tier_for_index(cfg, boss_index) -> int`, `player_multipliers(cfg, rank) -> Dictionary`, `apply_to_boss(combatant, boss, cfg, boss_index) -> int`. Remove `progress()`.
+- Tests: rewrite `test_scaling.gd` against the table above; update the run-config test in `test_schemas.gd`.
+- Docs: D-10 and D-24 in `docs/decisions.md`, TD §6.4, §11.1, §12.1, the data authoring guide.
+
+**S1.2 Combat HUD** · Sonnet · Done (0.3; v2 additions in 0.5)
+- `src/ui/hud/combat_hud.gd` (CanvasLayer). **(v2)** Several boss bars stacked (up to 3), or one shared bar when the encounter marks actors as `shared_bar`. As built: `bind(world, player_id, boss_id, name_key)` for one boss and `bind_bosses(world, player_id, boss_ids, name_keys, shared_bars)` for several; a shared row sums HP and shows the posture of the member closest to breaking.
+- Player: HP bar with a lighter regain segment, stamina bar (also drained by climbing grip), heal charges, meter bar with 4 history pips coloured by staleness tier (fresh, stale, spent).
+- Boss: name (translation key), HP bar and posture bar. Honour `gameplay/boss_vitals`: `bar` shows both, `diegetic` and `hidden` show posture only.
+- Prompt widget: `show_prompt(action: StringName, seconds: float, caption_key := "")`, `hide_prompt()`; shows the bound button for the action. Also used for device interaction prompts (the caption names the interaction).
+- Reads state in `_process`; never changes gameplay. Added to the sandbox.
+- Tests: `test_combat_hud` (one boss, in the sandbox) and `test_combat_hud_group` (three bosses, then one shared bar).
+
+**S1.3 Gate M1** · Opus review done; waiting for your M1 test.
+
+## Stage 2: Animation
+
+**S2.1 Mannequin rigs** · Sonnet · Done (0.4; v2 additions in 0.5)
+- `src/placeholder/mannequin_factory.gd`: `humanoid(height := 1.8)`, `long_limbed(height := 2.6)`, `giant(height := 9.0)`, `colossus(height := 30.0, segments := 0)` (segments > 0 builds a serpent-like spine chain instead of legs), `floating_robed(height := 2.4)` (no legs; a skirt of hanging box strips on the raised pelvis, which is the hover bone), `many_armed(height := 3.0, arm_pairs := 3)`, and `for_body(body_type, height)`. Each returns a root with a `Skeleton3D` and box meshes attached with `BoneAttachment3D` (no skinning).
+- Bone names in `MannequinRig.BONES` (constant list): pelvis, spine, chest, neck, head, shoulder/upper_arm/forearm/hand left and right, thigh/shin/foot left and right, plus `weapon_base` and `weapon_tip` under the right hand. Extra arms follow `arm_<n>_<side>_<part>`; colossus spine segments `seg_<n>` ending in `seg_tip`; robed skirt strips `skirt_<n>`.
+- Colossus mannequins mark climb zones (S3.13) on chosen bones in metadata (`climb_zone_defs()`); many-armed ones list their arm groups (`arm_group_defs()`).
+- Test: bone count, parents, rest positions above the floor (floating: above the hover height), sockets resolvable by name, for every body type.
+
+**S2.2 Procedural clips** · Sonnet · Done (0.4; v2 additions in 0.5)
+- `src/placeholder/procedural_clips.gd`: `build_library(actions, bones, floating, crawler)` and `build_library_for(skeleton, actions, exclude, crawler)`, which drops tracks for bones the skeleton lacks or another player animates.
+- One clip per action id, length = `total_duration`, rotation tracks only. Wind-up before the first active frame, the swing follows the sweep's angles during the active window, recovery after.
+- Generic clips: idle, walk, run, hit_light, hit_heavy, stagger, fall, guard, deflect, dodge, heal. **(v2)** Plus hover_idle and glide for floating bodies, crawl_idle and crawl for crawlers, and per-arm swings for many-armed bodies (`build_arm_library(actions, arm_bones, side)`: one arm can swing while others idle; left arms are mirrored).
+- Test: a clip for every placeholder action with matching length; no tracks for missing bones; arm clips touch only their arm.
+
+**S2.3 Animation driver** · Sonnet · Done (0.4; v2 additions in 0.5)
+- `src/animation/animation_driver.gd` node: listens to the fighter's executor (`started`, `ended`, `cue_fired`) and hit results.
+- On action start: `DeadBlendModifier.capture()` then `AnimationPlayer.play(clip, 0.0)` (hard cut). Playback speed follows the fighter's clock (0 during hit-stop).
+- Idle and locomotion clips by speed; reaction clips by reaction tier.
+- Cosmetic cues only fire if the action that sent them is still running (D-12).
+- **(v2)** Many-armed bodies: one driver per arm group, so arms can run separate actions. As built: each arm group has its own `ActionExecutor` on the combatant (`Combatant.arm_executors`, `start_arm_action()`), ticked on the same clock, stopped with the body, and resolved by the same hit detection (`HitResult.arm_group`). Boss data lists arm groups in `BossDefinition.arm_groups`; the boss brain (S3.5) decides when an arm swings.
+
+**S2.4 Dead blending** · Opus · Done (0.4)
+`DeadBlendModifier` (SkeletonModifier3D, first under the skeleton) per TD §8.3: capture on cut, decaying extrapolation, per-bone half-lives clamped, continuity tests.
+
+**S2.5 Motion warping and root motion** · Opus · Done (0.4: `MotionWarp`, applied in `CombatSimulation`; root motion from clips is not used: placeholder clips are in-place)
+Pure `MotionWarp` maths plus integration into the combat step's movement for `WarpWindow` and root-motion actions; limits by max distance and switch-off angle; tests.
+
+**S2.6 Skeleton sockets and bone hurt capsules** · Sonnet · Done (0.4; v2 additions in 0.5)
+- `src/animation/skeleton_sockets.gd`: caches previous and current world positions of named bones after each modification pass; provides `socket_lookup(name, alpha)` for SOCKETS sweeps and world capsules for `HurtCapsuleDef.bone`.
+- `CombatActor` uses it when its `skeleton_path` is set; the root-only path stays for skeleton-less actors.
+- **(v2)** Also provides world transforms for lock points (S3.14) and climb zones (S3.13, `zone_transform`), and per-part hurt pools so an arm or a chain can be broken separately (`part_id` on `HurtCapsuleDef`, part HP in data, `part_broken` event). As built: `PartPools` on the combatant, damage routing in `DamageResolver`, broken capsules removed from the hurt target, `CombatActor.lock_points()` filtered by phase and broken part, `CombatActor.climb_zone_world()`.
+- Test: sockets follow a moved bone; interpolation by alpha; a part breaks at its HP; a climb zone rides its bone.
+
+**S2.7 Reaction layer** · Sonnet · Done (0.4; v2 additions in 0.5)
+Additive flinch (spine and head turn away from the hit over 0.3 s) for light hits; heavy and critical hits hand over to clips. Starts on the first frame after hit-stop. **(v2)** L and XL bosses use a smaller flinch scaled down by tier (S 1.0, M 0.8, L 0.45, XL 0.25; `AnimationDriver.scale_tier`); XL plays reactions only from data-marked hits (part breaks, device hits: `HitResult.is_data_marked()`).
+
+**S2.8 Uncanny modifiers and telegraph guard** · Opus · Done (0.4; v2 addition in 0.5)
+Step-hold, tremor, breath drift and snap modifiers plus the guard that fades them out before every telegraphed attack (D-14). **(v2)** The guard reads the telegraph's `strength`: below 1.0 it fades less (to a floor of 1 − strength: a deliberately hard-to-read move), but never changes the timing.
+
+**S2.9 Giant rig setup** · Sonnet · Done (0.4; v2 addition in 0.5; spine helper not yet wired into a modifier)
+`src/animation/giant_rig_builder.gd`: adds two-bone leg IK on floor ray-casts, a spline spine, angular-velocity limits; hurt capsules follow the adjusted bones. **(v2)** Works for L and XL; serpent colossi get a follow-the-leader spine chain instead of leg IK (`SerpentChain`, `SerpentChainModifier`). `MannequinSetup` adds this stack to giant and colossus mannequins.
+
+**S2.10 Surface crawling** · Opus · **(v2, new)** · Done (0.5)
+`src/animation/surface_crawler.gd` for long-limbed bosses that walk on walls and ceilings: body aligned to the surface normal from ray-casts, smooth transitions over edges (floor to wall to ceiling), limb IK to the surface, a drop-attack hook. Movement uses surface paths authored in the arena (curves on walls and ceiling), not the navigation mesh. Tests: alignment and edge transitions with a box room. As built: `SurfaceCrawler` (pure, injected ray-cast; `begin_drop()`, `can_drop_onto()`), `SurfaceCrawlerDriver` (runs a body along a `Path3D`, takes over the actor with `CombatActor.external_motion`), `SurfaceLimbIKModifier`, and crawl clips.
+
+**S2.11 Sandbox upgrade and gate M2** · Sonnet, then Opus review · Built and reviewed (0.4; v2 additions in 0.5); waiting for your M2 test
+Sandbox uses mannequins, the driver and sockets; a selector spawns each body type (F2); the dummy becomes a long-limbed mannequin that can crawl to the ceiling (F3: across the floor, up the alcove wall, along its ceiling, then a drop). A many-armed dummy swings its extra arms on its own.
+
+## Stage 3: Bosses, encounters, specials
+
+**S3.1 Move scorer** · Sonnet
+`src/ai/move_scorer.gd`, pure: `score(entry, context) -> float` and `pick(pool, context, rng) -> BossMoveEntry` with the TD §6.2 formula: weight x distance fit (1 inside the band, linear to 0 within 1.5 m outside) x angle fit x ready (cooldown) x recency (0.25 after an immediate repeat, 0 at max consecutive) x tier gate x context boosts (gap-closers at range, punishes in vulnerability). Weighted-random among the top three. Tests for every factor. **(v2)** Context also carries "player is climbing me", "player is overhead", and "player is using a device" for moves meant for those situations.
+
+**S3.2 Goal stack** · Sonnet
+`src/ai/goal_stack.gd` and goals Approach, Strafe, Attack, Recover, Wait, Reposition; **(v2)** plus ContestDevice (move to or attack a device the player is using, or the player at it), ShakeOff (when climbed), and Hover (keep a height band for floating bosses). Each returns RUNNING, SUCCESS or FAIL and has a timeout; failure unwinds to neutral. Tests per goal with a fake fighter.
+
+**S3.3 Branch evaluator** · Haiku
+`src/ai/branch_evaluator.gd`, pure: `matches(rule, context) -> bool` for every `BranchRule.Condition`; `choose(rules, marker_index, context, rng)`. One test per condition. **(v2)** New conditions: device_state, part_broken, actor_down, player_climbing.
+
+**S3.4 Fairness gates** · Sonnet
+`src/ai/fairness.gd`: vision cone (140°), line of sight, punish delay (0.25 s after the player's vulnerability starts), punish chance from 30% rising 25% per repeat. `PlayerBrain` publishes `vulnerability_tag` (heal, cast, **device**, **climb_rest**) on its combatant. **(v2)** Hidden devices: the boss ignores a device it does not know about (`known_to_boss = false`) until it is revealed. Tests.
+
+**S3.5 Boss brain** · Opus · Needs: S3.1-S3.4
+`BossBrain` (FighterBrain): phase state machine, goal stack, scorer, branches at markers, enrage, fairness, phase changes that wait for cinematics. **(v2)** Can hand control to a motion track (S3.13) for scripted stretches and take it back at the track's end or at a window. Sets `CombatActor.phase_index` (lock points follow it) and starts arm-group actions (`Combatant.start_arm_action`) for many-armed bosses.
+
+**S3.6 Sequencer** · Opus
+Await-based `Sequencer` and the combat step library (wait, camera shot, play animation, move actor, damage, prompt, time scale, parallel, label/jump), skip and idempotent abort. **(v2)** Plus steps: set device state, play motion track, attach/detach climbing player.
+
+**S3.7 Cinematic lock and special runner** · Opus · Needs: S3.6, S2.9 (pairing in S3.7)
+Confirm, clash, alignment, full/snap/finisher choice, damage split with lethality checks, brace and resonance prompts, bypass for giants, exit; includes the pair coordinator (S2 item "pair coordinator"). **(v2)** Specials can target a lock point (a colossus's head or arm) and can start while climbing.
+
+**S3.8 Encounter flow** · Sonnet · Needs: S3.5 · **(v2 revised)**
+`src/run/encounter.gd`: intro, fight, phase changes, victory or defeat; several boss actors per encounter (D-32): spawn by role, end conditions from S0.2, phase triggers on actor down, an attack-token director (`request_token(actor) -> bool`, released at recovery) so only N actors attack at once. `EncounterSnapshot` for phase checkpoints and retries (seed + attempt) includes every actor, part pool and device state. Binds the HUD with `bind_bosses` and the encounter's shared-bar groups. Tests: snapshot round trips; trio with one token; summoner fight ending on the summoner's death.
+
+**S3.9 Arena swap** · Sonnet · Needs: S3.8
+In-place group toggles and streamed swaps (threaded preload at the HP threshold, cutscene or traversal transit). Tests with a dummy scene. **(v2)** Arena settings by scale tier: shadow distance, fog depth and far plane default from the boss's tier, overridable per arena (`ArenaDefinition` fields, -1 = tier default).
+
+**S3.10 Placeholder bosses** · Sonnet · Needs: S3.5, S3.7, S3.13-S3.15 · **(v2 revised)**
+Code-built bosses with export to `.tres`; the content validator passes:
+1. Humanoid duelist, tier S (2 phases, 10 moves, branches, 1 special).
+2. Giant, tier L (2 phases, streamed second arena, 8 moves, lower-limb lock-on).
+3. Floating robed trio, tier S (shared bar, one attack token, the last two speed up when one falls).
+4. Colossus, tier XL, climbable: scripted motion track with 3 attack windows, 3 lock points, 2 breakable parts, a ballista in the arena, and a sword-in-stone device the colossus contests; pulling it starts phase 2. Climb zones from `MannequinFactory.climb_zone_defs()`.
+5. Ceiling crawler, tier M (crawls walls and ceiling with `SurfaceCrawler`, drop attacks).
+
+**S3.11 Balance simulator** · Sonnet · Needs: S3.10
+`tools/headless/balance_sim.gd`: headless fights with a scripted player bot (Opus writes its behaviour list in the brief), reports time to kill, specials landed per side, meter cadence and damage taken, by boss and boss index. The bot skips climbing and devices; XL results are flagged as partial.
+
+**S3.13 Climbing and scripted colossus motion** · Opus · **(v2, new)** · Needs: S2.6
+- `ClimbZone` behaviour on `ClimbZoneDef` (data built in 0.5): surface shape, grip points or a grip area, `grip_cost`, `shake_resistance`, and which zones connect. World transforms come from `CombatActor.climb_zone_world()`.
+- Player climb state in the combat step: attach to a zone, move in the zone's local space so the player rides the animated body, jump between zones, grip stamina drain and regain on rest spots, fall-off when stamina runs out or a shake-off beats the grip, attacks while gripping (stab into weak points as hurt capsules on the zone).
+- `MotionTrackPlayer` for `MotionTrackDef` (data built in 0.5): pre-recorded colossus motion (an animation plus root path), with marked windows (vulnerable, shake-off, attack, device-reachable). A colossus can run only tracks, only the brain, or switch between them (S3.5). The body is driven with `CombatActor.external_motion`, as the crawler does.
+- Tests (pure maths): local-space riding stays attached under rotation and translation; grip stamina; shake-off resolution; window lookup by time.
+
+**S3.14 Camera for scale** · Opus · **(v2, new)** · Needs: S2.6
+Extends the existing camera rig:
+- Lock points: several targets per boss from `lock_on_sockets` (`CombatActor.lock_points()` already returns only the enabled ones, with priority and part); switch between parts with the lock-on switch input; points enable and disable by phase.
+- Framing by tier: S and M keep the current lock-on; L pulls back and raises; XL frames the player and the targeted part together, with a wide pull-back and a limit on how far the target can sit off-screen.
+- Overhead targets: when the target is above the player (ceiling crawler, hovering boss, colossus head), the pitch limit widens, the camera lowers and looks up, and the lock breaks only when the target leaves a cone above the player rather than at the normal pitch clamp.
+- Climb camera: follows the player in the zone's frame, smoothed against the body's motion so the boss can move hard without throwing the view.
+- Device camera: aims from the mounted weapon.
+- Tests: target selection among parts, overhead pitch handling, framing keeps both in view for set sizes.
+
+**S3.15 Arena devices** · Opus (spec and core), Sonnet (device kinds) · **(v2, new)** · Needs: S3.8
+- `ArenaDevice` node for `ArenaDeviceDef` (data built in 0.5): id, kind, states, current state, `hidden` (revealed by an action, a hit, a story flag or a found item), `known_to_boss`, interaction (hold time, interruptible, prompt), `requires` (other devices or items: combined devices), and effects on state change (start a phase, damage a part, open a path, change lighting, sequencer step).
+- Kinds: switch, pull or hold (sword in stone), breakable (chains, pillars), cover (blocks lines of sight and attacks), combine slot (put a found part in), and mounted weapon (aim, fire, ammo, reload time, damage to lock points or parts; ballista, cannon or invented). Device hits set `HitResult.from_device`, so XL bosses react to them.
+- Contest: the boss sees devices it knows about; ContestDevice goals and moves can interrupt the player's interaction; a device can also belong to the boss's own body or environment.
+- Saves into the encounter snapshot.
+- Tests: state machine, reveal rules, combine requirements, an interrupted hold, weapon hit on a lock point.
+
+**S3.12 Gate M3** · Opus review, you test.
+
+## Stage 4: Feel
+
+**S4.1 Dread Director** · Opus
+Tension model, profiles, channels, telegraph fairness mask and comfort scaling (TD §10.1). Reads each move's telegraph `strength` (D-33).
+
+**S4.2 Audio director** · Sonnet
+`AudioDirector` autoload with `post`, `set_param`, `set_param_on`, `set_state`, `stop`; `AudioEventDefinition` resource; native backend with pooled players, instance limits and cooldowns; `default_bus_layout.tres` (Master, Music, SFX, Voice, Dread, Ambience, UI). Tests for lookup, limits and parameter curves.
+
+**S4.3 Synthesised placeholders** · Sonnet
+Heartbeat, drone with random-walk pitch, Shepard-Risset riser, filtered-noise wind, whisper bursts, all through `AudioStreamGenerator`, parameters driven by the Dread Director.
+
+**S4.4 Music layers** · Sonnet
+Vertical layers with `AudioStreamSynchronized` and phase sections, with the fallback stem player noted in TD §10.2.
+
+**S4.5 Retro look** · Sonnet
+`psx_material.gdshader` (vertex snapping, affine textures, dithering, colour quantisation, distance fade) and render setup from settings. **(v2)** Optional emissive term on the boss material driven by moves whose telegraph has `glow` and by eyes and cores; off unless the move or boss asks for it.
+
+**S4.6 Distortion stack and telegraph overlay** · Sonnet, Opus review
+Full-screen canvas shader (chromatic aberration, warp, vignette pulse, desaturation, grain) fed by Dread Director channels; telegraph highlights drawn above it. **(v2)** Highlights only for moves with `glow`; the 20% distortion drop during wind-ups still applies to every move.
+
+**S4.7 Flash limiter** · Sonnet
+Caps flash rate and large luminance changes; photosensitivity mode lowers them further. Pure logic with tests.
+
+**S4.8 Haptics** · Haiku
+Rumble patterns per hit tier and the low-HP heartbeat; obeys `comfort/haptics`. **(v2)** Plus a grip rumble while climbing and a colossus footstep pattern by distance.
+
+**S4.9 Captions** · Haiku
+Caption queue for speech and non-speech sounds (direction and source), honouring the caption settings.
+
+**S4.10 Settings menu** · Sonnet
+Menus for audio, display, comfort, gameplay, captions and controls (remapping), built on `SettingsService`.
+
+**S4.11 Gate M4** · Opus review, you test.
+
+## Stage 5: Story framework
+
+**S5.1 Run service** · Sonnet · Needs: S1.1
+`RunService` autoload: start a run with a chosen length and seed, track defeated bosses and outcomes, save and resume (`run.json`), end the run.
+
+**S5.2 World state and predicates** · Sonnet
+`WorldState` (run, profile and derived facts) and `Predicate` with every kind listed in TD §11.2. Tests per kind. **(v2)** Includes devices found and used, so story scenes can hand the player a hidden part for a later fight.
+
+**S5.3 Storylets and selection** · Opus
+Salience, priority, repeat rules and effects.
+
+**S5.4 Transition director** · Opus · Needs: S5.2, S5.3
+Resolution + bridge + intro; template bridges from shared tags; next-boss candidates offered as choices.
+
+**S5.5 Story steps** · Sonnet · Needs: S3.6
+Sequencer steps: panel, line, choice, branch, set flag, presentation mode, music.
+
+**S5.6 Comic presenter** · Sonnet · Needs: S5.5
+Panel pages with reveal transitions, parallax, line-boil shader, live 3D panels, balloons with auto-fit, collectible hotspots.
+
+**S5.7 First-person path scenes** · Sonnet · Needs: S5.5
+`Path3D` camera with limited look, gaze dwell interactions and choices, hotspots.
+
+**S5.8 Presentation modes** · Haiku
+Flashback, dream, hallucination and delusion presets as resources applied by a step.
+
+**S5.9 Codex** · Haiku
+Persistent record of storylets, pairs, choices and endings in the profile save.
+
+**S5.10 Placeholder run** · Sonnet · Needs: S5.1-S5.9, S3.10
+30 placeholder boss stubs (the five bodies from S3.10 with different tags, colours, tiers and stats), template bridges, and a playable run of each length.
+
+**S5.11 Gate M5** · Opus review, you test.
+
+## Stage 6: Progression and menus
+
+**S6.1 Hidden power** · Haiku · Needs: S1.1
+Rank = bosses beaten; applies player multipliers at encounter start.
+
+**S6.2 Achievement engine** · Sonnet (Opus writes the full criteria spec in the brief)
+Definitions, criteria kinds (event count, threshold, sequence, no-event, pair seen, choice, collected, boss order, custom), scopes and the rule that k criteria unlock from playthrough k. **(v2)** Events include part broken (already posted as game event `part_broken`), device used, hidden device found, and colossus climbed.
+
+**S6.3 Collectibles and sets** · Sonnet
+Definitions, sets by tag query, set bonuses, placement slots used by arenas, panels and path scenes. **(v2)** A collectible can also be a device part (S3.15 combine slot).
+
+**S6.4 Rewards** · Haiku
+Points, stat modifiers, unlocks and healing upgrades.
+
+**S6.5 Menus** · Sonnet
+Title, run-length choice (13/17/23/29), pause screen with the power readout, game over and victory screens.
+
+**S6.6 Platform achievements** · Haiku
+Interface with a null backend and a mapping table for a future Steam backend.
+
+**S6.7 Gate M6** · Opus review, you test.
+
+## Stage 7: Tools and QA
+
+**S7.1 Content validator cross-references** · Haiku
+Every id reference resolves; roster at least 30; every boss pair reaches some bridge. **(v2)** Every device `requires` chain can be completed (unknown ids, states and cycles are already checked per arena); every climbable boss has connected climb zones reaching at least one weak point. Encounter boss ids already resolve (0.5).
+
+**S7.2 Crossover matrix import** · Sonnet
+CSV of boss pairs to bridge data, with a coverage report.
+
+**S7.3 Playthrough planner** · Sonnet
+Routes that cover unseen pairs; minimum runs per length.
+
+**S7.4 Translation keys** · Haiku
+Extract keys to a CSV ready for Godot's translation import.
+
+## Stage 8: QA and handover
+
+**S8.1 Full QA review** · Opus
+Read every module against the design, run the static check, review test coverage, list known issues.
+
+**S8.2 Handover plan** · Opus
+Revise this plan into the handover pack for content work elsewhere: per-boss content cards (with scale tier, body type, devices and climb zones), story writing format, art and audio replacement steps, and which model takes each. The boss reference images (45, sent 4 Dec 2026) are re-shared at handover for per-boss design.
+
+---
+
+## Agent brief template (for Sonnet and Haiku steps)
+
+```
+You are building step <ID> of a Godot 4.7.2 GDScript project at <path>.
+Read first: AGENTS.md, docs/plan/build_plan.md (your card), TD sections <list>, and these files: <list>.
+Write: <files>. Use exactly these signatures: <list>.
+Behaviour: <rules from the card, expanded>.
+Tests: <file> with test_* methods covering <list>.
+Before finishing, run python3 tools/dev/static_check.py until it reports 0 errors, then GODOT=<path to Godot 4.7.2> tools/run_tests.sh until every test passes with no script errors.
+Do not change files outside your list without saying why.
+Report: files changed, any assumption you made, anything you could not do.
+```

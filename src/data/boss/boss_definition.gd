@@ -1,0 +1,180 @@
+class_name BossDefinition
+extends Resource
+# Everything the game needs to stage a boss (technical design §6.1).
+# tags carry the boss's fears, motifs and folklore roots; the narrative system
+# uses them to build transitions between bosses.
+# scale_tier is measured in player heights (player 1.8 m, D-29):
+# S duelist 1.3-1.5x, M 2-4x, L giant 5-12x, XL colossal 15x and up. The tier
+# picks defaults for camera framing, lock-on, arena size, fog and hit-stop.
+# XL bosses can be climbed unless climbable is false (D-30).
+
+enum VitalsDisplay { BAR, DIEGETIC, HIDDEN }
+enum ScaleTier { S, M, L, XL }
+enum BodyType { HUMANOID, LONG_LIMBED, GIANT, FLOATING_ROBED, MANY_ARMED, COLOSSUS }
+
+const PLAYER_HEIGHT: float = 1.8
+# Player-height multiples per tier, [min, max]; XL has no upper bound.
+const TIER_HEIGHTS := [[1.3, 1.5], [2.0, 4.0], [5.0, 12.0], [15.0, 1000.0]]
+
+@export var boss_id: StringName = &""
+@export var display_name_key: String = ""
+@export var tags: PackedStringArray = PackedStringArray()
+@export var stats: CombatantStats
+@export var phases: Array[BossPhaseDefinition] = []
+@export var specials: Array[SpecialDefinition] = []
+@export var scale_tier: ScaleTier = ScaleTier.M
+@export var body_type: BodyType = BodyType.HUMANOID
+# Standing height in metres; checked against scale_tier.
+@export var height: float = 4.0
+@export var climbable: bool = true
+# The lock points (D-29); colossi need at least two.
+@export var lock_on_sockets: Array[LockOnSocket] = []
+@export var hurt_capsules: Array[HurtCapsuleDef] = []
+@export var parts: Array[BodyPartDef] = []
+@export var climb_zones: Array[ClimbZoneDef] = []
+@export var arm_groups: Array[ArmGroupDef] = []
+@export var motion_tracks: Array[MotionTrackDef] = []
+@export_file("*.tscn") var actor_scene: String = ""
+@export_file("*.tscn") var arena_scene: String = ""
+@export var dread_profile_id: StringName = &""
+@export var vitals_display: VitalsDisplay = VitalsDisplay.BAR
+@export var override_fixed_tier: int = -1
+@export var intro_sequence: CinematicSequence
+@export var defeat_sequence: CinematicSequence
+
+
+static func tier_for_height(metres: float) -> ScaleTier:
+	# The tier whose band contains the height; heights between bands round to
+	# the nearer band below.
+	var ratio: float = metres / PLAYER_HEIGHT
+	if ratio >= 15.0:
+		return ScaleTier.XL
+	if ratio >= 5.0:
+		return ScaleTier.L
+	if ratio >= 2.0:
+		return ScaleTier.M
+	return ScaleTier.S
+
+
+static func height_fits_tier(metres: float, tier: ScaleTier) -> bool:
+	var band: Array = TIER_HEIGHTS[tier]
+	var lo: float = band[0]
+	var hi: float = band[1]
+	var ratio: float = metres / PLAYER_HEIGHT
+	return ratio >= lo - 0.0001 and ratio <= hi + 0.0001
+
+
+func is_climbable() -> bool:
+	return scale_tier == ScaleTier.XL and climbable
+
+
+func part_ids() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for p: BodyPartDef in parts:
+		if p != null:
+			out.append(String(p.part_id))
+	return out
+
+
+func phase_for_hp(hp_ratio: float) -> int:
+	# Phases are ordered by descending entry_hp_pct; the last one whose
+	# threshold has been reached applies.
+	var index: int = 0
+	for i: int in phases.size():
+		if phases[i] != null and hp_ratio <= phases[i].entry_hp_pct + 0.00001:
+			index = i
+	return index
+
+
+func validate() -> PackedStringArray:
+	var errors: PackedStringArray = PackedStringArray()
+	DataValidation.check(errors, boss_id != &"", "boss_id is empty")
+	DataValidation.check(errors, stats != null, "stats are missing")
+	if stats != null:
+		DataValidation.merge(errors, "stats", stats.validate())
+	DataValidation.check(errors, not phases.is_empty(), "no phases")
+	var previous: float = 2.0
+	for i: int in phases.size():
+		var p: BossPhaseDefinition = phases[i]
+		if p == null:
+			errors.append("phase %d is empty" % i)
+			continue
+		DataValidation.check(errors, p.phase_index == i, "phase %d has phase_index %d" % [i, p.phase_index])
+		DataValidation.check(errors, p.entry_hp_pct < previous, "phase %d entry_hp_pct is not below the previous phase" % i)
+		previous = p.entry_hp_pct
+		DataValidation.merge(errors, "phase %d" % i, p.validate())
+	if not phases.is_empty() and phases[0] != null:
+		DataValidation.check(errors, is_equal_approx(phases[0].entry_hp_pct, 1.0), "first phase must start at entry_hp_pct 1.0")
+	for i: int in specials.size():
+		if specials[i] == null:
+			errors.append("special %d is empty" % i)
+		else:
+			DataValidation.merge(errors, "special %d" % i, specials[i].validate())
+	DataValidation.check(errors, not lock_on_sockets.is_empty(), "no lock-on sockets")
+	DataValidation.check(errors, height_fits_tier(height, scale_tier), "height %.1f m is outside scale tier %s (%s player heights)" % [height, ScaleTier.keys()[scale_tier], str(TIER_HEIGHTS[scale_tier])])
+	if scale_tier == ScaleTier.XL:
+		DataValidation.check(errors, lock_on_sockets.size() >= 2, "an XL boss needs at least 2 lock points")
+	var ids: PackedStringArray = part_ids()
+	for i: int in lock_on_sockets.size():
+		var lp: LockOnSocket = lock_on_sockets[i]
+		if lp == null:
+			errors.append("lock point %d is empty" % i)
+			continue
+		DataValidation.merge(errors, "lock point %d" % i, lp.validate())
+		if lp.part_id != &"":
+			DataValidation.check(errors, ids.has(String(lp.part_id)), "lock point %d names unknown part %s" % [i, lp.part_id])
+		for ph: int in lp.enabled_phases:
+			DataValidation.check(errors, ph >= 0 and ph < phases.size(), "lock point %d is enabled in phase %d, which does not exist" % [i, ph])
+	DataValidation.check(errors, not hurt_capsules.is_empty(), "no hurt capsules")
+	var regions: PackedStringArray = PackedStringArray()
+	for i: int in hurt_capsules.size():
+		if hurt_capsules[i] != null:
+			DataValidation.merge(errors, "hurt capsule %d" % i, hurt_capsules[i].validate())
+			regions.append(String(hurt_capsules[i].region_id))
+			var pid: StringName = hurt_capsules[i].part_id
+			if pid != &"":
+				DataValidation.check(errors, ids.has(String(pid)), "hurt capsule %d names unknown part %s" % [i, pid])
+	var seen_parts: PackedStringArray = PackedStringArray()
+	for i: int in parts.size():
+		if parts[i] == null:
+			errors.append("part %d is empty" % i)
+			continue
+		DataValidation.merge(errors, "part %d" % i, parts[i].validate())
+		DataValidation.check(errors, not seen_parts.has(String(parts[i].part_id)), "part id %s is used twice" % parts[i].part_id)
+		seen_parts.append(String(parts[i].part_id))
+	_validate_climb_zones(errors, regions)
+	var groups: PackedStringArray = PackedStringArray()
+	for i: int in arm_groups.size():
+		if arm_groups[i] == null:
+			errors.append("arm group %d is empty" % i)
+			continue
+		DataValidation.merge(errors, "arm group %d" % i, arm_groups[i].validate())
+		DataValidation.check(errors, not groups.has(String(arm_groups[i].group_id)), "arm group %s is used twice" % arm_groups[i].group_id)
+		groups.append(String(arm_groups[i].group_id))
+	for i: int in motion_tracks.size():
+		if motion_tracks[i] == null:
+			errors.append("motion track %d is empty" % i)
+		else:
+			DataValidation.merge(errors, "motion track %d" % i, motion_tracks[i].validate())
+	DataValidation.check(errors, override_fixed_tier >= -1 and override_fixed_tier <= 3, "override_fixed_tier must be -1 (off) or 0-3")
+	return errors
+
+
+func _validate_climb_zones(errors: PackedStringArray, regions: PackedStringArray) -> void:
+	var zone_ids: PackedStringArray = PackedStringArray()
+	for z: ClimbZoneDef in climb_zones:
+		if z != null:
+			zone_ids.append(String(z.zone_id))
+	for i: int in climb_zones.size():
+		var z: ClimbZoneDef = climb_zones[i]
+		if z == null:
+			errors.append("climb zone %d is empty" % i)
+			continue
+		DataValidation.merge(errors, "climb zone %d" % i, z.validate())
+		DataValidation.check(errors, zone_ids.count(String(z.zone_id)) == 1, "climb zone id %s is used twice" % z.zone_id)
+		for other: String in z.connects:
+			DataValidation.check(errors, zone_ids.has(other), "climb zone %s connects to unknown zone %s" % [z.zone_id, other])
+		if z.weak_point_region != &"":
+			DataValidation.check(errors, regions.has(String(z.weak_point_region)), "climb zone %s names unknown weak point region %s" % [z.zone_id, z.weak_point_region])
+	if is_climbable():
+		DataValidation.check(errors, not climb_zones.is_empty(), "a climbable XL boss needs climb zones (set climbable = false to fight it from the ground)")

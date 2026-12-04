@@ -1,0 +1,55 @@
+; Engine configuration file.
+; Hand-maintained in places: read AGENTS.md before editing by hand.
+; Input actions are registered in code (src/core/input_actions.gd), not here.
+
+config_version=5
+
+[application]
+
+config/name="Horror Boss Fighter"
+config/description="Horror boss-rush fighter: core and frameworks."
+config/version="0.5.0"
+run/main_scene="res://scenes/boot/boot.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://icon.svg"
+
+[autoload]
+
+GameLog="*res://src/core/game_log.gd"
+EventBus="*res://src/core/event_bus.gd"
+TimeService="*res://src/core/time_service.gd"
+SaveService="*res://src/save/save_service.gd"
+SettingsService="*res://src/settings/settings_service.gd"
+InputSetup="*res://src/core/input_setup.gd"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=1
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="player_body"
+3d_physics/layer_3="boss_body"
+3d_physics/layer_4="hurtbox"
+3d_physics/layer_5="camera_block"
+3d_physics/layer_6="interact"
+3d_physics/layer_7="sight_block"
+3d_physics/layer_8="ragdoll"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=60
+common/physics_interpolation=true
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
