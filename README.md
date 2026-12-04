@@ -36,7 +36,7 @@ The test script imports the project, runs every test headless, fails if any scri
 | `src/save`, `src/settings` | Save files and settings |
 | `src/render` | Rendering setup (more in P4) |
 | `src/actors` | Combat actor node, player brain, input |
-| `src/ai` | Brain interface, scripted dummy (boss AI in P3) |
+| `src/ai` | Brain interface, scripted dummy, boss move scorer (the rest of the boss AI in P3) |
 | `src/camera` | Camera rig, lock-on, shake |
 | `src/debug` | Sandbox, debug overlay, hit-volume wireframes |
 | `src/placeholder` | Code-built moves and stats used until real content exists |
