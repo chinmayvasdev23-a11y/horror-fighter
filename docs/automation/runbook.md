@@ -2,14 +2,14 @@
 
 How the scheduled runs build this project. Every run starts in a fresh Claude workspace with no memory of earlier runs: everything it needs is in this repository. The scheduled task's prompt only says which role to play; this file says how.
 
-Set up 4 Dec 2026 with the project owner's choices: builder and reviewer every 4 hours, the reviewer merges when tests and screenshots pass, models follow the build plan (builder Sonnet, reviewer Opus, Godot watch Sonnet).
+Set up 4 Dec 2026 with the project owner's choices: builder and reviewer every 4 hours, models follow the build plan (builder Sonnet, reviewer Opus, Godot watch Sonnet). The owner chose "the reviewer merges when tests and screenshots pass", but Claude's safety checks do not let an AI merge changes into `main` itself (it counts as bypassing the owner's oversight). So the reviewer reviews, fixes and approves, labels the pull request `ready-to-merge`, and the owner presses Merge on GitHub.
 
 ## Roles
 
 | Role | Model | Schedule (UTC) | Does |
 | --- | --- | --- | --- |
 | Builder | Sonnet | every 4 hours at :41 (00:41, 04:41, ...) | Builds one Sonnet or Haiku step, opens a pull request |
-| Reviewer | Opus | every 4 hours at :41, two hours after the builder | Reviews and merges pull requests; builds Opus steps; runs milestone checks |
+| Reviewer | Opus | every 4 hours at :41, two hours after the builder | Reviews pull requests and marks them ready to merge; builds Opus steps; runs milestone checks |
 | Godot watch | Sonnet | weekly, Sunday 15:43 UTC (21:13 India time) | Godot releases, bugs and practice relevant to this project |
 
 ## Every run starts like this
@@ -26,17 +26,18 @@ GraphQL is blocked; use the REST API through `gh api`:
 - List open pull requests: `gh api repos/chinmayvasdev23-a11y/horror-fighter/pulls?state=open`
 - Open one (after pushing the branch): `gh api repos/chinmayvasdev23-a11y/horror-fighter/pulls -f title='S3.1 Move scorer' -f head='step/S3.1-move-scorer' -f base='main' -f body='...'`
 - Comment: `gh api repos/chinmayvasdev23-a11y/horror-fighter/issues/<n>/comments -f body='...'`
-- Merge (squash): `gh api -X PUT repos/chinmayvasdev23-a11y/horror-fighter/pulls/<n>/merge -f merge_method=squash`
+- Label: `gh api repos/chinmayvasdev23-a11y/horror-fighter/issues/<n>/labels -f "labels[]=ready-to-merge"`
+- Merging is the owner's job: never call the merge endpoint.
 - Push with `git -c push.negotiate=true push -u origin <branch>`.
 
 Commits end with the attribution lines the session gives you.
 
 ## Builder
 
-1. Count open pull requests whose branch starts with `step/`. If there are 3 or more, post "Waiting for review" on the log issue and stop.
+1. Count open pull requests whose branch starts with `step/`. If there are 3 or more, post "Waiting for review or merge" on the log issue and stop.
 2. Pick the next step from `docs/plan/build_plan.md`:
    - in the earliest stage whose gate is not closed (see Gates),
-   - not marked Done, with everything in its "Needs" merged,
+   - not marked Done or Built, with everything in its "Needs" merged into `main`,
    - assigned to Sonnet or Haiku (Opus steps belong to the reviewer),
    - with no branch `step/<ID>-*` on the remote (`git ls-remote --heads origin 'step/*'`): an existing branch means someone took it.
    If nothing qualifies, post why on the log issue and stop.
@@ -52,17 +53,18 @@ One step per run. If tests cannot be made to pass, still open the pull request, 
 
 ## Reviewer
 
-1. For each open pull request (oldest first) not changed by this run:
+1. For each open pull request (oldest first) not labelled `ready-to-merge`:
    1. Check out its branch; merge `main` into it if it is behind.
    2. Run the static check, the full test suite, and `tools/ci/capture.sh` (all scenarios). Look at every image.
    3. Read the diff against the step's card, `AGENTS.md` and the technical design. Check the things tests miss: gameplay timing kept in data, telegraph rules, layers not calling upward, no hidden fairness problems, no leftover debug code.
-   4. If it is right: squash-merge it, set the card to "Done (<date>)", and post the result on the log issue.
-   5. If it needs small fixes: make them on the branch, push, and leave the merge to the next reviewer run (a run never merges a pull request it changed).
+   4. If it is right: set the card to "Done (<date>, reviewed)" on the branch, push, comment "Reviewed: ready to merge" with what you checked, and add the `ready-to-merge` label.
+   5. If it needs small fixes: make them on the branch, push, and leave the approval to the next reviewer run (a run never approves a pull request it changed).
    6. If it is wrong in approach: comment on the pull request with what to change, add "Needs rework: <reason>" to the card, and close it if a fresh start is better.
 2. If no pull request is waiting and an Opus step is available (same rules as the builder's step 2, but for Opus steps), build it the builder's way. The next reviewer run reviews it.
 3. Milestones: when every step of a stage is merged, run its gate check (Gates) instead of building.
-4. Keep `docs/plan/build_plan.md` and the project brief's status current. The Claude Project syncs this repository, so the repository is the copy that counts.
-5. Post a summary on the log issue: merged, sent back, built, and what is next.
+4. If pull requests labelled `ready-to-merge` have waited more than a day, mention them first in the log summary so the owner sees them.
+5. Keep `docs/plan/build_plan.md` and the project brief's status current. The Claude Project syncs this repository, so the repository is the copy that counts.
+6. Post a summary on the log issue: approved, sent back, built, waiting for the owner to merge, and what is next.
 
 ## Godot watch
 
@@ -71,7 +73,7 @@ One step per run. If tests cannot be made to pass, still open the pull request, 
    - open or fixed godotengine issues touching what this project uses: SkeletonModifier3D, Skeleton3D poses, AnimationMixer, physics interpolation, CharacterBody3D, Vulkan pipeline compilation, AudioStreamGenerator, AudioStreamInteractive and AudioStreamSynchronized, CanvasItem shaders, translation, export;
    - how developers use AI tools with Godot (workflows, pitfalls, test practices) and well-kept add-ons for the next stages.
 2. Check each finding's version. Keep only what changes how we build.
-3. Write the findings to `docs/research/godot_watch.md` (newest first, each with date, link and what it means for us). If something should change a rule or a card, put that change in the same pull request (`watch/<date>`), and let the reviewer merge it.
+3. Write the findings to `docs/research/godot_watch.md` (newest first, each with date, link and what it means for us), on a branch `watch/<date>`, with any rule or card change it calls for, and open a pull request for the reviewer.
 4. If Godot 4.8 stable is out, say so on the log issue: moving the baseline (D-01) is the reviewer's decision after the suite passes on it.
 5. Post a short summary on the log issue.
 
@@ -87,8 +89,8 @@ Builders do not start the next stage while its gate says `waiting`. Only the own
 
 ## Never
 
-- Force-push, rewrite history or commit straight to `main` (except the reviewer's merges).
-- Merge a pull request whose tests fail, or one this run changed.
+- Force-push, rewrite history, commit straight to `main`, or merge a pull request (the owner merges).
+- Approve a pull request whose tests fail, or one this run changed.
 - Change a gate to `passed`, or change these roles and schedules.
-- Delete branches other than merged `step/*` and `watch/*` branches.
+- Delete branches.
 - Put secrets, tokens or personal data in commits, comments or logs.
