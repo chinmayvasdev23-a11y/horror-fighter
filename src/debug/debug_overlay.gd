@@ -16,7 +16,8 @@ var _world: CombatWorld = null
 func _ready() -> void:
 	layer = 50
 	_label = Label.new()
-	_label.position = Vector2(12.0, 10.0)
+	# Below the HUD boss panel (up to three rows), which sits top-centre.
+	_label.position = Vector2(12.0, 170.0)
 	var settings: LabelSettings = LabelSettings.new()
 	settings.font_size = 14
 	settings.outline_size = 4

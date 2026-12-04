@@ -134,3 +134,19 @@ func test_left_arm_mirrors_the_right() -> void:
 	var expected: Vector3 = Vector3(-mirrored.x, mirrored.y, mirrored.z)
 	var v_mirror: Vector3 = Vector3(-v.x, v.y, v.z)
 	assert_vec_almost(ql * v_mirror, expected, 0.0001, "left rotation is the mirror image")
+
+
+func test_fall_lowers_the_hips_to_the_floor() -> void:
+	# A dead body used to lie flat a metre above the ground.
+	var rig: Node3D = MannequinFactory.humanoid()
+	var skeleton: Skeleton3D = MannequinFactory.skeleton_of(rig)
+	var lib: AnimationLibrary = ProceduralClips.build_library_for(skeleton, ProceduralClips.default_actions())
+	var fall: Animation = lib.get_animation(&"fall")
+	var track: int = fall.find_track(NodePath("Skeleton:pelvis"), Animation.TYPE_POSITION_3D)
+	assert_true(track >= 0, "fall moves the pelvis")
+	if track >= 0:
+		var end: Vector3 = fall.position_track_interpolate(track, fall.length)
+		assert_lt(end.y, 0.25, "hips end near the floor")
+		var start: Vector3 = fall.position_track_interpolate(track, 0.0)
+		assert_almost(start.y, skeleton.get_bone_rest(skeleton.find_bone("pelvis")).origin.y, 0.001)
+	rig.free()

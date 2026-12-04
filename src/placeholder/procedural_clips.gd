@@ -38,7 +38,13 @@ static func build_library_for(skeleton: Skeleton3D, actions: Array[ActionDefinit
 		if not exclude.has(bone_name):
 			bones.append(bone_name)
 	var floating: bool = skeleton.find_bone(MannequinRig.skirt_bone(0)) >= 0
-	return build_library(actions, bones, floating, crawler)
+	var lib: AnimationLibrary = build_library(actions, bones, floating, crawler)
+	var pelvis: int = skeleton.find_bone(MannequinRig.HOVER_BONE)
+	if pelvis >= 0:
+		var rest: Vector3 = skeleton.get_bone_rest(pelvis).origin
+		# Lying down, the hips sit about a sixth of the standing pelvis height up.
+		add_fall_drop(lib, rest, rest.y * 0.16)
+	return lib
 
 
 # bones empty = keep every track (the humanoid default). crawler adds the
@@ -66,6 +72,23 @@ static func build_library(actions: Array[ActionDefinition], bones: PackedStringA
 		for clip_name: StringName in lib.get_animation_list():
 			filter_tracks(lib.get_animation(clip_name), bones)
 	return lib
+
+
+# The fall clip only rotates bones, so on its own the body would tip over
+# around the hips and lie a metre above the floor. This adds a pelvis
+# position track that lowers the hips to the ground as the body tips.
+# pelvis_rest is the pelvis rest position of the skeleton the clip plays on.
+static func add_fall_drop(lib: AnimationLibrary, pelvis_rest: Vector3, ground_height: float) -> void:
+	if not lib.has_animation(&"fall"):
+		return
+	var anim: Animation = lib.get_animation(&"fall")
+	var track: int = anim.add_track(Animation.TYPE_POSITION_3D)
+	anim.track_set_path(track, NodePath("%s:%s" % [SKELETON_PATH, MannequinRig.HOVER_BONE]))
+	var low: Vector3 = Vector3(pelvis_rest.x, ground_height, pelvis_rest.z)
+	anim.position_track_insert_key(track, 0.0, pelvis_rest)
+	anim.position_track_insert_key(track, 0.35, pelvis_rest.lerp(low, 0.3))
+	anim.position_track_insert_key(track, 1.0, low)
+	anim.position_track_insert_key(track, 1.5, low)
 
 
 # Clips for one arm group (S2.3): each attack's weapon-arm swing mapped onto
