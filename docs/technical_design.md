@@ -422,7 +422,9 @@ Modes on a stack with blend times: FREE (orbit), LOCK_ON, CINEMATIC (specials an
 - Shake: trauma model (trauma += event amount, shake = trauma²; max angles 3 / 3 / 2°; decay 0.9/s; smooth noise), with boss-attack shake capped at 25% and a comfort multiplier.
 - Punches: FOV punch and zoom punch on heavy impacts after hit-stop (B2).
 
-Status: **Partial**: orbit, lock-on scoring and cycling (`LockOnSelector`), sphere-cast spring arm, trauma shake (`CameraShake`), giant pull-back and FOV widening are Built in `CameraRig`. Occluder dithering and the CINEMATIC and RAIL modes arrive with P3 and P5.
+Camera for scale (S3.14, D-29): lock-on framing by scale tier (`ScaleFraming.solve`: per-tier pull-back, anchor raise and FOV bonus; S and M keep the ordinary lock-on, L pulls back and raises, XL frames the player and the locked part together and lets the part sit at most 10° off-screen when nothing better exists), overhead targets that widen the pitch range down to −60° instead of breaking the lock, lock points with priority and retargeting when a point is disabled, a climb frame (`ClimbFrame`) that tilts the rig with the climbed surface, smoothed, and a device view that blends to a mounted weapon's eye. Locks end only past a 3D break distance.
+
+Status: **Partial**: orbit, lock-on scoring and cycling (`LockOnSelector`), sphere-cast spring arm, trauma shake (`CameraShake`) and the camera for scale (S3.14: `ScaleFraming`, `ClimbFrame`, tier framing, overhead pitch, climb and device views in `CameraRig`) are Built. Occluder dithering and the CINEMATIC and RAIL modes arrive with P3 and P5.
 
 ## 10. Feel: dread, audio, rendering, haptics
 

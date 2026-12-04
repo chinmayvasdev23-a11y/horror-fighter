@@ -32,6 +32,8 @@ signal hit_dealt(result: HitResult)
 @export var gravity: float = 20.0
 @export var body_radius: float = 0.4
 @export var giant: bool = false
+# Scale tier (D-29); the camera frames the lock by it (S3.14).
+@export var scale_tier: BossDefinition.ScaleTier = BossDefinition.ScaleTier.S
 # Optional Skeleton3D; when set, sockets and hurt capsules follow its bones.
 @export var skeleton_path: NodePath
 @export var external_motion: bool = false

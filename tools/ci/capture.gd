@@ -120,3 +120,57 @@ func _scenario_death() -> void:
 	await frames(40)
 	await shot("player_dead")
 	await close(sb)
+
+
+# Camera for scale (S3.14): lock-on framing on a 9 m giant and the 30 m
+# colossi, switching lock points, and a crawler overhead.
+func press(action: StringName) -> void:
+	Input.action_press(action)
+	for i: int in 2:
+		await get_tree().physics_frame
+	Input.action_release(action)
+	await get_tree().physics_frame
+
+
+func _scenario_scale() -> void:
+	var sb: Node = await open_sandbox()
+	var rig: CameraRig = sb.get("rig") as CameraRig
+	var driver: PlayerInputDriver = sb.get_node("PlayerInputDriver") as PlayerInputDriver
+	for entry: Array in [[4, "giant"], [5, "colossus"], [6, "serpent"]]:
+		sb.call("spawn_dummy", int(entry[0]))
+		sb.call("reset_fighters")
+		await frames(20)
+		await press(InputActions.LOCK_ON)
+		await frames(40)
+		print("capture: scale %s locked %s on %s, arm %.1f pitch %.1f fov %.0f" % [entry[1], str(rig.is_locked()), str(driver.lock_socket), rig.framing.arm if rig.framing != null else 0.0, rad_to_deg(rig.pitch), rig.camera.fov])
+		await shot("%s_lock" % entry[1])
+		await press(InputActions.LOCK_SWITCH_RIGHT)
+		await frames(40)
+		print("capture: scale %s switched to %s" % [entry[1], str(driver.lock_socket)])
+		await shot("%s_switch" % entry[1])
+		await press(InputActions.LOCK_ON)
+		await frames(5)
+	# The long-limbed body crawls onto the alcove ceiling; the player stands
+	# under it and locks on.
+	sb.call("spawn_dummy", 0)
+	sb.call("reset_fighters")
+	await frames(10)
+	var crawler: SurfaceCrawlerDriver = sb.get("crawler") as SurfaceCrawlerDriver
+	crawler.speed = 1.5
+	sb.call("start_crawl")
+	var player: CombatActor = CombatWorld.find(sb).actor_by_id(&"player")
+	var body: Node3D = CombatWorld.find(sb).actor_by_id(&"dummy").get_parent() as Node3D
+	for i: int in 400:
+		await frames(1)
+		if body.global_basis.y.y < -0.9:
+			break
+	# Under the front of the ceiling, with open floor behind for the camera.
+	player.teleport(Transform3D(Basis.looking_at(Vector3(0.0, 0.0, -1.0)), Vector3(0.0, 0.0, -6.5)))
+	await frames(3)
+	await press(InputActions.LOCK_ON)
+	await frames(25)
+	print("capture: scale crawler at %s, locked %s on %s, pitch %.1f, player at %s, camera at %s" % [str(body.global_position), str(rig.is_locked()), str(driver.lock_actor.actor_id if driver.lock_actor != null else &""), rad_to_deg(rig.pitch), str(player.get_parent().get("global_position")), str(rig.camera.global_position)])
+	await shot("crawler_overhead")
+	await frames(25)
+	await shot("crawler_overhead_later")
+	await close(sb)
