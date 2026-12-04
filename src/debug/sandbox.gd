@@ -340,6 +340,13 @@ func _build_arena() -> void:
 	_static_box("AlcoveCeiling", Vector3(0.0, ALCOVE_HEIGHT + 0.5, ALCOVE_Z + ALCOVE_DEPTH * 0.5 - 0.5), Vector3(8.0, 1.0, ALCOVE_DEPTH + 1.0), wall_color)
 	_static_box("AlcoveSideL", Vector3(-4.5, ALCOVE_HEIGHT * 0.5, ALCOVE_Z + ALCOVE_DEPTH * 0.5 - 0.5), Vector3(1.0, ALCOVE_HEIGHT, ALCOVE_DEPTH + 1.0), wall_color)
 	_static_box("AlcoveSideR", Vector3(4.5, ALCOVE_HEIGHT * 0.5, ALCOVE_Z + ALCOVE_DEPTH * 0.5 - 0.5), Vector3(1.0, ALCOVE_HEIGHT, ALCOVE_DEPTH + 1.0), wall_color)
+	var alcove_light: OmniLight3D = OmniLight3D.new()
+	alcove_light.name = "AlcoveLight"
+	alcove_light.position = Vector3(2.5, ALCOVE_HEIGHT - 1.0, ALCOVE_Z + 3.0)
+	alcove_light.light_color = Color(0.6, 0.7, 1.0)
+	alcove_light.light_energy = 1.6
+	alcove_light.omni_range = 9.0
+	add_child(alcove_light)
 
 
 # The crawl path: across the floor to the alcove, up its back wall, along the
