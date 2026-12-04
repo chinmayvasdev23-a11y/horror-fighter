@@ -180,7 +180,7 @@ Sandbox uses mannequins, the driver and sockets; a selector spawns each body typ
 
 ## Stage 3: Bosses, encounters, specials
 
-**S3.1 Move scorer** · Sonnet · Built, waiting for review
+**S3.1 Move scorer** · Sonnet · Done (4 Dec 2026, reviewed)
 `src/ai/move_scorer.gd`, pure: `score(entry, context) -> float` and `pick(pool, context, rng) -> BossMoveEntry` with the TD §6.2 formula: weight x distance fit (1 inside the band, linear to 0 within 1.5 m outside) x angle fit x ready (cooldown) x recency (0.25 after an immediate repeat, 0 at max consecutive) x tier gate x context boosts (gap-closers at range, punishes in vulnerability). Weighted-random among the top three. Tests for every factor. **(v2)** Context also carries "player is climbing me", "player is overhead", and "player is using a device" for moves meant for those situations.
 - As built: `MoveScorer` (static) reads a `MoveContext` (`src/ai/move_context.gd`) that S3.5 fills in: distance, angle, tier, `cooldowns` (action id to seconds left), `last_action_id` and `repeat_count`, `vulnerability_tag` (from S3.4, already filtered by fairness), the three situation flags and `long_range` (3.5 m). Context boosts come from `BossMoveEntry.tags`: `gap_closer` x1.5 beyond `long_range`, `punish` x2 while exposed. `vs_climbing`, `vs_overhead` and `vs_device` moves are never picked outside their situation and get x2.5 in it (the card did not say whether these gate or only boost). Distance and angle fit still apply to them. The boost numbers are provisional. Ties at third place keep pool order; `pick` returns null, without using the generator, when nothing scores. Cooldowns and recency are keyed by action id.
 
