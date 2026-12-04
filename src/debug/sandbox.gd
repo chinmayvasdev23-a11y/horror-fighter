@@ -7,6 +7,8 @@ extends Node3D
 # to its scale tier; a many-armed dummy swings its extra arms on their own.
 # F3 sends a long-limbed dummy crawling along the alcove path, up the back
 # wall and across its ceiling, ending in a drop attack (S2.10).
+# At start every body is drawn once behind a black screen, so the graphics
+# driver compiles its pipelines then instead of hitching on the first F2.
 
 const PLAYER_START: Vector3 = Vector3(0.0, 0.0, 4.0)
 const DUMMY_START: Vector3 = Vector3(0.0, 0.0, 0.0)
@@ -67,6 +69,7 @@ func _ready() -> void:
 	player_actor.fighter.brain = player_brain
 	spawn_dummy(0)
 	_build_crawl_path()
+	_prewarm_bodies()
 	rig = CameraRig.new()
 	rig.name = "CameraRig"
 	rig.target_path = player_body.get_path()
@@ -340,6 +343,36 @@ func _build_arena() -> void:
 
 # The crawl path: across the floor to the alcove, up its back wall, along the
 # ceiling. Tilts make the path's up the surface normal on every leg.
+# Draws one of every body type in front of the camera for a few frames under
+# a black overlay, then removes them. Real encounters will do the same while
+# loading (S3.8).
+func _prewarm_bodies() -> void:
+	var holder: Node3D = Node3D.new()
+	holder.name = "Prewarm"
+	add_child(holder)
+	var x: float = -12.0
+	for entry: Array in BODY_CYCLE:
+		var body_type: BossDefinition.BodyType = int(entry[0]) as BossDefinition.BodyType
+		var height: float = entry[1]
+		var segments: int = entry[2]
+		var warm_rig: Node3D = MannequinFactory.colossus(height, segments) if segments > 0 else MannequinFactory.for_body(body_type, height)
+		holder.add_child(warm_rig)
+		warm_rig.position = Vector3(x, 0.0, -20.0)
+		_apply_material(MannequinFactory.skeleton_of(warm_rig), dummy_material)
+		x += 4.0
+	var cover: CanvasLayer = CanvasLayer.new()
+	cover.layer = 100
+	var black: ColorRect = ColorRect.new()
+	black.color = Color.BLACK
+	cover.add_child(black)
+	add_child(cover)
+	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for i: int in 4:
+		await get_tree().process_frame
+	holder.queue_free()
+	cover.queue_free()
+
+
 func _build_crawl_path() -> void:
 	crawl_path = Path3D.new()
 	crawl_path.name = "CrawlPath"
