@@ -16,8 +16,8 @@ if [ ! -x "$BIN" ]; then
 	chmod +x "$BIN"
 fi
 
-if ! python3 -c "import gdtoolkit" >/dev/null 2>&1; then
-	pip install -q "gdtoolkit==4.*" --break-system-packages >/dev/null 2>&1 || pip install -q "gdtoolkit==4.*"
+if ! python3 -c "import gdtoolkit, PIL" >/dev/null 2>&1; then
+	pip install -q "gdtoolkit==4.*" pillow --break-system-packages >/dev/null 2>&1 || pip install -q "gdtoolkit==4.*" pillow
 fi
 
 if [ ! -f /usr/share/vulkan/icd.d/lvp_icd.json ] || ! command -v xvfb-run >/dev/null 2>&1; then

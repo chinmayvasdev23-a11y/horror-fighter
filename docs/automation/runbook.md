@@ -2,95 +2,103 @@
 
 How the scheduled runs build this project. Every run starts in a fresh Claude workspace with no memory of earlier runs: everything it needs is in this repository. The scheduled task's prompt only says which role to play; this file says how.
 
-Set up 4 Dec 2026 with the project owner's choices: builder and reviewer every 4 hours, models follow the build plan (builder Sonnet, reviewer Opus, Godot watch Sonnet). The owner chose "the reviewer merges when tests and screenshots pass", but Claude's safety checks do not let an AI merge changes into `main` itself (it counts as bypassing the owner's oversight). So the reviewer reviews, fixes and approves, labels the pull request `ready-to-merge`, and the owner presses Merge on GitHub.
+## The owner's choices (4–5 Dec 2026)
+
+- Builder and reviewer every 4 hours; models follow the build plan (builder Sonnet, reviewer Opus, Godot watch Sonnet).
+- **Batch merges.** Claude's safety checks do not let an AI merge into `main`, the branch the owner controls. So work collects on a branch called `next`: builders open pull requests into `next`, the reviewer merges the ones it approves into `next`, and the owner merges `next` into `main` once per milestone (one pull request, one click).
+- **The owner plays three milestones:** M3 (boss fights), M5 (a full run) and M7 (the final pass). M4 and M6 are checked by the reviewer from tests, screenshots, bot fights and their numbers.
+- **Milestones do not block.** Building carries on into the next stage while a milestone waits for the owner. What the owner reports becomes fix steps that go before anything else.
+- **Bot playtests.** A scripted player fights the placeholder bosses while frames are captured (step S3.16); the reviewer watches the sheets and checks the numbers.
 
 ## Roles
 
 | Role | Model | Schedule (UTC) | Does |
 | --- | --- | --- | --- |
-| Builder | Sonnet | every 4 hours at :41 (00:41, 04:41, ...) | Builds one Sonnet or Haiku step, opens a pull request |
-| Reviewer | Opus | every 4 hours at :41, two hours after the builder | Reviews pull requests and marks them ready to merge; builds Opus steps; runs milestone checks |
+| Builder | Sonnet | every 4 hours at :41 (00:41, 04:41, ...) | Builds one Sonnet or Haiku step, opens a pull request into `next` |
+| Reviewer | Opus | every 4 hours at :41, two hours after the builder | Reviews pull requests and merges good ones into `next`; builds Opus steps; runs milestone checks; keeps the `next` → `main` pull request current |
 | Godot watch | Sonnet | weekly, Sunday 15:43 UTC (21:13 India time) | Godot releases, bugs and practice relevant to this project |
 
 ## Every run starts like this
 
 1. Attach the repository with push access (the `add_repo` tool: owner `chinmayvasdev23-a11y`, repo `horror-fighter`, access `push`) and clone it to `/home/claude/horror-fighter` as the tool says.
-2. `bash tools/ci/setup_workspace.sh` (Godot 4.7.2, the static check's parser, software graphics). It prints `GODOT=<path>`; export it.
-3. Read `AGENTS.md`, `docs/plan/build_plan.md`, `docs/automation/gates.md`, and the last 10 comments of the automation log issue (`gh api repos/chinmayvasdev23-a11y/horror-fighter/issues?labels=automation-log` to find it).
-4. If `docs/automation/gates.md` says `paused: yes`, post "Paused, nothing done" on the log issue and stop.
+2. `git fetch origin next && git checkout -B next origin/next`. All work starts from `next`, not `main`.
+3. `bash tools/ci/setup_workspace.sh` (Godot 4.7.2, the static check's parser, Pillow, software graphics). It prints `GODOT=<path>`; export it.
+4. Read `AGENTS.md`, `docs/plan/build_plan.md`, `docs/automation/gates.md`, and the last 10 comments of the automation log, issue #1.
+5. If `docs/automation/gates.md` says `paused: yes`, post "Paused, nothing done" on issue #1 and stop.
 
 ## GitHub from a Claude workspace
 
 GraphQL is blocked; use the REST API through `gh api`:
 
-- List open pull requests: `gh api repos/chinmayvasdev23-a11y/horror-fighter/pulls?state=open`
-- Open one (after pushing the branch): `gh api repos/chinmayvasdev23-a11y/horror-fighter/pulls -f title='S3.1 Move scorer' -f head='step/S3.1-move-scorer' -f base='main' -f body='...'`
+- List open pull requests: `gh api 'repos/chinmayvasdev23-a11y/horror-fighter/pulls?state=open'`
+- Open one into `next` (after pushing the branch): `gh api repos/chinmayvasdev23-a11y/horror-fighter/pulls -f title='S3.1 Move scorer' -f head='step/S3.1-move-scorer' -f base='next' -f body='...'`
 - Comment: `gh api repos/chinmayvasdev23-a11y/horror-fighter/issues/<n>/comments -f body='...'`
-- Label: `gh api repos/chinmayvasdev23-a11y/horror-fighter/issues/<n>/labels -f "labels[]=ready-to-merge"`
-- Merging is the owner's job: never call the merge endpoint.
+- Merge into `next` (reviewer only): `gh api -X PUT repos/chinmayvasdev23-a11y/horror-fighter/pulls/<n>/merge -f merge_method=squash`. Check the pull request's base is `next` first. Never merge anything whose base is `main`.
 - Push with `git -c push.negotiate=true push -u origin <branch>`.
 
 Commits end with the attribution lines the session gives you.
 
 ## Builder
 
-1. Count open pull requests whose branch starts with `step/`. If there are 3 or more, post "Waiting for review or merge" on the log issue and stop.
-2. Pick the next step from `docs/plan/build_plan.md`:
-   - in the earliest stage whose gate is not closed (see Gates),
-   - not marked Done or Built, with everything in its "Needs" merged into `main`,
-   - assigned to Sonnet or Haiku (Opus steps belong to the reviewer),
-   - with no branch `step/<ID>-*` on the remote (`git ls-remote --heads origin 'step/*'`): an existing branch means someone took it.
-   If nothing qualifies, post why on the log issue and stop.
-3. Create the branch `step/<ID>-<short-name>` and push it at once (this claims the step).
+1. Count open pull requests into `next` from `step/` branches. If there are 3 or more, post "Waiting for review" on issue #1 and stop.
+2. Pick the next step from `docs/plan/build_plan.md`, in this order:
+   1. fix steps (`F` cards, from the owner's or reviewer's findings) that are not Done,
+   2. otherwise the earliest stage that still has steps not Done or Built.
+   The step must be assigned to Sonnet or Haiku (Opus steps belong to the reviewer), have everything in its "Needs" merged into `next`, and have no branch `step/<ID>-*` on the remote (`git ls-remote --heads origin 'step/*'`): an existing branch means someone took it. If nothing qualifies, post why on issue #1 and stop.
+3. Create the branch `step/<ID>-<short-name>` from `next` and push it at once (this claims the step).
 4. Look things up first (build plan rule 5): a few searches of the Godot docs, godotengine GitHub issues and the Godot forum on the engine behaviour the step relies on. Note the useful links.
 5. Build the step exactly as its card says. Follow `AGENTS.md`. Keep to the step: no unrelated refactors.
-6. Check: `python3 tools/dev/static_check.py` (0 errors), `tools/run_tests.sh` (all pass, no script errors). If the step adds anything visible, add a scenario to `tools/ci/capture.gd`, run `tools/ci/capture.sh --scenario=<name>`, and look at every image it produced (the Read tool shows images). Describe what you saw.
+6. Check: `python3 tools/dev/static_check.py` (0 errors), `tools/run_tests.sh` (all pass, no script errors). If the step adds anything visible, add a scenario to `tools/ci/capture.gd`, run `tools/ci/capture.sh --scenario=<name>`, and look at its sheet in `tests/output/sheets/` (the Read tool shows images). Describe what you saw.
 7. Update the step's card in `docs/plan/build_plan.md` ("Built, waiting for review" plus an "As built" note on anything that differs from the card) and the technical design status line.
-8. Open the pull request. Body: what was built; files; tests added; screenshots and what they showed; searches with links; assumptions and anything left undone.
-9. Post a two-line summary with the pull request link on the log issue.
+8. Open the pull request into `next`. Body: what was built; files; tests added; screenshots and what they showed; searches with links; assumptions and anything left undone.
+9. Post a two-line summary with the pull request link on issue #1.
 
-One step per run. If tests cannot be made to pass, still open the pull request, as a draft (`-F draft=true`), say exactly what fails, and post that on the log issue.
+One step per run. If tests cannot be made to pass, still open the pull request, as a draft (`-F draft=true`), say exactly what fails, and post that on issue #1.
 
 ## Reviewer
 
-1. For each open pull request (oldest first) not labelled `ready-to-merge`:
-   1. Check out its branch; merge `main` into it if it is behind.
-   2. Run the static check, the full test suite, and `tools/ci/capture.sh` (all scenarios). Look at every image.
-   3. Read the diff against the step's card, `AGENTS.md` and the technical design. Check the things tests miss: gameplay timing kept in data, telegraph rules, layers not calling upward, no hidden fairness problems, no leftover debug code.
-   4. If it is right: set the card to "Done (<date>, reviewed)" on the branch, push, comment "Reviewed: ready to merge" with what you checked, and add the `ready-to-merge` label.
-   5. If it needs small fixes: make them on the branch, push, and leave the approval to the next reviewer run (a run never approves a pull request it changed).
-   6. If it is wrong in approach: comment on the pull request with what to change, add "Needs rework: <reason>" to the card, and close it if a fresh start is better.
-2. If no pull request is waiting and an Opus step is available (same rules as the builder's step 2, but for Opus steps), build it the builder's way. The next reviewer run reviews it.
-3. Milestones: when every step of a stage is merged, run its gate check (Gates) instead of building.
-4. If pull requests labelled `ready-to-merge` have waited more than a day, mention them first in the log summary so the owner sees them.
-5. Keep `docs/plan/build_plan.md` and the project brief's status current. The Claude Project syncs this repository, so the repository is the copy that counts.
-6. Post a summary on the log issue: approved, sent back, built, waiting for the owner to merge, and what is next.
+1. For each open pull request into `next` (oldest first):
+   1. Check out its branch; merge `next` into it if it is behind.
+   2. Run the static check, the full test suite, and `tools/ci/capture.sh` (all scenarios). Look at every sheet in `tests/output/sheets/`.
+   3. Read the diff against the step's card, `AGENTS.md` and the technical design. Check what tests miss: gameplay timing kept in data, telegraph rules, layers not calling upward, no fairness problems, no leftover debug code.
+   4. If it is right and this run did not change it: set the card to "Done (<date>)" on the branch, push, squash-merge it into `next`, and note it for the log.
+   5. If it needs small fixes: make them on the branch and push. The next reviewer run reviews and merges it (a run never merges a pull request it changed).
+   6. If the approach is wrong: comment with what to change, add "Needs rework: <reason>" to the card, and close it if a fresh start is better.
+2. If no pull request is waiting and an Opus step (or Opus fix step) is available, build it the builder's way, into `next`. The next reviewer run reviews and merges it.
+3. Owner feedback: if the owner has reported problems (comments by the owner on issue #1, or notes under "Owner notes" in `gates.md`), turn each into a fix card `S<stage>.F<n>` in `docs/plan/build_plan.md` with the model that should build it, on a branch into `next`.
+4. Milestones: see Gates.
+5. Keep one open pull request from `next` into `main`, titled "Milestone batch: <what it holds>". Update its description every run: the steps it holds, test and screenshot results, and what the owner should play if a milestone is waiting. The owner merges it.
+6. Keep `docs/plan/build_plan.md` and the project brief's status current. The Claude Project syncs this repository, so the repository is the copy that counts.
+7. Post a summary on issue #1: merged into `next`, sent back, built, waiting for the owner, and what is next.
 
 ## Godot watch
 
-1. Search for, since the last watch comment on the log issue:
+1. Search for, since the last watch comment on issue #1:
    - Godot releases and release candidates (4.8 stable, 4.7.x and 4.8.x patches) and their breaking changes;
    - open or fixed godotengine issues touching what this project uses: SkeletonModifier3D, Skeleton3D poses, AnimationMixer, physics interpolation, CharacterBody3D, Vulkan pipeline compilation, AudioStreamGenerator, AudioStreamInteractive and AudioStreamSynchronized, CanvasItem shaders, translation, export;
    - how developers use AI tools with Godot (workflows, pitfalls, test practices) and well-kept add-ons for the next stages.
 2. Check each finding's version. Keep only what changes how we build.
-3. Write the findings to `docs/research/godot_watch.md` (newest first, each with date, link and what it means for us), on a branch `watch/<date>`, with any rule or card change it calls for, and open a pull request for the reviewer.
-4. If Godot 4.8 stable is out, say so on the log issue: moving the baseline (D-01) is the reviewer's decision after the suite passes on it.
-5. Post a short summary on the log issue.
+3. Write the findings to `docs/research/godot_watch.md` (newest first, each with date, link and what it means for us), on a branch `watch/<date>` from `next`, with any rule or card change it calls for, and open a pull request into `next`.
+4. If Godot 4.8 stable is out, say so on issue #1: moving the baseline (D-01) is the reviewer's decision after the suite passes on it.
+5. Post a short summary on issue #1.
 
 ## Gates
 
-`docs/automation/gates.md` lists each milestone. The reviewer runs the gate check when a stage is fully merged:
+`docs/automation/gates.md` lists the milestones and who checks each.
 
-1. Full tests, all capture scenarios, and the milestone's checks from the build plan, judged on the screenshots as far as images allow.
-2. Fix what fails (pull requests as usual).
-3. Write `M<n>: waiting for the owner` in `gates.md` and post on the log issue a short list of what the owner should play (under 5 minutes), with the screenshots described.
+When every step of a stage is merged into `next`, the reviewer runs the gate check:
 
-Builders do not start the next stage while its gate says `waiting`. Only the owner sets a gate to `passed`, by editing `gates.md` or telling Claude in chat.
+1. Full tests, all capture scenarios (including bot fights once S3.16 exists), and the milestone's checks from the build plan, judged on the sheets and numbers.
+2. Fix what fails (fix cards, pull requests as usual).
+3. For a milestone the reviewer checks (M4, M6): when it passes, write `passed (reviewer, <date>)` in `gates.md`.
+4. For a milestone the owner plays (M3, M5, M7): write `waiting` in `gates.md`, make sure the milestone batch pull request into `main` holds the stage, and post on issue #1 a short list of what to play (under 10 minutes) with what the sheets showed.
+
+Gates never stop the builder: the next stage starts as soon as the current one is merged into `next`. Only the owner sets M3, M5 and M7 to `passed`, by editing `gates.md` or telling Claude in chat.
 
 ## Never
 
-- Force-push, rewrite history, commit straight to `main`, or merge a pull request (the owner merges).
-- Approve a pull request whose tests fail, or one this run changed.
-- Change a gate to `passed`, or change these roles and schedules.
+- Force-push, rewrite history, commit to `main`, or merge anything into `main` (the owner does that).
+- Merge a pull request into `next` whose tests fail, or one this run changed.
+- Set M3, M5 or M7 to `passed`, or change these roles and schedules.
 - Delete branches.
 - Put secrets, tokens or personal data in commits, comments or logs.
