@@ -33,7 +33,8 @@ var vertical_velocity: float = 0.0
 # and the warped distance travelled by the running action.
 var warp_target_id: StringName = &""
 var warp_travelled: float = 0.0
-var warp_action: ActionDefinition = null
+# ActionExecutor.run_serial of the run warp_travelled belongs to.
+var warp_run: int = -1
 
 # mover(fighter: SimFighter, velocity: Vector3, scaled_dt: float, real_dt: float)
 # moves a scene body and writes the result back to xform. Empty = kinematic.

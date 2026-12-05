@@ -258,6 +258,12 @@ Status: **Built** (buffer, `PlayerIntent`, `PlayerBrain`).
 
 Status: **Built**.
 
+### 4.14 Climbing and scripted motion
+
+Climbing (S3.13, D-30): `ClimbState` (pure) holds a climber on a `ClimbZoneDef`. The climbing surface is the zone box's +Z face; the climber keeps a position in the zone's local x and y, clamped to the box, and their world transform is recomputed from the zone's world transform (`CombatActor.climb_zone_world()`) every step, so they ride the animated body under any rotation or translation. Grip stamina drains at the zone's `grip_cost` per second (1.5 times as much while moving) and refills on a rest spot; at 0 the climber falls. A shake-off costs strength / `shake_resistance` × 30 grip, and throws the climber when it costs at least what is left. Jumps go only between linked zones (either zone may list the other), cost grip and land at the nearest point of the new face. The zone's `weak_point_region` names the hurt capsules a stab reaches. Scripted motion: `MotionTrackPlayer` (pure) plays a `MotionTrackDef` on the combat clock, reports windows on entry and exit (a looping track reopens them), places the body on the root path (`Curve3D.sample_baked_with_rotation`, under `origin`) and emits `finished` at the end of a track that does not loop.
+
+Status: **Partial**: `ClimbState` and `MotionTrackPlayer` are Built (S3.13). Wiring them into the fight (player climb state and input, the camera's climb frame, stabs on weak points, a colossus body driven by its track through `external_motion`) is S3.13b.
+
 ## 5. Specials
 
 A special is a `SpecialDefinition`:
@@ -297,7 +303,7 @@ Status: **Planned** (P3); the data schema and damage maths are **Built**.
 - `ArenaDefinition` and `ArenaDeviceDef` (D-31): devices of kind SWITCH, PULL_HOLD, BREAKABLE, COVER, COMBINE_SLOT or MOUNTED_WEAPON (`MountedWeaponDef`); states and initial state; hidden with a reveal rule (action, hit, story flag, item); `known_to_boss`; `contestable`; hold time; requirements on other devices ("id:state") and items, checked for unknown ids, unknown states and cycles; effects per state (`DeviceEffectDef`: start phase, damage part, open path, lighting, sequence, reveal device, set flag); owner boss. Render distances (shadow, fog, far plane) default from the boss's tier.
 - `BossPhaseDefinition`: A3's schema: `phase_index`, `entry_hp_pct`, `min_run_tier`, posture settings, `enrage` (`EnrageConfig`), `transition_poise_immune`, `arena_transition` (`ArenaSwapSpec`), `distortion_profile_id`, `move_pool` (`BossMoveEntry[]`), `reaction_policy` (`ReactionConfig`).
 - `BossMoveEntry`: action, distance band (min/max m), angle arc (degrees), base weight, cooldown, max consecutive, min tier, OnIf branch rules.
-- `BranchRule`: the marker index it applies to, a condition (distance band, angle, player state, player dodge direction), the next action and a probability.
+- `BranchRule`: the marker index it applies to, a condition (distance band, angle, player behind, player state, player dodge direction; version 2: device state, broken part, downed actor, player climbing), the next action and a probability.
 
 Status: **Built** (schemas, including version 2).
 
@@ -310,12 +316,12 @@ Three layers (D-17):
 - **Utility scorer**: for each move in the current phase pool,
   score = weight × fit_distance × fit_angle × ready × recency × tier_gate × context,
   where fit_distance is 1 inside the band and falls linearly to 0 within 1.5 m outside it, fit_angle is 1 inside the arc and 0 outside, ready is 0 during cooldown, recency is 0.25 for an immediate repeat and 0 at max consecutive, tier_gate is 0 below `min_tier`, and context boosts gap-closers at range and punishes during vulnerability. The pick is weighted-random among the top three, using the encounter RNG. Context boosts and situation moves are set with `BossMoveEntry.tags`: `gap_closer`, `punish`, and `vs_climbing`, `vs_overhead`, `vs_device` (only picked in that situation).
-- **OnIf branches**: at each `branch_marker` of the running move the brain re-samples distance, angle and the player's dodge direction, and may chain into the rule's next action.
+- **OnIf branches**: at each `branch_marker` of the running move the brain re-samples distance, angle and the player's dodge direction (a `BranchContext`), and may chain into the rule's next action. `BranchEvaluator.choose` tries the marker's rules in written order and takes the first whose condition holds and whose probability roll succeeds. Dodge directions are the player's own while facing the boss.
 - **Telegraph rules**: static wind-up holds ≤ 900 ms unless the move has an escalating charge cue; at least 120–180 ms of visible forward swing before the first active frame (validated per move).
 - **Enrage**: at ≤ 25% HP, when summoned parts die, or on a phase timer: cadence × 1.15–1.2, idle gaps shortened. Frame data does not change, so deflect timing stays learnable.
 - **Fairness gates** (`Fairness`): punishes need line of sight and the player inside a 140° vision cone, measured in the boss's own frame. The player publishes a vulnerability tag (heal, cast, device, climb_rest) on their combatant as the pose starts, and the boss sees it `punish_delay` (250 ms) later on the player's clock. Wind-ups never cancel into instant punishes. Punish probability starts at 30% and rises by 25 points with each earlier exposure of the same tag, rolled once per exposure. A device the boss does not know (`known_to_boss` false) is ignored until revealed.
 
-Status: **Partial**: the utility scorer (`MoveScorer` with `MoveContext`, S3.1) and the goal stack with its goals except `ComboBranch` (`GoalStack`, `GoalContext`, S3.2) are built, and so are the fairness gates (`Fairness`, S3.4); the state machine, branches and enrage are Planned (P3).
+Status: **Partial**: the utility scorer (`MoveScorer` with `MoveContext`, S3.1), the goal stack with its goals except `ComboBranch` (`GoalStack`, `GoalContext`, S3.2), the branch evaluator (`BranchEvaluator`, `BranchContext`, S3.3) and the fairness gates (`Fairness`, S3.4) are built; the state machine, chaining branches at markers and enrage are Planned (P3).
 
 ### 6.3 Encounter
 
@@ -410,7 +416,7 @@ Surface crawling (S2.10, D-34): `SurfaceCrawler` (pure, with an injected ray-cas
 
 `MannequinFactory` builds a `Skeleton3D` (humanoid of 21 bones including `weapon_base` and `weapon_tip`; long-limbed, giant (9 m), floating robed (no legs; `skirt_<n>` strips on a raised pelvis), many-armed (extra pairs `arm_<n>_<side>_<part>`) and colossus (30 m, with legs or a `seg_<n>` serpent spine ending in `seg_tip`)) with box meshes on `BoneAttachment3D` nodes (no skinning). Each rig carries metadata: body type, height, the sockets it has, arm groups and climb zones (`arm_group_defs()`, `climb_zone_defs()`). `ProceduralClips` keyframes idle, walk, light attacks, heavy, dodge, deflect, guard, hit reactions, stagger, special opener and climax, plus boss swings, slams, lunges and grabs. These exercise every animation system without art.
 
-Status for section 8: **Partial** (P2): `MannequinRig`/`MannequinFactory`, `ProceduralClips` (rotation tracks, one clip per action plus generic clips), `DeadBlend` + `DeadBlendModifier`, `MotionWarp` (applied in `CombatSimulation` movement), `SkeletonSockets`, `HitFlinch` + `ReactionLayerModifier`, the `UncannyModifier` family with `TelegraphGuard`, and the giant pieces (`TwoBoneIK`, `GiantLegIKModifier`, `AngularLimitModifier`, `SplineSpine` helper, `GiantRigBuilder`) are Built. `AnimationDriver`, `MannequinSetup` and the mannequin sandbox are Built. Version 2 is Built: every body type, hover and crawl clips, arm groups with their own players and drivers, the tier-scaled reactions, the telegraph-strength floor, the serpent chain, `SurfaceCrawler`, `SurfaceCrawlerDriver` and `SurfaceLimbIKModifier`, and the sandbox body selector and crawl alcove. Paired animations arrive with P3.
+Status for section 8: **Partial** (P2): `MannequinRig`/`MannequinFactory`, `ProceduralClips` (rotation tracks, one clip per action plus generic clips), `DeadBlend` + `DeadBlendModifier`, `MotionWarp` (applied in `CombatSimulation` movement; the warped distance is kept per run of an action, keyed by `ActionExecutor.run_serial`, since S3.F1), `SkeletonSockets`, `HitFlinch` + `ReactionLayerModifier`, the `UncannyModifier` family with `TelegraphGuard`, and the giant pieces (`TwoBoneIK`, `GiantLegIKModifier`, `AngularLimitModifier`, `SplineSpine` helper, `GiantRigBuilder`) are Built. `AnimationDriver`, `MannequinSetup` and the mannequin sandbox are Built. Version 2 is Built: every body type, hover and crawl clips, arm groups with their own players and drivers, the tier-scaled reactions, the telegraph-strength floor, the serpent chain, `SurfaceCrawler`, `SurfaceCrawlerDriver` and `SurfaceLimbIKModifier`, and the sandbox body selector and crawl alcove. Paired animations arrive with P3.
 
 ## 9. Camera
 
@@ -488,7 +494,7 @@ Status: **Planned** (P5). Pending A7 for selection details.
 
 An await-based runner for `CinematicSequence` resources (D-19). Step types: Wait, WaitForInput, PlayAnimation, MoveActor, Face, CameraShot, CameraShake, Panel, Line, Choice, Branch, Label, Jump, Audio, Music, Presentation, SetFlag, Emit, Damage, Prompt, Parallel, TimeScale. Steps resolve actor and anchor references by name, so the same sequence works anywhere (specials use the combat anchor). Each step declares whether it can be skipped. Text uses translation keys.
 
-Status: **Planned** (P3 for specials, P5 for story).
+Status: **Partial** (S3.6): `Sequencer` (`src/cinematic/sequencer.gd`) and `SequenceStage` are Built, with the combat steps Wait, CameraShot, PlayAnimation, MoveActor, Damage (brace reduction and a lethality check that jumps to a label or ends the sequence), Prompt, TimeScale, Parallel, Label and Jump (optionally on a prompt result), plus the v2 steps DeviceState, MotionTrack and Climb (attach or detach). The sequencer is driven by `tick(dt)`; each chain of steps keeps a time cursor, so a step that follows a wait starts on the same tick and lengths do not drift. A step with `wait_for_completion = false` runs beside the chain and the sequence ends when it does. Skip ends skippable steps at once but still applies their end state (moves land, damage is dealt); prompts are not skippable by default. `abort(reason)` is idempotent: it releases time-scale requests and the prompt, calls `SequenceStage.finish()` and emits `finished` once, and wakes every waiting step so nothing stays connected. The combat stage that carries steps out on fighters and the camera comes with S3.7; the story steps (WaitForInput, Face, CameraShake, Panel, Line, Choice, Branch, Audio, Music, Presentation, SetFlag, Emit) with P5.
 
 ### 11.4 Comic panels
 

@@ -143,6 +143,7 @@ func validate() -> PackedStringArray:
 		DataValidation.check(errors, not seen_parts.has(String(parts[i].part_id)), "part id %s is used twice" % parts[i].part_id)
 		seen_parts.append(String(parts[i].part_id))
 	_validate_climb_zones(errors, regions)
+	_validate_branch_parts(errors, ids)
 	var groups: PackedStringArray = PackedStringArray()
 	for i: int in arm_groups.size():
 		if arm_groups[i] == null:
@@ -158,6 +159,18 @@ func validate() -> PackedStringArray:
 			DataValidation.merge(errors, "motion track %d" % i, motion_tracks[i].validate())
 	DataValidation.check(errors, override_fixed_tier >= -1 and override_fixed_tier <= 3, "override_fixed_tier must be -1 (off) or 0-3")
 	return errors
+
+
+func _validate_branch_parts(errors: PackedStringArray, ids: PackedStringArray) -> void:
+	for i: int in phases.size():
+		if phases[i] == null:
+			continue
+		for entry: BossMoveEntry in phases[i].move_pool:
+			if entry == null:
+				continue
+			for rule: BranchRule in entry.branches:
+				if rule != null and rule.condition == BranchRule.Condition.PART_BROKEN and rule.part_id != &"":
+					DataValidation.check(errors, ids.has(String(rule.part_id)), "phase %d has a branch on unknown part %s" % [i, rule.part_id])
 
 
 func _validate_climb_zones(errors: PackedStringArray, regions: PackedStringArray) -> void:

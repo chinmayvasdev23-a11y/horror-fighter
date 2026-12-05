@@ -184,6 +184,22 @@ func _valid_boss() -> BossDefinition:
 	return b
 
 
+func test_branch_on_a_broken_part_names_a_real_part() -> void:
+	var b: BossDefinition = _valid_boss()
+	var entry: BossMoveEntry = b.phases[0].move_pool[0]
+	entry.action.branch_markers = PackedFloat32Array([0.5])
+	var rule: BranchRule = BranchRule.new()
+	rule.condition = BranchRule.Condition.PART_BROKEN
+	rule.part_id = &"left_arm"
+	rule.next_action = make_attack(&"follow")
+	entry.branches.append(rule)
+	assert_not_empty(b.validate(), "the boss has no such part")
+	var part: BodyPartDef = BodyPartDef.new()
+	part.part_id = &"left_arm"
+	b.parts.append(part)
+	assert_empty(b.validate())
+
+
 func test_scale_tier_bands() -> void:
 	assert_eq(BossDefinition.tier_for_height(2.4), BossDefinition.ScaleTier.S)
 	assert_eq(BossDefinition.tier_for_height(5.4), BossDefinition.ScaleTier.M)
