@@ -110,8 +110,10 @@ func _planned_velocity(f: SimFighter) -> Vector3:
 func _warp(f: SimFighter, ex: ActionExecutor) -> Dictionary:
 	# Motion warping (D-13): replaces the action's own movement inside its
 	# warp window and turns the fighter toward the target.
-	if ex.action != f.warp_action:
-		f.warp_action = ex.action
+	# Keyed by the run, not the resource: the same lunge repeated straight
+	# away (or cancelled into itself) gets its full warp distance again.
+	if ex.run_serial != f.warp_run:
+		f.warp_run = ex.run_serial
 		f.warp_travelled = 0.0
 	var window: WarpWindow = ex.state.warp
 	if window == null:

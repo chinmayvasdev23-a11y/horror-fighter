@@ -25,6 +25,9 @@ var hit_confirmed: bool = false
 var did_hit: bool = false
 var was_blocked: bool = false
 var hits_landed: int = 0
+# Counts start() calls, so code that keeps per-run state (motion warping)
+# can tell a repeat of the same action from the run before it.
+var run_serial: int = 0
 # Deflect windows are scaled by this factor (deflect mash decay, D-05).
 var deflect_window_scale: float = 1.0
 
@@ -48,6 +51,7 @@ func start(def: ActionDefinition) -> void:
 	if action != null:
 		stop(END_CANCELLED)
 	action = def
+	run_serial += 1
 	time = 0.0
 	previous_time = 0.0
 	hit_confirmed = false
