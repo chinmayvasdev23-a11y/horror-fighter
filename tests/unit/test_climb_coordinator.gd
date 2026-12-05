@@ -145,6 +145,38 @@ func test_grip_runs_out_and_the_climber_falls_to_the_floor() -> void:
 	assert_gt(player.position().x, x + 0.5, "the player walks after the fall")
 
 
+# Review of S3.13b: grip used to stay at 0 after a fall, so the player could
+# never climb again in that fight.
+func test_grip_comes_back_on_the_ground_not_in_the_air() -> void:
+	back.grip_cost = 50.0
+	grab()
+	run(60, [], Vector2(0.0, 1.0))
+	run(90)
+	assert_eq(detaches, [ClimbCoordinator.DetachReason.FELL_STAMINA])
+	assert_almost(player.position().y, 0.0, 0.0001, "landed")
+	var state: ClimbState = coord.climb_state(&"player")
+	assert_lt(state.grip_fraction(), 0.6, "some grip back since landing, not all")
+	run(180)
+	assert_almost(state.grip_fraction(), 1.0, 0.0001, "full again after standing a while")
+	assert_almost(brain.climb.grip_fraction, 1.0, 0.0001, "published")
+	player.set_position(Vector3(0.0, 0.0, 2.0))
+	grab()
+	run(30, [], Vector2(0.0, 1.0))
+	assert_true(brain.climb.climbing, "climbs again")
+	# Thrown from high up: no grab and no grip back while falling.
+	run(30, [], Vector2(0.0, 1.0))
+	var thrown: MotionWindowDef = MotionWindowDef.new()
+	thrown.kind = MotionWindowDef.Kind.SHAKE_OFF
+	thrown.shake_strength = 5.0
+	boss_brain.track_window.emit(thrown, true)
+	assert_false(brain.climb.climbing)
+	assert_almost(state.grip, 0.0, 0.0001)
+	grab()
+	assert_true(coord.is_falling(&"player"))
+	assert_false(brain.climb.climbing, "no grab in the air")
+	assert_almost(state.grip, 0.0, 0.0001, "no grip back in the air")
+
+
 func test_a_shake_window_throws_a_weak_grip_and_costs_a_strong_one() -> void:
 	grab()
 	var weak: MotionWindowDef = MotionWindowDef.new()

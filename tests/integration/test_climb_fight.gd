@@ -62,12 +62,18 @@ func test_climbs_a_walking_colossus_and_is_thrown_by_a_shake_window() -> void:
 		t += 1
 	assert_false(demo.player_brain.climb.climbing, "thrown off")
 	assert_eq(detaches, [ClimbCoordinator.DetachReason.SHAKEN_OFF])
+	# Still beside the back, but falling: a grab must not catch it again.
+	await frames(1, Vector2.ZERO, InputActions.INTERACT)
+	await frames(1)
+	assert_false(demo.player_brain.climb.climbing, "no grab while falling")
+	assert_true(demo.world.climbing.is_falling(&"player"))
 	assert_between(demo.boss_brain.track_player.time, ClimbDemo.SHAKE_START, ClimbDemo.SHAKE_START + 0.1, "by the shake window")
 	assert_false(demo.rig.is_climbing())
 	t = 0
-	while not demo.player_body.is_on_floor() and t < 180:
+	while demo.world.climbing.is_falling(&"player") and t < 180:
 		await frames(1)
 		t += 1
+	assert_false(demo.world.climbing.is_falling(&"player"), "the world reports the landing")
 	assert_true(demo.player_body.is_on_floor(), "landed")
 	assert_lt(demo.player_body.global_position.y, 0.2)
 	assert_vec_almost(demo.player_body.global_basis.y, Vector3.UP, 0.001, "upright")
@@ -90,8 +96,16 @@ func test_falls_when_grip_runs_out() -> void:
 	assert_false(demo.player_brain.climb.climbing)
 	assert_eq(detaches, [ClimbCoordinator.DetachReason.FELL_STAMINA])
 	assert_lt(float(t), 75.0, "about 1.1 s of grip at 90 per second")
+	# is_on_floor() still holds its value from before the grab until the body
+	# has moved, so wait for the world to report the landing.
 	t = 0
-	while not demo.player_body.is_on_floor() and t < 180:
+	while demo.world.climbing.is_falling(&"player") and t < 180:
 		await frames(1)
 		t += 1
+	assert_gt(t, 10, "fell for a while")
+	assert_false(demo.world.climbing.is_falling(&"player"), "the world reports the landing")
 	assert_true(demo.player_body.is_on_floor(), "landed")
+	assert_lt(demo.player_body.global_position.y, 0.2)
+	var grip: float = demo.world.climbing.climb_state(&"player").grip
+	await frames(30)
+	assert_gt(demo.world.climbing.climb_state(&"player").grip, grip + 15.0, "grip comes back on the floor")

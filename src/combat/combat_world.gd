@@ -160,22 +160,31 @@ func _on_climb_detached(climber_id: StringName, _owner_id: StringName, _reason: 
 		climber.body.reset_physics_interpolation()
 
 
+# A climber that let go is falling under its own physics: once its body is on
+# the floor, the coordinator is told (grip regains, it can grab again) and the
+# collision exception with the body it climbed ends.
 func _release_landed_climbers() -> void:
-	for key: Variant in _climb_exceptions.keys():
-		var climber: CombatActor = actor_by_id(StringName(str(key)))
-		var raw: Variant = _climb_exceptions[key]
-		if climber == null or not is_instance_valid(raw):
-			_climb_exceptions.erase(key)
+	for key: Variant in _climb_fall_steps.keys():
+		var id: StringName = StringName(str(key))
+		var climber: CombatActor = actor_by_id(id)
+		if climber == null or climber.fighter.climbing:
+			_climb_fall_steps.erase(key)
 			continue
-		var other: PhysicsBody3D = raw as PhysicsBody3D
-		if climber.fighter.climbing:
-			continue
-		var steps: int = int(_climb_fall_steps.get(key, 0)) + 1
+		var steps: int = int(_climb_fall_steps[key]) + 1
 		_climb_fall_steps[key] = steps
 		var cb: CharacterBody3D = climber.body as CharacterBody3D
 		if cb == null or (steps >= 2 and cb.is_on_floor()):
-			var pb: PhysicsBody3D = climber.body as PhysicsBody3D
-			if pb != null:
-				pb.remove_collision_exception_with(other)
-			_climb_exceptions.erase(key)
+			climbing.landed(id)
+			_end_climb_exception(id, climber)
 			_climb_fall_steps.erase(key)
+
+
+func _end_climb_exception(id: StringName, climber: CombatActor) -> void:
+	if not _climb_exceptions.has(id):
+		return
+	var raw: Variant = _climb_exceptions[id]
+	_climb_exceptions.erase(id)
+	var pb: PhysicsBody3D = climber.body as PhysicsBody3D
+	if pb != null and is_instance_valid(raw):
+		var other: PhysicsBody3D = raw as PhysicsBody3D
+		pb.remove_collision_exception_with(other)

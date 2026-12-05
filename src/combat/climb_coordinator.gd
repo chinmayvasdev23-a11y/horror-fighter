@@ -15,7 +15,11 @@ extends RefCounted
 #     face from the zone's current world transform, so it rides the body;
 #   - after a fall (grip gone, shaken off, let go, body gone) a body without
 #     a mover drops to `floor_height` under `fall_gravity`; a scene body falls
-#     under its own physics (the mover's gravity).
+#     under its own physics (the mover's gravity) until the owner reports it
+#     with landed(). A falling climber cannot grab;
+#   - on the ground, grip comes back at `ground_regain` per second (grip is
+#     kept between zones and across a jump off, so it does not refill in the
+#     air).
 # SHAKE_OFF windows of a registered BossBrain's motion track shake every
 # climber on that body; `shake_body()` does the same for other sources. The
 # brain's `player_climbing` is kept true while anyone climbs its body, which
@@ -34,6 +38,8 @@ signal jumped(climber_id: StringName, owner_id: StringName, from_zone: StringNam
 var reach: float = 1.5
 var fall_gravity: float = 9.8
 var floor_height: float = 0.0
+# Grip regained per second while standing (not climbing, not falling).
+var ground_regain: float = 40.0
 
 # owner_id -> _Body
 var _bodies: Dictionary = {}
@@ -140,6 +146,17 @@ func climbed_zone_world(climber_id: StringName) -> Transform3D:
 	return b.zone_world.call(c.state.zone.zone_id)
 
 
+# A scene climber's body is on the floor again after a fall (CombatWorld
+# calls it). Kinematic climbers land on their own at `floor_height`.
+func landed(climber_id: StringName) -> void:
+	if not _climbers.has(climber_id):
+		return
+	var c: _Climber = _climbers[climber_id]
+	if c.fighter.mover.is_valid():
+		c.falling = false
+		c.fall_speed = 0.0
+
+
 # Shakes every climber on `owner_id` (a SHAKE_OFF window, or a shake-off move).
 func shake_body(owner_id: StringName, strength: float) -> void:
 	for c: _Climber in _climbers.values():
@@ -177,8 +194,10 @@ func _step_climber(c: _Climber) -> void:
 				_detach(c, DetachReason.FELL_STAMINA)
 		if c.state.is_climbing():
 			_place(c)
-	elif c.intent.grab and not c.falling and _free(f):
-		_try_grab(c)
+	elif not c.falling:
+		c.state.regain(ground_regain * sdt)
+		if c.intent.grab and _free(f):
+			_try_grab(c)
 	if c.falling:
 		_fall(c, sdt)
 
@@ -266,8 +285,7 @@ func _detach(c: _Climber, reason: DetachReason) -> void:
 func _fall(c: _Climber, sdt: float) -> void:
 	var f: SimFighter = c.fighter
 	if f.mover.is_valid():
-		# A scene body falls under its own physics.
-		c.falling = false
+		# A scene body falls under its own physics; the owner calls landed().
 		return
 	c.fall_speed += fall_gravity * sdt
 	f.xform.origin.y -= c.fall_speed * sdt
