@@ -214,6 +214,26 @@ func test_phase_change_never_interrupts_a_cinematic() -> void:
 	assert_eq(brain.phase_index, 1)
 
 
+# A transition sequence that locks the boss in a cinematic does not end the
+# transition early or leave posture immune afterwards.
+func test_cinematic_inside_a_transition_keeps_it() -> void:
+	setup(two_phase_boss(), 5.0)
+	boss.combatant.health.damage(400.0)
+	run(100)
+	assert_eq(brain.state, BossBrain.State.PHASE_TRANSITION)
+	boss.combatant.in_cinematic = true
+	run(30)
+	assert_eq(brain.state, BossBrain.State.PHASE_TRANSITION)
+	assert_true(boss.combatant.posture.immune)
+	brain.finish_transition()
+	run(5)
+	assert_eq(brain.state, BossBrain.State.PHASE_TRANSITION, "held while the cinematic runs")
+	boss.combatant.in_cinematic = false
+	run(1)
+	assert_eq(brain.state, BossBrain.State.NEUTRAL)
+	assert_false(boss.combatant.posture.immune)
+
+
 # --- Enrage ----------------------------------------------------------------------
 
 func enraging_boss(hp_threshold: float, after_seconds: float) -> BossDefinition:
@@ -413,6 +433,26 @@ func test_track_hands_back_at_a_window() -> void:
 	assert_eq(brain.state, BossBrain.State.TRACK)
 	run(15)
 	assert_ne(brain.state, BossBrain.State.TRACK)
+
+
+func test_a_stagger_or_cinematic_ends_the_track_and_reports_it() -> void:
+	setup(track_boss(), 8.0)
+	var ended: Array = []
+	brain.track_ended.connect(func(t: MotionTrackDef) -> void: ended.append(t.track_id))
+	brain.play_track(&"walk")
+	run(5)
+	boss.combatant.stun_remaining = 0.3
+	run(1)
+	assert_eq(brain.state, BossBrain.State.STAGGERED)
+	assert_eq(ended, [&"walk"])
+	assert_false(brain.track_player.is_playing())
+	run(30)
+	brain.play_track(&"walk")
+	run(2)
+	boss.combatant.in_cinematic = true
+	run(1)
+	assert_eq(brain.state, BossBrain.State.CINEMATIC)
+	assert_eq(ended, [&"walk", &"walk"])
 
 
 # --- Arms, actor wiring, determinism -----------------------------------------------

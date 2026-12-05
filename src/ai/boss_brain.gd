@@ -210,10 +210,21 @@ func play_track(track_id: StringName, return_on: int = -1, start_time: float = 0
 func release_track() -> void:
 	if state != State.TRACK:
 		return
+	_end_track()
+	_set_state(State.NEUTRAL)
+
+
+# Stops a running track and reports it, whatever takes the body from it
+# (release, a stagger, a posture break, a cinematic, a phase change, death),
+# so whoever drives an external_motion body (S3.13b) always hears
+# track_ended. The caller sets the next state.
+func _end_track() -> void:
+	if state != State.TRACK:
+		return
 	var track: MotionTrackDef = track_player.track
 	track_player.stop()
 	_pending_windows.clear()
-	_set_state(State.NEUTRAL)
+	_track_done = false
 	track_ended.emit(track)
 
 
@@ -238,7 +249,12 @@ func think(fighter: SimFighter, sim: CombatSimulation, _dt: float) -> void:
 		stack.clear()
 		_pending_markers.clear()
 		_hold(fighter, null)
-		_set_state(State.CINEMATIC)
+		# The phase's transition sequence may itself lock the boss in a
+		# cinematic: the transition (and its poise immunity) goes on, and
+		# ends only after the cinematic and finish_transition().
+		if state != State.PHASE_TRANSITION:
+			_end_track()
+			_set_state(State.CINEMATIC)
 		return
 	if state == State.PHASE_TRANSITION:
 		_run_transition(fighter, target, sdt)
@@ -249,6 +265,7 @@ func think(fighter: SimFighter, sim: CombatSimulation, _dt: float) -> void:
 	if c.posture.is_broken or c.stun_remaining > 0.0:
 		stack.clear()
 		_pending_markers.clear()
+		_end_track()
 		_hold(fighter, null)
 		_set_state(State.POSTURE_BROKEN if c.posture.is_broken else State.STAGGERED)
 		return
@@ -713,8 +730,7 @@ func _hold(fighter: SimFighter, target: SimFighter) -> void:
 func _enter_dead(fighter: SimFighter) -> void:
 	stack.clear()
 	_pending_markers.clear()
-	if state == State.TRACK:
-		track_player.stop()
+	_end_track()
 	_hold(fighter, null)
 	_set_state(State.DEAD)
 
