@@ -21,6 +21,14 @@ extends RefCounted
 # Seeds: derive(run_seed, [encounter_id, attempt]), then per actor key, so a
 # replayed attempt with the same inputs makes the same choices.
 #
+# Arena swaps (S3.9, D-18): the first MAIN actor's phases drive the arena.
+# `arena_preload_wanted` comes when its HP drops to a STREAMED swap's
+# preload_hp_pct, `arena_swap_started` when a new phase changes the arena (an
+# in-place change at once; a streamed one after the phase's transition
+# sequence). When the owner performs swaps (performs_arena_swaps), a streamed
+# one holds the fight (in_transit: nobody can be hurt, bosses stand still, no
+# time is counted) until finish_arena_swap() says where everyone arrives.
+#
 # This is simulation only. The owner steps it (EncounterNode in a scene),
 # builds bodies through `spawner`, and listens to the signals for sequences,
 # HUD, arena swaps and sound. Without a spawner the actors are kinematic
@@ -46,6 +54,13 @@ signal checkpoint_reached(snapshot: EncounterSnapshot)
 # start() put a snapshot back: every fighter's transform is its saved one, so
 # the owner of a scene body must move the body there.
 signal restored(snapshot: EncounterSnapshot)
+signal arena_preload_wanted(swap: ArenaSwapSpec)
+# Phases from_index+1..to_index of the driving actor change the arena
+# (arena_plan() is the result). `streamed` is null for a change in place.
+signal arena_swap_started(from_index: int, to_index: int, streamed: ArenaSwapSpec)
+# The fight goes on in the new arena: every fighter's transform is its new
+# one, so the owner of a scene body must move the body there.
+signal arena_swap_finished
 signal ended(result: StringName)
 
 enum State { LOADING, INTRO, FIGHT, VICTORY, DEFEAT }
@@ -55,6 +70,9 @@ const OUTCOME_DEFEAT: StringName = &"defeat"
 const TEAM_BOSS: int = 1
 # Longest wait for finish_intro() before the fight starts anyway.
 const INTRO_TIMEOUT: float = 30.0
+# Longest wait for finish_arena_swap() after a cutscene transit. A traversal
+# is walked by the player, so it has no limit.
+const CUTSCENE_TRANSIT_TIMEOUT: float = 60.0
 const EPSILON: float = 0.0001
 
 var definition: EncounterDefinition
@@ -77,6 +95,11 @@ var outcome: StringName = &""
 var fight_seconds: float = 0.0
 # Set by the owner while a special's cinematic lock runs (S3.7).
 var timer_paused: bool = false
+# Set by an owner that carries out streamed arena swaps and calls
+# finish_arena_swap(). Without one (headless fights) the fight never holds.
+var performs_arena_swaps: bool = false
+# True from a streamed swap's start until finish_arena_swap().
+var in_transit: bool = false
 # Shared with every brain (and with `devices`, which owns the states).
 var device_states: Dictionary = {}
 # The arena's devices (S3.15). The owner sets positions from the scene's
@@ -93,6 +116,12 @@ var _player: SimFighter = null
 var _fighters: Dictionary = {}
 var _intro_time: float = 0.0
 var _checkpoint_due: bool = false
+# Phases of the driving actor whose arena change has not started; -1 = none.
+var _swap_from: int = -1
+var _swap_to: int = -1
+var _preloads: Array[ArenaSwapSpec] = []
+var _transit: ArenaSwapSpec = null
+var _transit_time: float = 0.0
 
 
 func _init(encounter: EncounterDefinition = null, bosses: Dictionary = {}, simulation: CombatSimulation = null, config: ScalingConfig = null, bosses_beaten: int = 0, seed_of_run: int = 0, attempt_number: int = 0) -> void:
@@ -253,6 +282,54 @@ func main_phase() -> int:
 	return 0
 
 
+# The actor whose phases change the arena: the first MAIN one.
+func arena_driver() -> StringName:
+	for actor: EncounterActorDef in definition.actors:
+		if actor != null and actor.role == EncounterActorDef.Role.MAIN:
+			return actor.actor_key
+	return &""
+
+
+# The arena the fight is in now or, given a snapshot, the one it was taken in
+# (the owner loads it before start()).
+func arena_plan(snapshot: EncounterSnapshot = null) -> ArenaPlan:
+	var key: StringName = arena_driver()
+	var boss: BossDefinition = boss_of(key)
+	var phase: int = 0
+	var brain: BossBrain = brain_of(key)
+	if snapshot != null:
+		var entry: Dictionary = snapshot.actor_entry(key)
+		phase = int(entry.get("phase", 0))
+	elif brain != null:
+		phase = brain.phase_index
+	return ArenaPlan.at_phase(boss, phase, _run_tier_of(boss))
+
+
+# Ends a streamed swap: the fight goes on with the player at `player_at` and
+# the bosses at their spawn offsets from `new_anchor`.
+func finish_arena_swap(player_at: Transform3D, new_anchor: Transform3D) -> void:
+	if not in_transit:
+		return
+	in_transit = false
+	_transit = null
+	anchor = new_anchor
+	_place(_player, player_at)
+	_player.combatant.cinematic_invulnerable = false
+	_player.combatant.in_cinematic = false
+	for actor: EncounterActorDef in definition.actors:
+		var f: SimFighter = fighter(actor.actor_key)
+		if f == null:
+			continue
+		_place(f, _spawn_transform(actor.spawn_offset))
+		f.combatant.cinematic_invulnerable = false
+		f.combatant.in_cinematic = false
+		var brain: BossBrain = f.brain as BossBrain
+		if brain != null:
+			brain.held = false
+			brain.floor_height = anchor.origin.y
+	arena_swap_finished.emit()
+
+
 # Sets a device's state from outside a use (a sequence step, a script) and
 # fires its effects. False for an unknown device or state.
 func set_device_state(device_id: StringName, device_state: StringName) -> bool:
@@ -277,11 +354,18 @@ func step(dt: float) -> void:
 		return
 	if state != State.FIGHT:
 		return
+	if in_transit:
+		_wait_for_arrival(dt)
+		return
 	if not timer_paused:
 		fight_seconds += dt
 	devices.step(sim)
 	_check_downed()
-	if _checkpoint_due and not _player.combatant.is_dead() and not _anyone_in_cinematic():
+	_update_arena()
+	if in_transit:
+		return
+	# A checkpoint waits for a pending swap, so it is taken in the new arena.
+	if _checkpoint_due and _swap_to < 0 and not _player.combatant.is_dead() and not _anyone_in_cinematic():
 		_checkpoint_due = false
 		checkpoint = take_snapshot()
 		checkpoint_reached.emit(checkpoint)
@@ -405,6 +489,8 @@ func _release_player() -> void:
 	var c: Combatant = _player.combatant
 	c.stop_all()
 	c.cinematic_invulnerable = false
+	# A fight freed in the middle of an arena transit leaves this set.
+	c.in_cinematic = false
 	c.stun_remaining = 0.0
 	c.buffer.end_stun()
 	_player.velocity = Vector3.ZERO
@@ -444,6 +530,101 @@ func _restore(snapshot: EncounterSnapshot) -> void:
 	checkpoint = snapshot
 	restored.emit(snapshot)
 	fight_started.emit()
+
+
+# --- Arena swaps ----------------------------------------------------------------
+
+func _run_tier_of(boss: BossDefinition) -> int:
+	if boss != null and boss.override_fixed_tier >= 0:
+		return boss.override_fixed_tier
+	var multipliers: Dictionary = RunScaling.boss_multipliers(scaling, boss_index)
+	return int(multipliers["tier"])
+
+
+func _update_arena() -> void:
+	var key: StringName = arena_driver()
+	var brain: BossBrain = brain_of(key)
+	if brain == null:
+		return
+	var f: SimFighter = fighter(key)
+	if f.combatant.is_dead() or _player.combatant.is_dead():
+		_swap_from = -1
+		_swap_to = -1
+		return
+	_want_preloads(brain, f)
+	if _swap_to < 0 or _anyone_in_cinematic():
+		return
+	var streamed: ArenaSwapSpec = ArenaPlan.streamed_between(brain.definition, _swap_from, _swap_to, brain.tier)
+	# A change in place happens during the phase's transition sequence; moving
+	# to another scene waits for that sequence to end.
+	if streamed != null and brain.is_awaiting_transition():
+		return
+	var from_index: int = _swap_from
+	var to_index: int = _swap_to
+	_swap_from = -1
+	_swap_to = -1
+	if ArenaPlan.swaps_between(brain.definition, from_index, to_index, brain.tier).is_empty():
+		return
+	if streamed != null and performs_arena_swaps:
+		_begin_transit(streamed)
+	arena_swap_started.emit(from_index, to_index, streamed)
+
+
+func _want_preloads(brain: BossBrain, f: SimFighter) -> void:
+	var ratio: float = f.combatant.health.ratio()
+	# From the arena the fight is still in: one big hit can enter the phase
+	# in the same step as it crosses the preload threshold.
+	var shown: int = _swap_from if _swap_to >= 0 else brain.phase_index
+	for i: int in range(shown + 1, brain.definition.phases.size()):
+		var swap: ArenaSwapSpec = ArenaPlan.swap_of(brain.definition, i, brain.tier)
+		if swap == null or swap.kind != ArenaSwapSpec.Kind.STREAMED or _preloads.has(swap):
+			continue
+		if ratio <= swap.preload_hp_pct + EPSILON:
+			_preloads.append(swap)
+			arena_preload_wanted.emit(swap)
+
+
+# Holds the fight while the owner takes it to another scene. The bosses are
+# in the cutscene; the player is too, unless they walk there (a traversal).
+func _begin_transit(swap: ArenaSwapSpec) -> void:
+	in_transit = true
+	_transit = swap
+	_transit_time = 0.0
+	tokens.clear()
+	devices.end_all_uses()
+	var held_player: bool = swap.transit == ArenaSwapSpec.Transit.CUTSCENE
+	_hold_fighter(_player, held_player)
+	for key: StringName in spawned_actors():
+		var f: SimFighter = fighter(key)
+		_hold_fighter(f, true)
+		var brain: BossBrain = f.brain as BossBrain
+		if brain != null:
+			brain.held = true
+
+
+func _hold_fighter(f: SimFighter, in_cutscene: bool) -> void:
+	if f.combatant.is_dead():
+		return
+	f.combatant.stop_all()
+	f.combatant.cinematic_invulnerable = true
+	f.combatant.in_cinematic = in_cutscene
+	f.velocity = Vector3.ZERO
+	f.knockback_velocity = Vector3.ZERO
+
+
+func _place(f: SimFighter, where: Transform3D) -> void:
+	f.xform = where
+	f.xform_prev = where
+	f.velocity = Vector3.ZERO
+	f.knockback_velocity = Vector3.ZERO
+
+
+func _wait_for_arrival(dt: float) -> void:
+	if _transit.transit != ArenaSwapSpec.Transit.CUTSCENE:
+		return
+	_transit_time += dt
+	if _transit_time >= CUTSCENE_TRANSIT_TIMEOUT - EPSILON:
+		finish_arena_swap(_player.xform, anchor)
 
 
 # --- Downed actors, triggers, end -----------------------------------------------
@@ -530,6 +711,8 @@ func _end(result: StringName) -> void:
 	outcome = result
 	devices.end_all_uses()
 	_checkpoint_due = false
+	_swap_from = -1
+	_swap_to = -1
 	var standing: Array[SimFighter] = [_player]
 	for key: StringName in spawned_actors():
 		standing.append(fighter(key))
@@ -550,9 +733,14 @@ func _end(result: StringName) -> void:
 
 # --- Brain signals ---------------------------------------------------------------
 
-func _on_phase_changed(_from_index: int, to_index: int, actor_key: StringName) -> void:
+func _on_phase_changed(from_index: int, to_index: int, actor_key: StringName) -> void:
 	var actor: EncounterActorDef = definition.actor(actor_key)
 	phase_changed.emit(actor_key, actor.boss_id, to_index)
+	# Emitted inside the combat step: the arena changes in step().
+	if actor_key == arena_driver():
+		if _swap_to < 0:
+			_swap_from = from_index
+		_swap_to = to_index
 	if actor.role != EncounterActorDef.Role.MAIN:
 		return
 	# Emitted inside the combat step: the snapshot is taken in step(). A new

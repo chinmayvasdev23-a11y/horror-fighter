@@ -157,6 +157,15 @@ func landed(climber_id: StringName) -> void:
 		c.fall_speed = 0.0
 
 
+# Lets a climber go from outside the climb (S3.9: the fight is moving to
+# another arena). Nothing happens when they are not climbing.
+func drop(climber_id: StringName) -> void:
+	var c: _Climber = _climbers.get(climber_id, null)
+	if c != null and c.state.is_climbing():
+		_detach(c, DetachReason.LET_GO)
+		_publish(c)
+
+
 # Shakes every climber on `owner_id` (a SHAKE_OFF window, or a shake-off move).
 func shake_body(owner_id: StringName, strength: float) -> void:
 	for c: _Climber in _climbers.values():

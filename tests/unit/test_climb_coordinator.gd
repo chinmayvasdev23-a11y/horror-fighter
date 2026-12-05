@@ -274,3 +274,14 @@ func test_a_stab_while_gripping_hits_the_weak_point() -> void:
 	assert_almost(coord.climb_state(&"player").local.y, at.y, 0.0001, "no climbing during the stab")
 	run(5, [], Vector2(0.0, 1.0))
 	assert_gt(coord.climb_state(&"player").local.y, at.y, "climbs again after it")
+
+
+# S3.9: an arena transit lets the climber go.
+func test_drop_lets_go_only_when_climbing() -> void:
+	coord.drop(&"player")
+	assert_eq(detaches, [])
+	grab()
+	assert_true(brain.climb.climbing)
+	coord.drop(&"player")
+	assert_false(brain.climb.climbing)
+	assert_eq(detaches, [ClimbCoordinator.DetachReason.LET_GO])

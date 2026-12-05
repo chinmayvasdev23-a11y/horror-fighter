@@ -274,6 +274,177 @@ func _scenario_encounter() -> void:
 	await close(stage)
 
 
+# Arena swaps (S3.9): a change in place (the red gate and the calm sky go,
+# rubble and a red sky come), then a streamed swap by traversal: the blue
+# passage, and the arrival in the foggy green arena below.
+func _scenario_arena() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	var arena: Node3D = _plain_arena(stage)
+	for child: Node in arena.get_children():
+		if child is WorldEnvironment:
+			child.add_to_group("calm")
+	var storm: WorldEnvironment = _sky(Color(0.28, 0.05, 0.04), false)
+	storm.add_to_group("storm")
+	arena.add_child(storm)
+	for x: float in [-4.5, -1.5, 1.5, 4.5]:
+		var gate: StaticBody3D = _block(Vector3(x, 1.5, -6.0), Vector3(2.6, 3.0, 0.4), Color(0.7, 0.12, 0.1))
+		gate.add_to_group("gate")
+		arena.add_child(gate)
+	for at: Vector3 in [Vector3(-4.0, 0.4, -2.0), Vector3(3.5, 0.6, -3.5), Vector3(-2.0, 0.3, -5.5)]:
+		var rubble: StaticBody3D = _block(at, Vector3(1.4, at.y * 2.0, 1.2), Color(0.85, 0.5, 0.1))
+		rubble.add_to_group("rubble")
+		arena.add_child(rubble)
+	var world: CombatWorld = CombatWorld.new()
+	stage.add_child(world)
+	var player: CombatActor = _standing_player(stage, Vector3(0.0, 0.0, 3.0))
+	look_from(stage, Vector3(6.5, 5.0, 8.0), Vector3(-0.5, 0.8, -1.5))
+
+	var witch: BossDefinition = _sister()
+	var pool: Array[BossMoveEntry] = witch.phases[0].move_pool
+	var phases: Array[BossPhaseDefinition] = []
+	var thresholds: Array[float] = [1.0, 0.7, 0.4]
+	for i: int in 3:
+		var phase: BossPhaseDefinition = BossPhaseDefinition.new()
+		phase.phase_index = i
+		phase.entry_hp_pct = thresholds[i]
+		phase.move_pool = pool
+		phases.append(phase)
+	var change: ArenaSwapSpec = ArenaSwapSpec.new()
+	change.kind = ArenaSwapSpec.Kind.IN_PLACE
+	change.groups_off = PackedStringArray(["gate", "calm"])
+	change.groups_on = PackedStringArray(["rubble", "storm"])
+	phases[1].arena_transition = change
+	var move: ArenaSwapSpec = ArenaSwapSpec.new()
+	move.kind = ArenaSwapSpec.Kind.STREAMED
+	move.transit = ArenaSwapSpec.Transit.TRAVERSAL
+	move.traversal_scene = _saved_scene(_passage(), "capture_passage")
+	move.target_scene = _saved_scene(_arena_below(), "capture_below")
+	phases[2].arena_transition = move
+	witch.phases = phases
+	var fight: EncounterDefinition = EncounterDefinition.new()
+	fight.encounter_id = &"capture_arena"
+	var actor: EncounterActorDef = EncounterActorDef.new()
+	actor.actor_key = &"witch"
+	actor.boss_id = &"sister"
+	actor.spawn_offset = Vector3(0.0, 0.0, -2.0)
+	fight.actors = [actor]
+
+	var presenter: EncounterPresenter = EncounterPresenter.new()
+	stage.add_child(presenter)
+	await frames(2)
+	await presenter.load_encounter(fight, {&"sister": witch}, world, player, arena)
+	player.combatant().health.set_max(100000.0, true)
+	await frames(12)
+	await shot("phase_1")
+	var c: Combatant = presenter.encounter.fighter(&"witch").combatant
+	c.health.damage(c.health.max_hp * 0.35)
+	await frames(20)
+	print("capture: arena in place, plan %s, camera far %.0f" % [str(presenter.encounter.arena_plan().group_states), get_viewport().get_camera_3d().far])
+	await shot("in_place")
+	c.health.damage(c.health.max_hp * 0.3)
+	var tries: int = 0
+	while presenter.arena_stage.traversal == null and tries < 200:
+		await frames(1)
+		tries += 1
+	await frames(15)
+	print("capture: arena walking %s, player at %s" % [str(presenter.arena_stage.traversal != null), str(player.fighter.position())])
+	await shot("passage")
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -4.0)))
+	tries = 0
+	while presenter.transit != null and tries < 300:
+		await frames(1)
+		tries += 1
+	await frames(20)
+	print("capture: arena arrived %s, player at %s, boss at %s" % [presenter.arena_stage.streamed_path, str(player.fighter.position()), str(presenter.encounter.fighter(&"witch").position())])
+	await shot("arrived")
+	await close(stage)
+
+
+func _sky(color: Color, fog: bool) -> WorldEnvironment:
+	var env: Environment = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = color
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = color.lightened(0.55)
+	env.fog_enabled = fog
+	env.fog_light_color = color.lightened(0.2)
+	var we: WorldEnvironment = WorldEnvironment.new()
+	we.environment = env
+	return we
+
+
+func _block(at: Vector3, size: Vector3, color: Color) -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.position = at
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	var mesh_instance: MeshInstance3D = MeshInstance3D.new()
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = size
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = color
+	mesh.material = material
+	mesh_instance.mesh = mesh
+	body.add_child(mesh_instance)
+	return body
+
+
+func _mark(marker_name: String, at: Vector3) -> Marker3D:
+	var marker: Marker3D = Marker3D.new()
+	marker.name = marker_name
+	marker.position = at
+	return marker
+
+
+func _passage() -> Node3D:
+	var root: Node3D = Node3D.new()
+	root.name = "Passage"
+	root.add_child(_sky(Color(0.03, 0.05, 0.12), false))
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-60.0, 10.0, 0.0)
+	root.add_child(sun)
+	root.add_child(_block(Vector3(0.0, -0.5, 0.0), Vector3(4.0, 1.0, 14.0), Color(0.15, 0.2, 0.45)))
+	for x: float in [-2.2, 2.2]:
+		root.add_child(_block(Vector3(x, 0.6, 0.0), Vector3(0.4, 1.2, 14.0), Color(0.2, 0.3, 0.6)))
+	root.add_child(_block(Vector3(0.0, 0.03, -4.0), Vector3(1.2, 0.06, 1.2), Color(0.2, 0.9, 0.4)))
+	root.add_child(_mark(ArenaStage.PLAYER_SPAWN, Vector3(0.0, 0.0, 4.0)))
+	root.add_child(_mark(ArenaStage.EXIT, Vector3(0.0, 0.0, -4.0)))
+	return root
+
+
+func _arena_below() -> Node3D:
+	var root: Node3D = Node3D.new()
+	root.name = "Below"
+	root.add_child(_sky(Color(0.04, 0.12, 0.08), true))
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-45.0, -40.0, 0.0)
+	sun.shadow_enabled = true
+	root.add_child(sun)
+	root.add_child(_block(Vector3(0.0, -0.5, 0.0), Vector3(60.0, 1.0, 60.0), Color(0.12, 0.3, 0.18)))
+	for i: int in 8:
+		root.add_child(_block(Vector3(-7.0 if i % 2 == 0 else 5.0, 2.0, -4.0 * i + 4.0), Vector3(0.8, 4.0, 0.8), Color(0.5, 0.75, 0.55)))
+	root.add_child(_mark(ArenaStage.PLAYER_SPAWN, Vector3(0.0, 0.0, 3.0)))
+	root.add_child(_mark(ArenaStage.BOSS_ANCHOR, Vector3(-1.0, 0.0, 0.0)))
+	return root
+
+
+# A code-built arena saved as a scene file, so it can be loaded like a real
+# one. The tree is freed.
+func _saved_scene(root: Node3D, file: String) -> String:
+	for node: Node in root.find_children("*", "", true, false):
+		node.owner = root
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(root)
+	var path: String = "user://%s.tscn" % file
+	ResourceSaver.save(packed, path)
+	root.free()
+	return path
+
+
 func _plain_arena(parent: Node3D) -> Node3D:
 	var arena: Node3D = Node3D.new()
 	parent.add_child(arena)
