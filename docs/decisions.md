@@ -63,7 +63,7 @@ Evidence: A3 §5; B2.
 **D-17 Boss AI.** A hierarchical state machine handles phases and states, a goal stack handles tactics and a utility scorer picks moves, using A3's move-pool fields (distance band, angle arc, weight, cooldown, max consecutive, tier gate). OnIf branches fire at combo-cancel markers. Static wind-up holds are capped at 900 ms unless the charge visibly escalates, with at least 120–180 ms of visible forward swing. Enrage at ≤ 25% HP or on timers adds 15–20% cadence. Fairness gates: line of sight, a 140° vision cone, a 220–300 ms delay before punishing heals or casts, and a punish probability that starts at 30% and rises 25% per repeat. Written in plain GDScript, with no LimboAI dependency (LimboAI 1.8.1 stays an option, C2).
 Evidence: A3 §1, §6.
 
-**D-18 Second phases in new places.** `ArenaSwapSpec` supports in-place swaps (architecture and sky change with no loading) and streamed swaps (preload at 65% HP, then a 4–6 s cutscene or a 10–15 s traversal with collectible slots). An `EncounterStateSnapshot` carries state across, and phase 2 is checkpointed by default.
+**D-18 Second phases in new places.** `ArenaSwapSpec` supports in-place swaps (architecture and sky change with no loading) and streamed swaps (preload at 65% HP, then a 4–6 s cutscene or a 10–15 s traversal with collectible slots). An `EncounterSnapshot` carries state across, and phase 2 is checkpointed by default.
 Evidence: A3 §7.
 
 **D-26 Boss vitals display.** Options are a bar, diegetic cues or hidden. The default is a bar for readability; posture is always shown.
@@ -78,7 +78,7 @@ Evidence: the 45 boss reference images.
 
 **D-31 Arena devices.** Arenas and bosses can own interactive objects: switches, things to pull or break (a sword in stone, chains), hidden things to discover, parts to combine, and mounted weapons (ballista, cannon, or invented ones). Devices are state machines, can trigger phases, and a boss can contest them (a demon lord trying to stop the hero pulling the sword). The boss may or may not know about a hidden device. Built: `ArenaDefinition`, `ArenaDeviceDef`, `DeviceEffectDef`, `MountedWeaponDef` with validation (requirement chains, cycles). Behaviour is S3.15.
 
-**D-32 Several enemies per fight.** An encounter can hold several boss actors (a trio, a summoner and its creature, a captive above a crowd). End conditions and phase changes can depend on which actors are down; an attack-token limit caps how many attack at once. A group fight must state its end condition. Built: `EncounterDefinition`, `EncounterActorDef`; the HUD stacks up to three bars or shares one. Encounter flow is S3.8.
+**D-32 Several enemies per fight.** An encounter can hold several boss actors (a trio, a summoner and its creature, a captive above a crowd). End conditions and phase changes can depend on which actors are down; an attack-token limit caps how many attack at once. A group fight must state its end condition. Built: `EncounterDefinition`, `EncounterActorDef`; the HUD stacks up to three bars or shares one. Encounter flow (S3.8) is built: `Encounter`, `AttackTokens`, `EncounterTrigger`.
 
 **D-33 Telegraph readability.** Wind-ups need not be obvious every time, and glow is optional per move (`TelegraphCue.glow`, off by default). `TelegraphCue.strength` (0–1) says how readable a wind-up is meant to be: below 1 the uncanny layers fade out less before the hit. Fairness stays with the timing rules (D-17 and the A6 telegraph rule), never with visibility on every attack.
 

@@ -30,7 +30,12 @@ extends FighterBrain
 #                     windows are reported; control comes back at the
 #                     track's end, at a chosen window kind, or on release;
 #   arm groups        many-armed bosses swing arm-group moves on their own
-#                     timers, at most max_arms_active at once.
+#                     timers, at most max_arms_active at once;
+#   attack tokens     in an encounter (S3.8, D-32) an attack, a device contest
+#                     or an arm swing needs a token from attack_tokens; without
+#                     one the boss closes in or circles. The token goes back at
+#                     the attack's recovery. Shake-offs need none, and a
+#                     scripted track attack is never refused.
 #
 # Fairness (D-17): the punish boost and PLAYER_HEALING branches only see what
 # Fairness lets through, and during a move's wind-up the branch context has no
@@ -42,8 +47,9 @@ extends FighterBrain
 #
 # Upper layers listen to the signals. CombatActor copies phase_index each step
 # (its lock points follow it). The encounter (S3.8) calls begin_fight(),
-# finish_transition() and enrage_now(), and fills device_states,
-# device_positions and downed_actors; S3.13b sets player_climbing.
+# finish_transition(), enrage_now(), request_phase(), stand_down() and
+# restore_phase(), shares attack_tokens, device_states and downed_actors, and
+# leaves device_positions to S3.15; S3.13b sets player_climbing.
 
 signal state_changed(from_state: State, to_state: State)
 signal phase_changed(from_index: int, to_index: int)
@@ -68,6 +74,8 @@ const OVERHEAD_ELEVATION_DEG: float = 45.0
 # Strafes when nothing can be picked, in seconds.
 const STRAFE_MIN: float = 0.6
 const STRAFE_MAX: float = 1.4
+# Without an attack token the boss closes to this far outside the move's band.
+const HOLD_BACK_MARGIN: float = 1.5
 # Longest wait for finish_transition() before the brain goes on alone.
 const TRANSITION_TIMEOUT: float = 20.0
 
@@ -80,6 +88,8 @@ var target_id: StringName = &"player"
 var fairness: Fairness
 var stack: GoalStack = GoalStack.new()
 var track_player: MotionTrackPlayer = MotionTrackPlayer.new()
+# Shared by the actors of an encounter; null = no limit.
+var attack_tokens: AttackTokens = null
 
 # Movement, in m/s. S3.10 sets them per boss.
 var walk_speed: float = 2.0
@@ -174,6 +184,44 @@ func enrage_now() -> void:
 	_forced_enrage = true
 
 
+func is_enrage_forced() -> bool:
+	return _forced_enrage
+
+
+# Asks for a later phase whatever HP says (a trigger on an actor down, S3.8).
+# Like an HP threshold: only forward, never above the run's tier, and the
+# change waits for a free body.
+func request_phase(index: int) -> bool:
+	if state == State.DEAD or index <= maxi(phase_index, _pending_phase) or index >= definition.phases.size():
+		return false
+	var wanted: BossPhaseDefinition = definition.phases[index]
+	if wanted == null or wanted.min_run_tier > tier:
+		return false
+	_pending_phase = index
+	return true
+
+
+# For a checkpoint restore, before the first think(): the boss is in phase
+# `index` with no transition.
+func restore_phase(index: int) -> void:
+	phase_index = clampi(index, 0, maxi(definition.phases.size() - 1, 0))
+	_pending_phase = -1
+	fairness.config = _reaction_for(phase_index)
+
+
+# The fight is over (S3.8): drop everything and hold still until a new
+# begin_fight().
+func stand_down() -> void:
+	if state == State.DEAD:
+		return
+	stack.clear()
+	_pending_markers.clear()
+	_end_track()
+	_in_transition = false
+	_transition_waiting = false
+	_set_state(State.INTRO)
+
+
 func current_phase() -> BossPhaseDefinition:
 	if phase_index < 0 or phase_index >= definition.phases.size():
 		return null
@@ -236,6 +284,11 @@ func _end_track() -> void:
 
 
 func think(fighter: SimFighter, sim: CombatSimulation, _dt: float) -> void:
+	_decide(fighter, sim)
+	_return_token(fighter)
+
+
+func _decide(fighter: SimFighter, sim: CombatSimulation) -> void:
 	_bind(fighter)
 	var c: Combatant = fighter.combatant
 	var target: SimFighter = sim.get_fighter(target_id) if target_id != &"" else sim.nearest_enemy(fighter)
@@ -365,6 +418,10 @@ func _choose(fighter: SimFighter, target: SimFighter, exposed: StringName) -> vo
 	if entry == null:
 		_reposition(pool, context)
 		return
+	var shaking: bool = entry.tags.has(MoveScorer.TAG_VS_CLIMBING) and context.player_climbing
+	if not shaking and not _take_token(fighter):
+		_hold_back(entry, context)
+		return
 	move_chosen.emit(entry)
 	var gap: float = _idle_gap()
 	var plan: Array = []
@@ -417,6 +474,33 @@ func _reposition(pool: Array[BossMoveEntry], context: MoveContext) -> void:
 		return
 	var side: StrafeGoal.StrafeSide = StrafeGoal.StrafeSide.LEFT if rng.chance(0.5) else StrafeGoal.StrafeSide.RIGHT
 	stack.push(StrafeGoal.new(rng.float_range(STRAFE_MIN, STRAFE_MAX), side))
+
+
+# No token: stay in the fight without attacking.
+func _hold_back(entry: BossMoveEntry, context: MoveContext) -> void:
+	var far: float = entry.max_distance + HOLD_BACK_MARGIN
+	if context.distance > far + EPSILON:
+		stack.push(ApproachGoal.new(entry.min_distance, far, 4.0))
+		return
+	var side: StrafeGoal.StrafeSide = StrafeGoal.StrafeSide.LEFT if rng.chance(0.5) else StrafeGoal.StrafeSide.RIGHT
+	stack.push(StrafeGoal.new(rng.float_range(STRAFE_MIN, STRAFE_MAX), side))
+
+
+func _take_token(fighter: SimFighter) -> bool:
+	return attack_tokens == null or attack_tokens.request_token(fighter.id)
+
+
+# Gives the token back once no attack is planned or running: at the attack's
+# recovery, or when something dropped the plan.
+func _return_token(fighter: SimFighter) -> void:
+	if attack_tokens == null or not attack_tokens.has_token(fighter.id):
+		return
+	if stack.contains(&"attack") or stack.contains(&"contest_device"):
+		return
+	for ex: ActionExecutor in fighter.combatant.all_executors():
+		if ex.is_running():
+			return
+	attack_tokens.release_token(fighter.id)
 
 
 func _pool() -> Array[BossMoveEntry]:
@@ -658,6 +742,9 @@ func _run_track(fighter: SimFighter, target: SimFighter, sdt: float) -> void:
 	_pending_windows.clear()
 	for w: MotionWindowDef in windows:
 		if w.kind == MotionWindowDef.Kind.ATTACK and w.action != null:
+			# Scripted motion is never refused; it still counts when a token
+			# is free, so other actors hold back.
+			_take_token(fighter)
 			if fighter.combatant.start_action(w.action):
 				fighter.warp_target_id = target.id if target != null else Goal.NO_WARP_TARGET
 				fighter.action_direction = fighter.forward()
@@ -705,6 +792,8 @@ func _run_arms(fighter: SimFighter, target: SimFighter, sdt: float) -> void:
 		_arm_timers[group.group_id] = left
 		var ex: ActionExecutor = c.arm_executor(group.group_id)
 		if left > 0.0 or (ex != null and ex.is_running()) or not in_reach or active >= max_arms_active:
+			continue
+		if not _take_token(fighter):
 			continue
 		var move: ActionDefinition = group.moves[rng.int_range(0, group.moves.size() - 1)]
 		if c.start_arm_action(group.group_id, move):

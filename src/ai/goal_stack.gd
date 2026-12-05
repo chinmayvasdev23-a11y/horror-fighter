@@ -25,6 +25,14 @@ func top() -> Goal:
 	return _goals[_goals.size() - 1] if not _goals.is_empty() else null
 
 
+# Whether a goal with this goal_name() is anywhere on the stack.
+func contains(kind: StringName) -> bool:
+	for goal: Goal in _goals:
+		if goal.goal_name() == kind:
+			return true
+	return false
+
+
 func push(goal: Goal) -> void:
 	if goal != null:
 		_goals.append(goal)
