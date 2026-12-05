@@ -29,4 +29,6 @@ func validate() -> PackedStringArray:
 			DataValidation.check(errors, transit_sequence != null, "CUTSCENE transit needs transit_sequence")
 	if kind == Kind.IN_PLACE:
 		DataValidation.check(errors, not (groups_on.is_empty() and groups_off.is_empty()), "IN_PLACE swap changes no groups")
+	for group: String in groups_on:
+		DataValidation.check(errors, not groups_off.has(group), "group %s is in both groups_on and groups_off" % group)
 	return errors

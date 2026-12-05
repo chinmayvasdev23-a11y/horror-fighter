@@ -22,6 +22,9 @@ func device(id: StringName) -> ArenaDeviceDef:
 func validate() -> PackedStringArray:
 	var errors: PackedStringArray = PackedStringArray()
 	DataValidation.check(errors, arena_id != &"", "arena_id is empty")
+	DataValidation.check(errors, shadow_distance == -1.0 or shadow_distance > 0.0, "shadow_distance must be above 0, or -1 for the tier default")
+	DataValidation.check(errors, fog_depth == -1.0 or fog_depth > 0.0, "fog_depth must be above 0, or -1 for the tier default")
+	DataValidation.check(errors, far_plane == -1.0 or far_plane > 0.0, "far_plane must be above 0, or -1 for the tier default")
 	var ids: PackedStringArray = PackedStringArray()
 	for d: ArenaDeviceDef in devices:
 		if d != null:

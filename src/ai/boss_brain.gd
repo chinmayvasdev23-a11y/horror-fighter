@@ -116,6 +116,8 @@ var player_climbing: bool = false
 var device_states: Dictionary = {}
 var device_positions: Dictionary = {}
 var downed_actors: Array[StringName] = []
+# Set by the encounter while an arena transit moves the fight (S3.9).
+var held: bool = false
 
 var state: State = State.NEUTRAL
 # Index into definition.phases.
@@ -177,6 +179,11 @@ func begin_fight() -> void:
 # The encounter signals that the phase's transition sequence has ended.
 func finish_transition() -> void:
 	_transition_waiting = false
+
+
+# True while the phase's transition sequence is still playing.
+func is_awaiting_transition() -> bool:
+	return _transition_waiting
 
 
 # Enrage now and for the rest of the fight (summoned parts died).
@@ -298,6 +305,14 @@ func _decide(fighter: SimFighter, sim: CombatSimulation) -> void:
 		return
 	if state == State.INTRO:
 		_hold(fighter, target)
+		return
+	# The encounter is moving the fight elsewhere (S3.9): drop the plan and
+	# stand still. Timers and a running phase transition wait.
+	if held:
+		stack.clear()
+		_pending_markers.clear()
+		_end_track()
+		_hold(fighter, null)
 		return
 	fight_time += sdt
 	phase_time += sdt
