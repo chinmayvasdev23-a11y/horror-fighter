@@ -40,7 +40,8 @@ signal hit_dealt(result: HitResult)
 
 var fighter: SimFighter
 var body: Node3D
-# Current boss phase; lock points filter on it. Set by the encounter (S3.8).
+# Current boss phase; lock points filter on it. Copied from a BossBrain each
+# step (S3.5); otherwise set by the encounter (S3.8).
 var phase_index: int = 0
 
 var _vertical_speed: float = 0.0
@@ -94,6 +95,9 @@ func _register() -> void:
 func before_step() -> void:
 	if body != null:
 		fighter.xform = body.global_transform
+	var boss_brain: BossBrain = fighter.brain as BossBrain
+	if boss_brain != null:
+		phase_index = boss_brain.phase_index
 	if _sockets != null:
 		_sockets.sample()
 
