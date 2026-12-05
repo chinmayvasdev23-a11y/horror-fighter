@@ -8,8 +8,13 @@ var body: CharacterBody3D
 
 
 func after_each() -> void:
+	# Leave the tree at once: a world still in the tree until the frame ends
+	# would catch the next test's actors when they register.
 	if root != null:
+		if root.get_parent() != null:
+			root.get_parent().remove_child(root)
 		root.queue_free()
+		root = null
 
 
 func _build() -> void:

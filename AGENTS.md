@@ -69,6 +69,7 @@ Godot developers discuss engine behaviour openly. Before relying on how the engi
 
 - Tests live in `tests/unit/test_*.gd` (logic, no scene tree needed) and `tests/integration/test_*.gd` (scenes, may `await`). Each file `extends TestCase` and defines `test_*` methods; `before_each()` and `after_each()` are optional.
 - A test that makes no assertion fails.
+- An integration test that adds a scene removes it with `get_parent().remove_child(node)` before `queue_free()`. A scene left in the tree until the frame ends keeps its `CombatWorld` in the group, and the next test's actors can register with it.
 - Run one area with `tools/run_tests.sh --filter=meter`.
 
 ## Content

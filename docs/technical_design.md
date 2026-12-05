@@ -309,13 +309,13 @@ Three layers (D-17):
 - **Goal stack** (Elden Ring-style pushdown automaton): goals `Approach(band)`, `Strafe(duration, side)`, `Attack(move)`, `ComboBranch`, `Recover(duration)`, `Wait(duration)`, `Reposition(distance)`, and (version 2) `ContestDevice(device, move)`, `ShakeOff(move)`, `Hover(height band)`. Each has a timeout (anti-stuck) and returns RUNNING, SUCCESS or FAIL; failures unwind to Neutral, as do stagger, death and cinematics. A goal's time is the fighter's own scaled time while it is on top. Hovering fighters (`SimFighter.hovering`) ignore gravity and move up or down with `vertical_velocity`.
 - **Utility scorer**: for each move in the current phase pool,
   score = weight × fit_distance × fit_angle × ready × recency × tier_gate × context,
-  where fit_distance is 1 inside the band and falls linearly to 0 within 1.5 m outside it, fit_angle is 1 inside the arc and 0 outside, ready is 0 during cooldown, recency is 0.25 for an immediate repeat and 0 at max consecutive, tier_gate is 0 below `min_tier`, and context boosts gap-closers at range and punishes during vulnerability. The pick is weighted-random among the top three, using the encounter RNG.
+  where fit_distance is 1 inside the band and falls linearly to 0 within 1.5 m outside it, fit_angle is 1 inside the arc and 0 outside, ready is 0 during cooldown, recency is 0.25 for an immediate repeat and 0 at max consecutive, tier_gate is 0 below `min_tier`, and context boosts gap-closers at range and punishes during vulnerability. The pick is weighted-random among the top three, using the encounter RNG. Context boosts and situation moves are set with `BossMoveEntry.tags`: `gap_closer`, `punish`, and `vs_climbing`, `vs_overhead`, `vs_device` (only picked in that situation).
 - **OnIf branches**: at each `branch_marker` of the running move the brain re-samples distance, angle and the player's dodge direction, and may chain into the rule's next action.
 - **Telegraph rules**: static wind-up holds ≤ 900 ms unless the move has an escalating charge cue; at least 120–180 ms of visible forward swing before the first active frame (validated per move).
 - **Enrage**: at ≤ 25% HP, when summoned parts die, or on a phase timer: cadence × 1.15–1.2, idle gaps shortened. Frame data does not change, so deflect timing stays learnable.
 - **Fairness gates**: punishes need line of sight and the player inside a 140° vision cone. The player's vulnerability tag (heal, cast) is published 220–300 ms into the pose. Wind-ups never cancel into instant punishes. Punish probability starts at 30% and rises 25% per repeat.
 
-Status: **Partial**: the goal stack and its goals except `ComboBranch` are built (`GoalStack`, `GoalContext`, S3.2); the state machine, utility scorer, branches, enrage and fairness gates are Planned (P3).
+Status: **Partial**: the utility scorer (`MoveScorer` with `MoveContext`, S3.1) and the goal stack with its goals except `ComboBranch` (`GoalStack`, `GoalContext`, S3.2) are built; the state machine, branches, enrage and fairness gates are Planned (P3).
 
 ### 6.3 Encounter
 
@@ -422,7 +422,9 @@ Modes on a stack with blend times: FREE (orbit), LOCK_ON, CINEMATIC (specials an
 - Shake: trauma model (trauma += event amount, shake = trauma²; max angles 3 / 3 / 2°; decay 0.9/s; smooth noise), with boss-attack shake capped at 25% and a comfort multiplier.
 - Punches: FOV punch and zoom punch on heavy impacts after hit-stop (B2).
 
-Status: **Partial**: orbit, lock-on scoring and cycling (`LockOnSelector`), sphere-cast spring arm, trauma shake (`CameraShake`), giant pull-back and FOV widening are Built in `CameraRig`. Occluder dithering and the CINEMATIC and RAIL modes arrive with P3 and P5.
+Camera for scale (S3.14, D-29): lock-on framing by scale tier (`ScaleFraming.solve`: per-tier pull-back, anchor raise and FOV bonus; S and M keep the ordinary lock-on, L pulls back and raises, XL frames the player and the locked part together and lets the part sit at most 10° off-screen when nothing better exists), overhead targets that widen the pitch range down to −60° instead of breaking the lock, lock points with priority and retargeting when a point is disabled, a climb frame (`ClimbFrame`) that tilts the rig with the climbed surface, smoothed, and a device view that blends to a mounted weapon's eye. Locks end only past a 3D break distance.
+
+Status: **Partial**: orbit, lock-on scoring and cycling (`LockOnSelector`), sphere-cast spring arm, trauma shake (`CameraShake`) and the camera for scale (S3.14: `ScaleFraming`, `ClimbFrame`, tier framing, overhead pitch, climb and device views in `CameraRig`) are Built. Occluder dithering and the CINEMATIC and RAIL modes arrive with P3 and P5.
 
 ## 10. Feel: dread, audio, rendering, haptics
 

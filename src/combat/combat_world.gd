@@ -18,9 +18,14 @@ var actors: Array[CombatActor] = []
 
 
 static func find(from: Node) -> CombatWorld:
+	# Skips a world that is queued for deletion: actors registering in the
+	# same frame must join the new world, not the one about to go.
 	if from == null or not from.is_inside_tree():
 		return null
-	return from.get_tree().get_first_node_in_group(GROUP) as CombatWorld
+	for node: Node in from.get_tree().get_nodes_in_group(GROUP):
+		if not node.is_queued_for_deletion():
+			return node as CombatWorld
+	return null
 
 
 func _ready() -> void:
