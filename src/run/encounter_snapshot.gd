@@ -21,6 +21,9 @@ var player: Dictionary = {}
 var actors: Array[Dictionary] = []
 # device_id (String) -> state (String).
 var devices: Dictionary = {}
+# ArenaDevices.save_state(): reveals, breakable HP, kept hold progress, ammo,
+# items and flags (S3.15). Missing in older snapshots, which load with {}.
+var device_extra: Dictionary = {}
 
 
 func actor_entry(key: StringName) -> Dictionary:
@@ -115,6 +118,7 @@ func to_dict() -> Dictionary:
 		"player": player.duplicate(true),
 		"actors": actors.duplicate(true),
 		"devices": devices.duplicate(true),
+		"device_extra": device_extra.duplicate(true),
 	}
 
 
@@ -136,6 +140,8 @@ static func from_dict(data: Dictionary) -> EncounterSnapshot:
 		s.actors.append(_with_whole_numbers(actor))
 	var saved_devices: Dictionary = data.get("devices", {})
 	s.devices = saved_devices.duplicate(true)
+	var saved_extra: Dictionary = data.get("device_extra", {})
+	s.device_extra = saved_extra.duplicate(true)
 	return s
 
 
