@@ -37,6 +37,26 @@ static func set_active(root: Node, on: bool) -> void:
 	sync_environments(root)
 
 
+# A device effect's toggle (S3.15b): every node of `group` under `root` is as
+# authored, or the opposite when `flipped`. A group authored off (hidden,
+# disabled) is switched properly off, so a bridge that is not there yet is not
+# solid either. Keep these groups apart from the phase swaps' groups.
+static func apply_flip(root: Node, group: StringName, flipped: bool) -> void:
+	if root == null or group == &"":
+		return
+	_flip_group(root, group, flipped)
+	sync_environments(root)
+
+
+# Whether the node was on before anything switched it.
+static func authored_on(node: Node) -> bool:
+	var before: Dictionary = node.get_meta(META_AUTHORED) if node.has_meta(META_AUTHORED) else _snapshot_of(node)
+	var mode: int = before["process_mode"]
+	var shown: bool = before.get("visible", true)
+	var disabled: bool = before.get("disabled", false)
+	return mode != Node.PROCESS_MODE_DISABLED and shown and not disabled
+
+
 static func is_off(node: Node) -> bool:
 	return node.has_meta(META_OFF)
 
@@ -106,14 +126,25 @@ static func _apply_groups(node: Node, group_states: Dictionary) -> void:
 		_apply_groups(child, group_states)
 
 
+static func _flip_group(node: Node, group: StringName, flipped: bool) -> void:
+	if node.is_in_group(group):
+		_switch(node, authored_on(node) != flipped)
+	for child: Node in node.get_children():
+		_flip_group(child, group, flipped)
+
+
+static func _snapshot_of(node: Node) -> Dictionary:
+	var out: Dictionary = {"process_mode": node.process_mode}
+	if node is Node3D or node is CanvasItem:
+		out["visible"] = node.get("visible")
+	if node is CollisionShape3D:
+		out["disabled"] = (node as CollisionShape3D).disabled
+	return out
+
+
 static func _switch(node: Node, on: bool) -> void:
 	if not node.has_meta(META_AUTHORED):
-		var authored: Dictionary = {"process_mode": node.process_mode}
-		if node is Node3D or node is CanvasItem:
-			authored["visible"] = node.get("visible")
-		if node is CollisionShape3D:
-			authored["disabled"] = (node as CollisionShape3D).disabled
-		node.set_meta(META_AUTHORED, authored)
+		node.set_meta(META_AUTHORED, _snapshot_of(node))
 	var before: Dictionary = node.get_meta(META_AUTHORED)
 	if on:
 		node.remove_meta(META_OFF)

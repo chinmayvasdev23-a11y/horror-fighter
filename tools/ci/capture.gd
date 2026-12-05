@@ -678,3 +678,120 @@ func _standing_actor(parent: Node3D, at: Vector3, id: StringName, team: int, sta
 	body.add_child(actor)
 	MannequinSetup.setup_drivers(actor, rig_parts)
 	return actor
+
+
+# Arena devices (S3.15b): every placeholder, the prompt over the sword in
+# reach, the hold half done, the sword drawn, then the chains before and after
+# the player's attacks break them (the hidden cache shows once struck).
+func _scenario_devices() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	var arena: Node3D = _plain_arena(stage)
+	var sword: ArenaDeviceDef = _capture_device(&"sword", ArenaDeviceDef.Kind.PULL_HOLD, ["stuck", "drawn"], "DEVICE_SWORD")
+	sword.hold_time = 3.0
+	var chains: ArenaDeviceDef = _capture_device(&"chains", ArenaDeviceDef.Kind.BREAKABLE, ["taut", "snapped"], "DEVICE_CHAINS")
+	chains.max_hp = 16.0
+	var lever: ArenaDeviceDef = _capture_device(&"lever", ArenaDeviceDef.Kind.SWITCH, ["off", "on"], "DEVICE_LEVER")
+	var slot: ArenaDeviceDef = _capture_device(&"slot", ArenaDeviceDef.Kind.COMBINE_SLOT, ["empty", "filled"], "DEVICE_SLOT")
+	var cover: ArenaDeviceDef = _capture_device(&"cover", ArenaDeviceDef.Kind.COVER, ["whole"], "")
+	var ballista: ArenaDeviceDef = _capture_device(&"ballista", ArenaDeviceDef.Kind.MOUNTED_WEAPON, ["ready", "spent"], "DEVICE_BALLISTA")
+	ballista.weapon = MountedWeaponDef.new()
+	var cache: ArenaDeviceDef = _capture_device(&"cache", ArenaDeviceDef.Kind.SWITCH, ["off", "on"], "DEVICE_LEVER")
+	cache.hidden = true
+	cache.reveal = ArenaDeviceDef.Reveal.HIT
+	var places: Dictionary = {
+		&"sword": Vector3(0.0, 0.0, 0.0), &"chains": Vector3(2.6, 0.0, 0.0), &"lever": Vector3(-2.4, 0.0, -0.5),
+		&"slot": Vector3(-3.6, 0.0, -2.5), &"cover": Vector3(3.6, 0.0, -2.8), &"ballista": Vector3(0.6, 0.0, -3.5),
+		&"cache": Vector3(5.6, 0.0, 0.3),
+	}
+	for key: Variant in places.keys():
+		var node: ArenaDevice = ArenaDevice.new()
+		node.device_id = key
+		node.position = places[key]
+		arena.add_child(node)
+		# The sword's prompt floats above it, so the sword stays in view.
+		if key == &"sword":
+			var anchor: Node3D = Node3D.new()
+			anchor.name = "Anchor"
+			anchor.position = Vector3(0.0, 2.4, 0.0)
+			node.add_child(anchor)
+			node.prompt_anchor = NodePath("Anchor")
+	var definition: ArenaDefinition = ArenaDefinition.new()
+	definition.arena_id = &"capture_devices"
+	definition.devices = [sword, chains, lever, slot, cover, ballista, cache]
+	var actor: EncounterActorDef = EncounterActorDef.new()
+	actor.actor_key = &"keeper"
+	actor.boss_id = &"sister"
+	actor.spawn_offset = Vector3(-6.0, 0.0, -9.0)
+	var fight: EncounterDefinition = EncounterDefinition.new()
+	fight.encounter_id = &"capture_devices"
+	fight.arena = definition
+	fight.actors = [actor]
+
+	var world: CombatWorld = CombatWorld.new()
+	stage.add_child(world)
+	var player: CombatActor = _standing_player(stage, Vector3(0.0, 0.0, 3.2))
+	var brain: PlayerBrain = PlayerBrain.new(PlaceholderMoves.player_moveset(), player.combatant().defense.config)
+	player.fighter.brain = brain
+	look_from(stage, Vector3(2.6, 3.4, 6.4), Vector3(0.4, 0.8, -0.8))
+	var presenter: EncounterPresenter = EncounterPresenter.new()
+	stage.add_child(presenter)
+	await frames(2)
+	await presenter.load_encounter(fight, {&"sister": _sister()}, world, player, arena)
+	var encounter: Encounter = presenter.encounter
+	encounter.brain_of(&"keeper").held = true
+	await frames(12)
+	await shot("placed")
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 1.2)))
+	await physics(12)
+	await frames(4)
+	print("capture: devices in reach '%s', hud %s" % [brain.device.in_reach, str(presenter.hud.snapshot()["prompt_caption"])])
+	await shot("in_reach")
+	brain.intent.press(InputActions.INTERACT)
+	for i: int in 200:
+		await physics(1)
+		if encounter.devices.progress(&"sword") >= 0.45:
+			break
+	await shot("half_drawn")
+	print("capture: devices hold at %.2f" % encounter.devices.progress(&"sword"))
+	for i: int in 240:
+		await physics(1)
+		if encounter.devices.state_of(&"sword") == &"drawn":
+			break
+	brain.intent.hold(InputActions.INTERACT, false)
+	await physics(6)
+	await frames(4)
+	print("capture: devices sword %s" % encounter.devices.state_of(&"sword"))
+	await shot("drawn")
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(2.6, 0.0, 1.2)))
+	await physics(10)
+	await shot("chains")
+	for swing: int in 2:
+		brain.intent.press(InputActions.ATTACK_LIGHT)
+		await physics(3)
+		brain.intent.hold(InputActions.ATTACK_LIGHT, false)
+		await physics(60)
+	print("capture: devices chains %s hp %.0f, cache revealed %s" % [encounter.devices.state_of(&"chains"), encounter.devices.hp(&"chains"), str(encounter.devices.is_revealed(&"cache"))])
+	# Out of the way of the shot.
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(1.2, 0.0, 2.4)))
+	await physics(10)
+	await shot("chains_broken")
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(5.6, 0.0, 1.5)))
+	await physics(10)
+	brain.intent.press(InputActions.ATTACK_LIGHT)
+	await physics(3)
+	brain.intent.hold(InputActions.ATTACK_LIGHT, false)
+	await physics(60)
+	print("capture: devices cache revealed %s" % str(encounter.devices.is_revealed(&"cache")))
+	await shot("cache_shown")
+	await close(stage)
+
+
+func _capture_device(id: StringName, kind: ArenaDeviceDef.Kind, device_states: Array, name_key: String) -> ArenaDeviceDef:
+	var def: ArenaDeviceDef = ArenaDeviceDef.new()
+	def.device_id = id
+	def.kind = kind
+	def.states = PackedStringArray(device_states)
+	def.initial_state = StringName(device_states[0])
+	def.display_name_key = name_key
+	return def

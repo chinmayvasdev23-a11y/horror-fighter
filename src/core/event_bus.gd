@@ -20,6 +20,8 @@ signal part_broken(actor_id: StringName, part_id: StringName)
 signal encounter_started(boss_id: StringName)
 signal boss_phase_changed(boss_id: StringName, phase_index: int)
 signal encounter_ended(boss_id: StringName, outcome: StringName)
+# A device effect asks the story layer to play a sequence (S3.15b).
+signal device_sequence_requested(device_id: StringName, sequence: CinematicSequence)
 
 # Run
 signal run_started(playthrough: int, length: int)

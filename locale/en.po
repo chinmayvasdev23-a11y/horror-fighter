@@ -18,3 +18,18 @@ msgstr "Special"
 
 msgid "ENCOUNTER_LOADING"
 msgstr "Loading"
+
+msgid "DEVICE_LEVER"
+msgstr "Throw the lever"
+
+msgid "DEVICE_SWORD"
+msgstr "Draw the sword"
+
+msgid "DEVICE_CHAINS"
+msgstr "Chains"
+
+msgid "DEVICE_SLOT"
+msgstr "Set the piece"
+
+msgid "DEVICE_BALLISTA"
+msgstr "Man the ballista"
