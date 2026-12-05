@@ -183,7 +183,7 @@ Sandbox uses mannequins, the driver and sockets; a selector spawns each body typ
 
 ## Stage 3: Bosses, encounters, specials
 
-**S3.F1 Repeated warping moves warp again** · Opus · Fix (found while building S3.2) · Built, waiting for review (5 Dec 2026)
+**S3.F1 Repeated warping moves warp again** · Opus · Fix (found while building S3.2) · Done (5 Dec 2026, reviewed)
 A warping move started again straight away (a boss repeating a lunge, or a move cancelled into itself) did not warp the second time: `CombatSimulation._warp` reset the warped distance only when the action resource changed. Key it by the run instead.
 - As built: `ActionExecutor.run_serial` counts `start()` calls; `SimFighter.warp_run` (replacing `warp_action`) records the run that `warp_travelled` belongs to. Tests in `test_motion_warp`: a thrust repeated after it ends, and a thrust restarted mid-run, each close to the 1.2 m stop distance; both fail with the old check.
 
