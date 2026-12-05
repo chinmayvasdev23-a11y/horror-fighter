@@ -55,3 +55,13 @@ func test_base_scale() -> void:
 	var c: CombatClock = CombatClock.new()
 	c.base_scale = 0.05
 	assert_almost(c.advance(1.0), 0.05)
+
+
+func test_lock_scale_multiplies_base_scale() -> void:
+	var c: CombatClock = CombatClock.new()
+	c.base_scale = 2.0
+	c.lock_scale = 0.05
+	assert_almost(c.advance(1.0), 0.1)
+	assert_almost(c.current_scale(), 0.1)
+	c.lock_scale = 1.0
+	assert_almost(c.current_scale(), 2.0, 0.000001, "base_scale is untouched by the lock")

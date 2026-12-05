@@ -7,6 +7,11 @@ extends RefCounted
 # Engine.time_scale: the world keeps moving while the two fighters freeze.
 
 var base_scale: float = 1.0
+# Set only by the cinematic lock (S3.7) on bystanders while a special or a
+# clash runs, and put back to 1 at its exit. Kept apart from base_scale so a
+# change to base_scale during the lock (a trio speeding up when one falls)
+# survives the exit.
+var lock_scale: float = 1.0
 var local_time: float = 0.0
 var frozen_time_total: float = 0.0
 
@@ -45,11 +50,11 @@ func is_slowed() -> bool:
 
 func current_scale() -> float:
 	# Playback speed for presentation: 0 while frozen, the slow scale while
-	# slowed, otherwise 1; always multiplied by base_scale.
+	# slowed, otherwise 1; always multiplied by base_scale and lock_scale.
 	if _freeze_left > 0.0:
 		return 0.0
 	var s: float = _slow_scale if _slow_left > 0.0 else 1.0
-	return s * base_scale
+	return s * base_scale * lock_scale
 
 
 func advance(real_dt: float) -> float:
@@ -72,6 +77,6 @@ func advance(real_dt: float) -> float:
 		scaled += slowed * scale_used
 		remaining -= slowed
 	scaled += remaining
-	scaled *= base_scale
+	scaled *= base_scale * lock_scale
 	local_time += scaled
 	return scaled

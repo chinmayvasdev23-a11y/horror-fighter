@@ -290,7 +290,7 @@ Runtime (`SpecialRunner`, P3):
 5. **Sequence**: chooses full, snap or finisher (first use per phase or lethal → full; repeats → snap; lethal on the confirm → finisher). Damage is applied by `Damage` steps at the impact beats, with a lethality check per step. Brace and resonance prompts are `Prompt` steps.
 6. **Exit**: the camera mode pops with a 0.25 s blend, both fighters snap to valid floor, collision is restored and the AI re-plans from recovery. Every exit path goes through an idempotent `abort(reason)`.
 
-Status: **Planned** (P3); the data schema and damage maths are **Built**.
+Status: **Partial**: the data schema and damage maths are **Built**, and so is the simulation side of the runtime (S3.7): `CinematicLock`, `SpecialRunner` (confirm, bypass burst, alignment, lock with invulnerability and slowed bystanders, sequence choice, the damage split with the climax in the sequence's damage steps, brace and resonance prompts, clash, exit with the invulnerability tail and idempotent abort) and `SpecialStage`, the combat stage for the sequencer. The camera, the pair coordinator, lock-point targets and specials while climbing are S3.7b.
 
 ## 6. Bosses
 
