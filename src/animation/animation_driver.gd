@@ -18,6 +18,8 @@ extends Node
 # - crawling (set by SurfaceCrawlerDriver): locomotion plays the crawl clip.
 # - scale_tier: light flinches shrink with size; XL bosses react only to
 #   data-marked hits (a part broke, a device hit them) (S2.7).
+# Cinematics (S3.7d): play_cinematic() holds a sequence's clip while the
+# fighter is in_cinematic; locomotion takes over again at the exit.
 
 signal cue(cue: FxCue)
 
@@ -62,6 +64,9 @@ var _guard: TelegraphGuard = TelegraphGuard.new()
 var _pending_clip: StringName = &""
 var _bound: bool = false
 var _death_played: bool = false
+# The clip a cinematic asked for and its speed; empty = none.
+var _cinematic_clip: StringName = &""
+var _cinematic_speed: float = 1.0
 
 
 static func reaction_clip(reaction: int, stunned: bool, dead: bool) -> StringName:
@@ -163,6 +168,7 @@ func teardown() -> void:
 	_combatant = null
 	_executor = null
 	_pending_clip = &""
+	_cinematic_clip = &""
 
 
 func _exit_tree() -> void:
@@ -195,6 +201,35 @@ func clip_for_action(action: ActionDefinition) -> StringName:
 
 func current_clip() -> StringName:
 	return StringName(_player.current_animation) if _player != null else &""
+
+
+# Length in seconds of one of this fighter's clips; 0 when it has none.
+func clip_length(clip: StringName) -> float:
+	if _player == null or not _player.has_animation(clip):
+		return 0.0
+	return _player.get_animation(clip).length
+
+
+# A sequence's clip (PlayAnimationStep): starts from its beginning and holds
+# until the fighter leaves the cinematic. It replaces a reaction still waiting
+# for hit-stop to end. Unknown clips change nothing.
+func play_cinematic(clip: StringName, speed: float = 1.0) -> bool:
+	if _player == null or _combatant == null or not _player.has_animation(clip):
+		return false
+	_pending_clip = &""
+	_cinematic_clip = clip
+	_cinematic_speed = speed
+	if _dead_blend != null:
+		_dead_blend.capture()
+	# play() on the clip already running would carry on where it is.
+	_player.stop(true)
+	_player.play(clip, 0.0)
+	_player.speed_scale = _combatant.clock.current_scale() * speed
+	return true
+
+
+func is_playing_cinematic() -> bool:
+	return _cinematic_clip != &""
 
 
 func _on_action_started(action: ActionDefinition) -> void:
@@ -281,6 +316,16 @@ func update_frame(_delta: float) -> void:
 	else:
 		_guard.update(null, 0.0)
 	_guard.apply_to(_uncanny)
+	if _cinematic_clip != &"":
+		if _combatant.in_cinematic:
+			if _player != null:
+				_player.speed_scale = time_scale * _cinematic_speed
+			return
+		# Out of the lock. A finisher that already played the fall must not
+		# play it a second time.
+		if _combatant.is_dead() and _cinematic_clip == CLIP_FALL:
+			_death_played = true
+		_cinematic_clip = &""
 	if _combatant.is_dead():
 		if not _death_played and not _combatant.clock.is_frozen():
 			_death_played = true

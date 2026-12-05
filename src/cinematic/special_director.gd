@@ -14,7 +14,8 @@ extends Node
 #     resets their physics interpolation when they jump,
 #   - routes the stage's time-scale requests to TimeService,
 #   - reads the player's clash press (the special button) and the open
-#     prompt's button,
+#     prompt's button, and drops that press from the player's input buffer
+#     when the clash ends (PlayerBrain buffered it as a special too),
 #   - re-emits the stage's camera, clip and prompt requests for the camera,
 #     the animation driver and the prompt UI.
 # Bind before the fight starts so nothing is missed.
@@ -62,6 +63,7 @@ func bind(combat_world: CombatWorld, fight: Encounter = null) -> void:
 	runner.lock_started.connect(_on_lock_started)
 	runner.lock_ended.connect(_on_lock_ended)
 	runner.clash_started.connect(_on_clash_started)
+	runner.clash_ended.connect(_on_clash_ended)
 
 
 func register_special(fighter_id: StringName, special: SpecialDefinition) -> void:
@@ -168,6 +170,14 @@ func _on_clash_started(first_id: StringName, second_id: StringName) -> void:
 	if encounter != null:
 		encounter.timer_paused = true
 	lock_started.emit(first_id, second_id)
+
+
+# The clash press is the special button, which PlayerBrain also buffers as a
+# special: pressed late in a lost clash it would start a second opener.
+func _on_clash_ended(_winner_id: StringName, _loser_id: StringName) -> void:
+	var player: SimFighter = _player()
+	if player != null and player.combatant.buffer.peek() == InputBuffer.Command.SPECIAL:
+		player.combatant.buffer.clear()
 
 
 func _on_lock_started(attacker_id: StringName, victim_id: StringName, _sequence: CinematicSequence) -> void:

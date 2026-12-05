@@ -9,6 +9,9 @@ extends Node3D
 # wall and across its ceiling, ending in a drop attack (S2.10).
 # At start every body is drawn once behind a black screen, so the graphics
 # driver compiles its pipelines then instead of hitching on the first F2.
+# Specials (S3.7d): a SpecialDirector and SpecialPresentation run the player's
+# special and the dummy's, the last move of its cycle. A giant or colossal
+# dummy has no special, and the player's lands on it as the in-arena burst.
 
 const PLAYER_START: Vector3 = Vector3(0.0, 0.0, 4.0)
 const DUMMY_START: Vector3 = Vector3(0.0, 0.0, 0.0)
@@ -47,6 +50,9 @@ var crawl_path: Path3D
 var crawler: SurfaceCrawlerDriver
 var body_index: int = 0
 var dummy_rig: Dictionary = {}
+var specials: SpecialDirector
+var special_view: SpecialPresentation
+var dummy_special: SpecialDefinition = PlaceholderMoves.dummy_special()
 
 var _arm_timer: float = 0.0
 var _arm_next: int = 0
@@ -79,6 +85,7 @@ func _ready() -> void:
 	hud.name = "CombatHud"
 	add_child(hud)
 	hud.bind(world, &"player", &"dummy", "BOSS_TRAINING_DUMMY")
+	_build_specials()
 	var driver: PlayerInputDriver = PlayerInputDriver.new()
 	driver.name = "PlayerInputDriver"
 	driver.actor_path = player_actor.get_path()
@@ -123,6 +130,9 @@ func _process(delta: float) -> void:
 # Replaces the dummy with body BODY_CYCLE[index]. The old body leaves the
 # tree at once, so its actor unregisters before the new one registers.
 func spawn_dummy(index: int) -> void:
+	# A lock holds the old dummy: end it before the body goes.
+	if specials != null:
+		specials.runner.abort(&"respawn")
 	if crawler != null and crawler.running:
 		crawler.stop()
 	if dummy_body != null and is_instance_valid(dummy_body):
@@ -144,10 +154,16 @@ func spawn_dummy(index: int) -> void:
 	(dummy_body.get_node("Visual") as MeshInstance3D).visible = false
 	(dummy_body.get_node("Facing") as Node3D).visible = false
 	var mannequin: Node3D = MannequinFactory.colossus(height, segments) if segments > 0 else MannequinFactory.for_body(body_type, height)
-	dummy_rig = MannequinSetup.attach(dummy_body, mannequin, PlaceholderMoves.dummy_moves(), true, tier)
+	var moves: Array[ActionDefinition] = PlaceholderMoves.dummy_moves()
+	if not big:
+		moves.append(dummy_special.opener)
+	dummy_rig = MannequinSetup.attach(dummy_body, mannequin, moves, true, tier)
 	var dummy_skeleton: Skeleton3D = dummy_rig["skeleton"]
 	_apply_material(dummy_skeleton, dummy_material)
-	dummy_actor = _attach_actor(dummy_body, &"dummy", 1, false, PlaceholderMoves.dummy_stats(), _scaled_capsules(PlaceholderMoves.dummy_hurt_capsules(), k))
+	var stats: CombatantStats = PlaceholderMoves.dummy_stats()
+	if big:
+		stats.mass_class = CombatantStats.MassClass.GIANT
+	dummy_actor = _attach_actor(dummy_body, &"dummy", 1, false, stats, _scaled_capsules(PlaceholderMoves.dummy_hurt_capsules(), k))
 	MannequinSetup.setup_drivers(dummy_actor, dummy_rig)
 	dummy_actor.body_radius = minf(0.6 * k, 0.12 * height) if big else 0.6 * k
 	dummy_actor.giant = big
@@ -160,7 +176,7 @@ func spawn_dummy(index: int) -> void:
 	head.weight = 0.8
 	var sockets: Array[LockOnSocket] = [torso, head]
 	dummy_actor.lock_on_sockets = sockets
-	dummy_actor.fighter.brain = ScriptedBrain.new(PlaceholderMoves.dummy_moves(), dummy_first_delay)
+	dummy_actor.fighter.brain = ScriptedBrain.new(moves, dummy_first_delay)
 	var excluded: Array[RID] = [dummy_body.get_rid()]
 	var giant: Dictionary = dummy_rig["giant"]
 	if giant.get("leg_ik") != null:
@@ -242,7 +258,24 @@ func _body_text() -> String:
 	return "Dummy: %s%s, %.1f m, tier %s (F2 next body%s)" % [type_name, extra, height, tier, crawl]
 
 
+# The player's special and the dummy's, on screen (S3.7d).
+func _build_specials() -> void:
+	specials = SpecialDirector.new()
+	specials.name = "SpecialDirector"
+	add_child(specials)
+	specials.bind(world)
+	special_view = SpecialPresentation.new()
+	special_view.name = "SpecialPresentation"
+	add_child(special_view)
+	special_view.bind(specials, rig, hud)
+	special_view.register_player(player_actor)
+	# One registration covers every respawned dummy: they share the id.
+	specials.register_special(&"dummy", dummy_special)
+
+
 func reset_fighters() -> void:
+	if specials != null:
+		specials.runner.abort(&"reset")
 	for actor: CombatActor in [player_actor, dummy_actor]:
 		var c: Combatant = actor.combatant()
 		c.executor.stop(&"reset")

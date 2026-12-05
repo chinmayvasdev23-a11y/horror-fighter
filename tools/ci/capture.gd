@@ -548,7 +548,9 @@ func _trio() -> EncounterDefinition:
 
 # Specials in the scene (S3.7b): a lock (the dummy pulled to the pair spot,
 # the fight timer paused), a clash the player wins with a press, and a burst
-# on a giant that bypasses the lock.
+# on a giant that bypasses the lock. Then on screen (S3.7d), with a camera rig
+# and the HUD: the player's special with its shots and resonance prompt, the
+# blend back, the clash prompt, and the dummy's special with its brace prompt.
 func _scenario_specials() -> void:
 	var stage: Node3D = Node3D.new()
 	add_child(stage)
@@ -633,6 +635,135 @@ func _scenario_specials() -> void:
 	print("capture: specials burst %s, locked %s" % [str(bursts), str(director.runner.is_locked())])
 	await shot("burst")
 	await close(stage)
+	await _specials_on_screen()
+
+
+func _specials_on_screen() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	_plain_arena(stage)
+	var world: CombatWorld = CombatWorld.new()
+	stage.add_child(world)
+	var player: CombatActor = _standing_actor(stage, Vector3(0.0, 0.0, 1.5), &"player", 0, PlaceholderMoves.player_stats())
+	var brain: PlayerBrain = PlayerBrain.new(PlaceholderMoves.player_moveset(), player.combatant().defense.config)
+	player.fighter.brain = brain
+	var theirs: SpecialDefinition = PlaceholderMoves.dummy_special()
+	var dummy: CombatActor = _casting_dummy(stage, Vector3(0.0, 0.0, -1.2), theirs.opener)
+	var rig: CameraRig = CameraRig.new()
+	rig.target_path = player.body.get_path()
+	stage.add_child(rig)
+	var hud: CombatHud = CombatHud.new()
+	stage.add_child(hud)
+	hud.bind(world, &"player", &"dummy", "BOSS_TRAINING_DUMMY")
+	var director: SpecialDirector = SpecialDirector.new()
+	director.read_input = false
+	stage.add_child(director)
+	director.bind(world)
+	var view: SpecialPresentation = SpecialPresentation.new()
+	stage.add_child(view)
+	view.bind(director, rig, hud)
+	view.register_player(player)
+	director.register_special(&"dummy", theirs)
+	var mine: SpecialDefinition = brain.moveset.special
+	await physics(40)
+	await shot("orbit")
+	# The player's special: first shot, second shot, prompt, climax, blend back.
+	player.combatant().meter.add_flat(100.0)
+	player.combatant().start_action(mine.opener)
+	await _until_lock(director)
+	await physics(30)
+	await frames(1)
+	print("capture: specials shot 1 eye %s, clips %s / %s" % [str(rig.camera.global_position), (player.body.get_node("AnimationDriver") as AnimationDriver).current_clip(), (dummy.body.get_node("AnimationDriver") as AnimationDriver).current_clip()])
+	await shot("player_shot_side")
+	await physics(30)
+	await shot("player_shot_low")
+	for i: int in 200:
+		await physics(1)
+		if director.runner.stage == null or director.runner.stage.open_prompt != &"":
+			break
+	await frames(2)
+	await shot("resonance_prompt")
+	director.press(InputActions.ATTACK_LIGHT)
+	await physics(50)
+	await shot("player_climax")
+	while director.runner.is_locked():
+		await physics(1)
+	await physics(40)
+	await frames(2)
+	print("capture: specials back to orbit %s, dummy hp %.0f, posture %.0f" % [str(not rig.is_cinematic()), dummy.combatant().health.hp, dummy.combatant().posture.value])
+	await shot("blended_back")
+	# Clash: the prompt shows the special button.
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 1.5)))
+	dummy.teleport(Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -1.2)))
+	await physics(30)
+	player.combatant().meter.add_flat(100.0)
+	player.combatant().start_action(mine.opener)
+	dummy.combatant().start_action(theirs.opener)
+	for i: int in 60:
+		await physics(1)
+		if director.runner.in_clash():
+			break
+	await physics(6)
+	await frames(1)
+	print("capture: specials clash prompt %s" % str(hud.snapshot()["prompt_visible"]))
+	await shot("clash_prompt")
+	# Not pressed: the dummy answers, wins and its special plays on the player.
+	for i: int in 120:
+		await physics(1)
+		if director.runner.is_locked() and not director.runner.in_clash():
+			break
+	await physics(30)
+	await shot("dummy_shot_side")
+	for i: int in 200:
+		await physics(1)
+		if director.runner.stage == null or director.runner.stage.open_prompt != &"":
+			break
+	await frames(2)
+	await shot("brace_prompt")
+	director.press(InputActions.GUARD)
+	await physics(30)
+	await shot("dummy_shot_low")
+	while director.runner.is_locked():
+		await physics(1)
+	await physics(40)
+	print("capture: specials player hp %.0f / %.0f" % [player.combatant().health.hp, player.combatant().health.max_hp])
+	await close(stage)
+
+
+func _until_lock(director: SpecialDirector) -> void:
+	for i: int in 120:
+		await physics(1)
+		if director.runner.is_locked() and not director.runner.in_clash():
+			return
+
+
+# The dummy as in _standing_actor, with `opener` in its clip library.
+func _casting_dummy(parent: Node3D, at: Vector3, opener: ActionDefinition) -> CombatActor:
+	var body: CharacterBody3D = CharacterBody3D.new()
+	body.name = "dummy"
+	body.position = at
+	body.rotation.y = PI
+	body.collision_layer = 4
+	body.collision_mask = 1 | 2
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var capsule: CapsuleShape3D = CapsuleShape3D.new()
+	capsule.radius = 0.55
+	capsule.height = 2.4
+	shape.shape = capsule
+	shape.position = Vector3(0.0, 1.2, 0.0)
+	body.add_child(shape)
+	parent.add_child(body)
+	var moves: Array[ActionDefinition] = [opener]
+	var rig_parts: Dictionary = MannequinSetup.attach(body, MannequinFactory.humanoid(2.4), moves, false)
+	var actor: CombatActor = CombatActor.new()
+	actor.actor_id = &"dummy"
+	actor.team = 1
+	actor.stats = PlaceholderMoves.dummy_stats()
+	actor.hurt_capsules = PlaceholderMoves.dummy_hurt_capsules()
+	actor.skeleton_path = NodePath("../Mannequin/Skeleton")
+	body.add_child(actor)
+	MannequinSetup.setup_drivers(actor, rig_parts)
+	return actor
 
 
 func _capture_special(id: StringName) -> SpecialDefinition:

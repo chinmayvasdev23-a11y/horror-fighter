@@ -51,6 +51,8 @@ extends RefCounted
 # stage's camera, clip, prompt and time-scale requests.
 
 signal clash_started(first_id: StringName, second_id: StringName)
+# The clash's first press was taken (the player's or a boss's answer).
+signal clash_press_taken(fighter_id: StringName)
 signal clash_ended(winner_id: StringName, loser_id: StringName)
 signal confirmed(attacker_id: StringName, victim_id: StringName, special: SpecialDefinition)
 signal burst_landed(attacker_id: StringName, victim_id: StringName, hp: float)
@@ -142,6 +144,23 @@ func press(action: StringName) -> void:
 func press_clash(fighter_id: StringName) -> void:
 	if in_clash() and _clash_press == &"" and lock.involves(fighter_id):
 		_clash_press = fighter_id
+		clash_press_taken.emit(fighter_id)
+
+
+# Seconds from the start of the running clash in which a player's press still
+# comes first: up to the earliest boss answer, else the whole struggle. 0
+# outside a clash.
+func clash_press_window() -> float:
+	if not in_clash() or _clash.size() != 2:
+		return 0.0
+	var first: Opener = _clash[0]
+	var second: Opener = _clash[1]
+	var window: float = maxf(first.special.clash_duration, second.special.clash_duration)
+	for o: Opener in [first, second]:
+		var f: SimFighter = sim.get_fighter(o.fighter_id)
+		if f != null and not f.combatant.is_player and o.special.clash_answer_time >= 0.0:
+			window = minf(window, o.special.clash_answer_time)
+	return window
 
 
 func abort(reason: StringName = ABORT_REQUESTED) -> void:

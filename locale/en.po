@@ -13,6 +13,15 @@ msgstr "Heals"
 msgid "BOSS_TRAINING_DUMMY"
 msgstr "Training Dummy"
 
+msgid "PROMPT_CLASH"
+msgstr "Clash!"
+
+msgid "PROMPT_BRACE"
+msgstr "Brace"
+
+msgid "PROMPT_RESONANCE"
+msgstr "Resonance"
+
 msgid "SPECIAL_PLACEHOLDER"
 msgstr "Special"
 
