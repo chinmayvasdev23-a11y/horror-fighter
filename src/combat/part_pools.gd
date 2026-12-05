@@ -89,6 +89,16 @@ func damage(part_id: StringName, amount: float) -> bool:
 	return true
 
 
+# Puts a part back to saved values (an encounter checkpoint, S3.8). Emits
+# nothing: the break already happened.
+func restore(part_id: StringName, value: float, broken: bool) -> void:
+	if not _defs.has(part_id):
+		return
+	var def: BodyPartDef = _defs[part_id]
+	_broken[part_id] = broken
+	_hp[part_id] = 0.0 if broken else clampf(value, 0.0, def.max_hp)
+
+
 # False for capsules of a broken part whose definition turns them off.
 func capsule_enabled(capsule: HurtCapsuleDef) -> bool:
 	if capsule == null or capsule.part_id == &"" or not is_broken(capsule.part_id):

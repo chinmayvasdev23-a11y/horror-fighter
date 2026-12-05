@@ -72,7 +72,7 @@ Status: **Built** (signals declared; emitters arrive with each system).
 
 ### 3.4 Deterministic randomness
 
-`DeterministicRng` wraps `RandomNumberGenerator` with an explicit seed. The run seed derives encounter seeds as `hash([run_seed, boss_id, attempt])`, so a replayed attempt makes the same AI choices given the same inputs, which keeps bugs reproducible. Presentation-only randomness (particles, sound variation) uses a separate stream so it never shifts gameplay rolls.
+`DeterministicRng` wraps `RandomNumberGenerator` with an explicit seed. The run seed derives encounter seeds from `[run_seed, encounter_id, attempt]` (`Encounter.derive_seed`; each actor then derives its own from its `actor_key`, since a trio repeats boss ids), so a replayed attempt makes the same AI choices given the same inputs, which keeps bugs reproducible. Presentation-only randomness (particles, sound variation) uses a separate stream so it never shifts gameplay rolls.
 
 Status: **Built**.
 
@@ -325,14 +325,17 @@ Status: **Built**: the utility scorer (`MoveScorer` with `MoveContext`, S3.1), t
 
 ### 6.3 Encounter
 
-`Encounter` owns the arena, the boss, the player and the fight flow:
+`Encounter` (`src/run`, `RefCounted`) runs one fight over a `CombatSimulation`; the owner calls `step(dt)` after every simulation step (`EncounterNode` does so in a scene and puts the news on `EventBus`).
 
-- Intro sequence → fight → phase transitions → victory or defeat → hands the outcome to the run.
+- Flow: LOADING → INTRO → FIGHT → VICTORY or DEFEAT. During the intro bosses hold and nobody can be hurt; `finish_intro()` (or a 30 s safety timeout) starts the fight. A phase change asks for its sequence with `phase_transition_started` and waits for `finish_transition()`. The player's death beats a victory in the same step, and neither is declared while someone is in a cinematic. At the end everyone stops and `ended` hands the outcome on.
+- Actors (D-32): spawned by role from the `EncounterDefinition`, scaled by `RunScaling`, each with its own `BossBrain` (captives have none). Late actors arrive through `spawn_actor()`. A `spawner` callable builds scene bodies; without one the actors are kinematic. The end condition of the definition decides victory.
+- Triggers (`EncounterTrigger`): when an actor falls, others can move forward to a phase or enrage, including actors that arrive later.
+- Attack tokens (`AttackTokens`): `request_token(actor)` before an attack, device contest or arm swing; returned at recovery or when the plan drops. Shake-offs need none; scripted track attacks are never refused.
+- `EncounterSnapshot`: run seed, attempt, boss index, fight time, player and every actor (HP, stamina, posture, meter, heals, position, facing, part pools, phase, forced enrage) and device states; JSON-safe. Taken on each new phase of a main actor unless the phase's `ArenaSwapSpec.checkpoint` is false (D-18). Retries restore it with the next attempt number. Running actions, stun, cooldowns and other transient state are not kept.
+- Loading (`EncounterPresenter`, `src/presentation`): behind a loading screen, `PipelinePrewarm` draws a copy of every boss body (arrived or not) and the arena meshes once, so pipelines compile before the fight ([pipeline compilations](https://docs.godotengine.org/en/4.7/tutorials/performance/pipeline_compilations.html)); then the encounter starts with mannequin bodies and the HUD is bound with `bind_bosses` and the shared-bar groups.
 - `ArenaSwapSpec`: NONE; IN_PLACE (toggle architecture, swap sky, lighting and floor materials, swap boundary colliders, zero load); STREAMED (preload `target_scene` with `ResourceLoader.load_threaded_request` when HP drops below `preload_hp_pct`, default 65%; transition through a 4–6 s sequence or a 10–15 s traversal segment whose collectible slots are part of the arena scene).
-- `EncounterStateSnapshot`: boss id, phase index, boss HP and posture, run tier, player HP, heal charges, meter, status timers, summoned parts. Used for phase checkpoints (phase 2 checkpoints by default, D-18) and for resuming.
-- Retries reuse the snapshot and the same encounter seed plus the attempt number.
 
-Status: **Planned** (P3).
+Status: **Partial**: flow, several actors, triggers, attack tokens, snapshots, loading and HUD binding are Built (S3.8). Planned: arena swaps (S3.9), specials in the scene (S3.7b), intro and transition sequences in the scene, and the hand-off to the run.
 
 ### 6.4 Scaling
 

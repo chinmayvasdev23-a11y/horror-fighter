@@ -15,3 +15,6 @@ msgstr "Training Dummy"
 
 msgid "SPECIAL_PLACEHOLDER"
 msgstr "Special"
+
+msgid "ENCOUNTER_LOADING"
+msgstr "Loading"

@@ -9,6 +9,7 @@ extends Resource
 #   ACTOR_DOWN       end_actor_key is down (a summoner, whatever its summons do),
 #   DEVICE_STATE     end_device_id reaches end_device_state,
 #   SURVIVE_SECONDS  the player lasts end_seconds.
+# triggers change a phase or enrage actors when another actor goes down (S3.8).
 
 enum EndCondition { MAIN_DOWN, ALL_DOWN, ACTOR_DOWN, DEVICE_STATE, SURVIVE_SECONDS }
 
@@ -21,6 +22,7 @@ enum EndCondition { MAIN_DOWN, ALL_DOWN, ACTOR_DOWN, DEVICE_STATE, SURVIVE_SECON
 @export var end_seconds: float = 0.0
 @export var attack_tokens: int = 1
 @export var arena: ArenaDefinition
+@export var triggers: Array[EncounterTrigger] = []
 
 
 func actor(key: StringName) -> EncounterActorDef:
@@ -70,6 +72,14 @@ func validate() -> PackedStringArray:
 					DataValidation.check(errors, device.states.has(String(end_device_state)), "device %s has no state %s" % [end_device_id, end_device_state])
 		EndCondition.SURVIVE_SECONDS:
 			DataValidation.check(errors, end_seconds > 0.0, "SURVIVE_SECONDS needs end_seconds above 0")
+	for i: int in triggers.size():
+		var t: EncounterTrigger = triggers[i]
+		if t == null:
+			errors.append("trigger %d is empty" % i)
+			continue
+		DataValidation.merge(errors, "trigger %d" % i, t.validate())
+		for key: StringName in [t.down_actor_key, t.target_actor_key]:
+			DataValidation.check(errors, key == &"" or keys.has(String(key)), "trigger %d names unknown actor %s" % [i, key])
 	if arena != null:
 		DataValidation.merge(errors, "arena", arena.validate())
 	return errors

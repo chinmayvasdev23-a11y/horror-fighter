@@ -84,7 +84,19 @@ func combatant() -> Combatant:
 	return fighter.combatant if fighter != null else null
 
 
+# Registers at once instead of at the deferred call, for code that needs the
+# fighter in the simulation now (an encounter spawning its actors, S3.8).
+func join(combat_world: CombatWorld) -> void:
+	if combat_world == null or _world != null:
+		return
+	_world = combat_world
+	_world.register(self)
+
+
 func _register() -> void:
+	# Already joined, or gone from the tree before the deferred call.
+	if _world != null or not is_inside_tree():
+		return
 	_world = CombatWorld.find(self)
 	if _world == null:
 		push_warning("CombatActor %s found no CombatWorld in the scene" % actor_id)

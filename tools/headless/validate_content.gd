@@ -20,6 +20,8 @@ func _initialize() -> void:
 	var run_configs: Array[RunConfig] = []
 	var boss_ids: PackedStringArray = PackedStringArray()
 	var encounters: Array[EncounterDefinition] = []
+	# boss_id (String) -> BossDefinition
+	var boss_defs: Dictionary = {}
 	for path: String in files:
 		var res: Resource = load(path)
 		if res == null:
@@ -44,6 +46,7 @@ func _initialize() -> void:
 		if res is BossDefinition:
 			bosses += 1
 			boss_ids.append(String((res as BossDefinition).boss_id))
+			boss_defs[String((res as BossDefinition).boss_id)] = res
 		if res is EncounterDefinition:
 			encounters.append(res as EncounterDefinition)
 		if res is RunConfig:
@@ -53,11 +56,28 @@ func _initialize() -> void:
 			if not boss_ids.has(id):
 				print("  ERROR encounter %s: boss %s has no BossDefinition in content/" % [enc.encounter_id, id])
 				problems += 1
+		problems += _check_triggers(enc, boss_defs)
 	for rc: RunConfig in run_configs:
 		if bosses > 0 and bosses < rc.minimum_roster():
 			print("  WARN  roster has %d bosses; the longest run needs at least %d" % [bosses, rc.minimum_roster()])
 	print("validate_content: %d files, %d problem(s)" % [files.size(), problems])
 	quit(1 if problems > 0 else 0)
+
+
+# A trigger's phase must exist on every actor it can reach.
+func _check_triggers(enc: EncounterDefinition, boss_defs: Dictionary) -> int:
+	var problems: int = 0
+	for t: EncounterTrigger in enc.triggers:
+		if t == null or t.phase_index < 0:
+			continue
+		for actor: EncounterActorDef in enc.actors:
+			if actor == null or (t.target_actor_key != &"" and t.target_actor_key != actor.actor_key):
+				continue
+			var boss: BossDefinition = boss_defs.get(String(actor.boss_id), null)
+			if boss != null and t.phase_index >= boss.phases.size():
+				print("  ERROR encounter %s: a trigger asks for phase %d of %s, which has %d" % [enc.encounter_id, t.phase_index, actor.boss_id, boss.phases.size()])
+				problems += 1
+	return problems
 
 
 func _collect(dir: String, out: PackedStringArray) -> void:
