@@ -4,7 +4,7 @@ extends RefCounted
 # (CombatWorld) and headless tests. Each step:
 #   1. every brain thinks (in registration order),
 #   2. every fighter's clock and action advance, then it turns and moves,
-#   3. kinematic fighters are pushed apart,
+#   3. kinematic fighters are pushed apart (not while climbing, S3.13b),
 #   4. every attacking fighter's live hit volumes are tested against the
 #      others and each contact is resolved.
 # Given the same fighters, brains and seeds, results are identical every run.
@@ -144,11 +144,11 @@ func _push_apart() -> void:
 	# Only for fighters without a physics body; bodies collide on their own.
 	for i: int in fighters.size():
 		var a: SimFighter = fighters[i]
-		if a.mover.is_valid() or a.combatant.is_dead():
+		if a.mover.is_valid() or a.combatant.is_dead() or a.climbing:
 			continue
 		for j: int in range(i + 1, fighters.size()):
 			var b: SimFighter = fighters[j]
-			if b.mover.is_valid() or b.combatant.is_dead():
+			if b.mover.is_valid() or b.combatant.is_dead() or b.climbing:
 				continue
 			var d: Vector3 = b.position() - a.position()
 			d.y = 0.0

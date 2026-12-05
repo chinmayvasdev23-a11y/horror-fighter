@@ -196,7 +196,23 @@ static func player_moveset() -> MovesetDefinition:
 	m.heavy = player_heavy()
 	m.heal = player_heal()
 	m.special = player_special()
+	m.climb_stab = player_climb_stab()
 	return m
+
+
+# A short stab into the climbed body (S3.13b): straight into the surface the
+# climber faces, no movement.
+static func player_climb_stab() -> ActionDefinition:
+	var a: ActionDefinition = _attack(&"player_climb_stab", ActionDefinition.Category.LIGHT, PackedStringArray(["climb_stab"]), 0.7, 0.3, 0.4)
+	# At chest height on the climber (its origin is at the feet, on the face).
+	a.sweeps.append(_thrust(Vector3(0.0, 1.2, -0.1), Vector3(0.0, 1.2, -0.8), 0.3, 0.2))
+	a.payload.hp_damage = 10.0
+	a.payload.posture_damage = 4.0
+	a.payload.poise_damage = 4.0
+	a.freeze = FreezeConfig.light()
+	a.stamina_cost = 6.0
+	a.move_speed = 0.0
+	return a
 
 
 static func player_stats() -> CombatantStats:

@@ -17,8 +17,12 @@ var has_lock: bool = false
 var lock_point: Vector3 = Vector3.ZERO
 # Set by the device system (S3.15) while the player works a device.
 var using_device_id: StringName = &""
-# Set by the climb state (S3.13b) while the player rests on a climb zone.
+# True while the player rests on a climb zone (from `climb`, S3.13b).
 var climb_resting: bool = false
+# Shared with the ClimbCoordinator (S3.13b): this brain writes the grab
+# (interact), jump and stick requests; the coordinator writes back whether the
+# player is climbing or resting. While climbing, ground moves and walking stop.
+var climb: ClimbIntent = ClimbIntent.new()
 
 var _dodge: ActionDefinition
 var _deflect: ActionDefinition
@@ -28,6 +32,7 @@ var _last_light_started: float = -999.0
 var _last_light_length: float = 0.0
 var _guard_latched: bool = false
 var _started_action: bool = false
+var _was_climbing: bool = false
 
 
 func _init(set_of_moves: MovesetDefinition = null, defense: DefenseConfig = null) -> void:
@@ -46,12 +51,36 @@ func think(fighter: SimFighter, _sim: CombatSimulation, dt: float) -> void:
 		c.set_vulnerability(&"")
 		return
 	_started_action = false
+	if climb.climbing or _was_climbing:
+		climb_resting = climb.climbing and climb.resting
+	_was_climbing = climb.climbing
+	if climb.climbing:
+		_think_climbing(fighter, c)
+		intent.clear_presses()
+		return
+	climb.grab = intent.is_pressed(InputActions.INTERACT)
 	_read_presses(c)
 	_update_guard(c)
 	_try_execute(fighter, c)
 	_publish_vulnerability(c)
 	_locomotion(fighter, c, dt)
 	intent.clear_presses()
+
+
+# On a climb zone the coordinator moves the body: the stick climbs, jump jumps
+# or lets go, an attack stabs (moveset.climb_stab), and no ground move starts.
+func _think_climbing(f: SimFighter, c: Combatant) -> void:
+	climb.move = intent.move.limit_length(1.0)
+	climb.jump = intent.is_pressed(InputActions.JUMP)
+	_guard_latched = false
+	f.velocity = Vector3.ZERO
+	f.desired_facing = Vector3.ZERO
+	var attack: bool = intent.is_pressed(InputActions.ATTACK_LIGHT) or intent.is_pressed(InputActions.ATTACK_HEAVY)
+	if attack and moveset.climb_stab != null and c.can_act() and not c.executor.is_running():
+		if c.start_action(moveset.climb_stab):
+			_started_action = true
+			f.action_direction = f.forward()
+	_publish_vulnerability(c)
 
 
 func move_world() -> Vector3:

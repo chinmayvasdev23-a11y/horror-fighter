@@ -11,6 +11,9 @@ extends Resource
 @export var dodge: ActionDefinition
 @export var deflect: ActionDefinition
 @export var guard: ActionDefinition
+# Used while gripping a climb zone (S3.13b): a stab into the body (its
+# weak-point hurt capsules carry the bonus).
+@export var climb_stab: ActionDefinition
 
 @export_group("Movement")
 @export var walk_speed: float = 2.0
@@ -30,7 +33,7 @@ func validate() -> PackedStringArray:
 		else:
 			DataValidation.merge(errors, "light %d" % i, light_chain[i].validate())
 			DataValidation.check(errors, light_chain[i].has_tag("light"), "light %d lacks the light tag" % i)
-	for pair: Array in [["heavy", heavy], ["heal", heal], ["jump", jump], ["dodge", dodge], ["deflect", deflect], ["guard", guard]]:
+	for pair: Array in [["heavy", heavy], ["heal", heal], ["jump", jump], ["dodge", dodge], ["deflect", deflect], ["guard", guard], ["climb_stab", climb_stab]]:
 		var action: ActionDefinition = pair[1]
 		if action != null:
 			DataValidation.merge(errors, str(pair[0]), action.validate())

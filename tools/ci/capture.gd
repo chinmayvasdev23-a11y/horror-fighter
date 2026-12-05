@@ -174,3 +174,54 @@ func _scenario_scale() -> void:
 	await frames(25)
 	await shot("crawler_overhead_later")
 	await close(sb)
+
+
+# Climbing in the fight (S3.13b): the player grabs the back of a walking box
+# colossus, climbs, stabs the weak point (yellow), and is thrown by the
+# track's shake window.
+func physics(n: int) -> void:
+	for i: int in n:
+		await get_tree().physics_frame
+
+
+func _scenario_climb() -> void:
+	var demo: ClimbDemo = ClimbDemo.new()
+	add_child(demo)
+	await physics(10)
+	await frames(5)
+	await shot("approach")
+	demo.player_brain.intent.press(InputActions.INTERACT)
+	await physics(10)
+	print("capture: climb grabbed %s at %s" % [str(demo.player_brain.climb.climbing), str(demo.player_body.global_position)])
+	await shot("grabbed")
+	demo.player_brain.intent.move = Vector2(0.0, 1.0)
+	await physics(135)
+	# Sideways over the weak point (the grab lands where the player stood).
+	var state: ClimbState = demo.world.climbing.climb_state(&"player")
+	for i: int in 60:
+		if absf(state.local.x) < 0.05:
+			break
+		demo.player_brain.intent.move = Vector2(-signf(state.local.x) * 0.5, 0.0)
+		await physics(1)
+	demo.player_brain.intent.move = Vector2.ZERO
+	await physics(10)
+	print("capture: climb at %s, grip %.0f%%, colossus at %s" % [str(demo.player_body.global_position), demo.player_brain.climb.grip_fraction * 100.0, str(demo.colossus_body.global_position)])
+	await shot("climbing")
+	var hits: Array[HitResult] = []
+	demo.world.hit_resolved.connect(func(r: HitResult) -> void: hits.append(r))
+	demo.player_brain.intent.press(InputActions.ATTACK_LIGHT)
+	await physics(22)
+	await shot("stab")
+	await physics(20)
+	print("capture: climb stab hits %s" % str(hits.map(func(r: HitResult) -> String: return "%s/%s" % [r.defender_id, r.region_id])))
+	var t: int = 0
+	while demo.player_brain.climb.climbing and t < 200:
+		await physics(1)
+		t += 1
+	await physics(8)
+	print("capture: climb thrown after %d more frames at track time %.2f, player at %s" % [t, demo.boss_brain.track_player.time, str(demo.player_body.global_position)])
+	await shot("thrown")
+	await physics(80)
+	print("capture: climb landed %s at %s" % [str(demo.player_body.is_on_floor()), str(demo.player_body.global_position)])
+	await shot("landed")
+	await close(demo)

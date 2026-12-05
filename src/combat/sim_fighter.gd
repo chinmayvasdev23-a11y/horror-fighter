@@ -35,6 +35,10 @@ var warp_target_id: StringName = &""
 var warp_travelled: float = 0.0
 # ActionExecutor.run_serial of the run warp_travelled belongs to.
 var warp_run: int = -1
+# Set by the ClimbCoordinator (S3.13b) while this fighter holds a climb zone:
+# it is placed on the zone after each step and is not pushed apart from the
+# body it climbs.
+var climbing: bool = false
 
 # mover(fighter: SimFighter, velocity: Vector3, scaled_dt: float, real_dt: float)
 # moves a scene body and writes the result back to xform. Empty = kinematic.
