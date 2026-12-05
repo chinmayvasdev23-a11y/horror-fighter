@@ -23,6 +23,11 @@ var climb_resting: bool = false
 # (interact), jump and stick requests; the coordinator writes back whether the
 # player is climbing or resting. While climbing, ground moves and walking stop.
 var climb: ClimbIntent = ClimbIntent.new()
+# Shared with the fight's ArenaDevices (S3.15): interact presses and holds go
+# out, the device in reach and the one in use come back. A device in reach
+# wins over a climb zone. While a device is in use the player stands still
+# and starts no move; letting go of interact ends the use.
+var device: DeviceIntent = DeviceIntent.new()
 
 var _dodge: ActionDefinition
 var _deflect: ActionDefinition
@@ -33,6 +38,7 @@ var _last_light_length: float = 0.0
 var _guard_latched: bool = false
 var _started_action: bool = false
 var _was_climbing: bool = false
+var _was_using_device: bool = false
 
 
 func _init(set_of_moves: MovesetDefinition = null, defense: DefenseConfig = null) -> void:
@@ -49,6 +55,9 @@ func think(fighter: SimFighter, _sim: CombatSimulation, dt: float) -> void:
 		fighter.velocity = Vector3.ZERO
 		intent.clear_presses()
 		c.set_vulnerability(&"")
+		using_device_id = &""
+		device.press = false
+		device.hold = false
 		return
 	_started_action = false
 	if climb.climbing or _was_climbing:
@@ -58,7 +67,18 @@ func think(fighter: SimFighter, _sim: CombatSimulation, dt: float) -> void:
 		_think_climbing(fighter, c)
 		intent.clear_presses()
 		return
-	climb.grab = intent.is_pressed(InputActions.INTERACT)
+	device.press = intent.is_pressed(InputActions.INTERACT)
+	device.hold = intent.is_held(InputActions.INTERACT)
+	# Like climb_resting: a value set by hand is kept while no device is used.
+	if device.using != &"" or _was_using_device:
+		using_device_id = device.using
+	_was_using_device = device.using != &""
+	climb.grab = device.press and device.in_reach == &"" and device.using == &""
+	if device.using != &"":
+		fighter.velocity = Vector3.ZERO
+		_publish_vulnerability(c)
+		intent.clear_presses()
+		return
 	_read_presses(c)
 	_update_guard(c)
 	_try_execute(fighter, c)

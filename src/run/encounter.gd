@@ -44,6 +44,12 @@ signal phase_changed(actor_key: StringName, boss_id: StringName, phase_index: in
 signal phase_transition_started(actor_key: StringName, phase_index: int, sequence: CinematicSequence)
 signal actor_downed(actor_key: StringName)
 signal device_state_changed(device_id: StringName, device_state: StringName)
+# A device revealed itself (S3.15); every boss brain has been told.
+signal device_revealed(device_id: StringName)
+# A device effect for the presentation or the story layer: OPEN_PATH,
+# LIGHTING and SEQUENCE (the owner plays effect.sequence). START_PHASE and
+# DAMAGE_PART are applied here before this is emitted; every effect is.
+signal device_effect(device_id: StringName, effect: DeviceEffectDef)
 signal checkpoint_reached(snapshot: EncounterSnapshot)
 # start() put a snapshot back: every fighter's transform is its saved one, so
 # the owner of a scene body must move the body there.
@@ -94,8 +100,11 @@ var timer_paused: bool = false
 var performs_arena_swaps: bool = false
 # True from a streamed swap's start until finish_arena_swap().
 var in_transit: bool = false
-# Shared with every brain.
+# Shared with every brain (and with `devices`, which owns the states).
 var device_states: Dictionary = {}
+# The arena's devices (S3.15). The owner sets positions from the scene's
+# device nodes and registers users with add_device_user().
+var devices: ArenaDevices
 var downed_actors: Array[StringName] = []
 # The latest phase checkpoint, or null.
 var checkpoint: EncounterSnapshot = null
@@ -125,10 +134,10 @@ func _init(encounter: EncounterDefinition = null, bosses: Dictionary = {}, simul
 	attempt = attempt_number
 	seed_value = derive_seed(run_seed, definition.encounter_id, attempt)
 	tokens = AttackTokens.new(definition.attack_tokens)
-	if definition.arena != null:
-		for device: ArenaDeviceDef in definition.arena.devices:
-			if device != null:
-				device_states[device.device_id] = device.initial_state
+	devices = ArenaDevices.from_arena(definition.arena, device_states)
+	devices.state_changed.connect(_on_device_state_changed)
+	devices.revealed.connect(_on_device_revealed)
+	devices.effect_fired.connect(_on_device_effect)
 
 
 static func derive_seed(seed_of_run: int, encounter_id: StringName, attempt_number: int) -> int:
@@ -321,17 +330,15 @@ func finish_arena_swap(player_at: Transform3D, new_anchor: Transform3D) -> void:
 	arena_swap_finished.emit()
 
 
-# Called by arena devices (S3.15). False for an unknown device or state.
+# Sets a device's state from outside a use (a sequence step, a script) and
+# fires its effects. False for an unknown device or state.
 func set_device_state(device_id: StringName, device_state: StringName) -> bool:
-	if definition.arena == null or not device_states.has(device_id):
-		return false
-	var device: ArenaDeviceDef = definition.arena.device(device_id)
-	if device == null or not device.states.has(String(device_state)):
-		return false
-	if device_states[device_id] != device_state:
-		device_states[device_id] = device_state
-		device_state_changed.emit(device_id, device_state)
-	return true
+	return devices.set_state(device_id, device_state)
+
+
+# A fighter that can work devices: its brain writes `intent` (PlayerBrain.device).
+func add_device_user(fighter_id: StringName, intent: DeviceIntent) -> void:
+	devices.add_user(fighter_id, intent)
 
 
 func is_over() -> bool:
@@ -352,6 +359,7 @@ func step(dt: float) -> void:
 		return
 	if not timer_paused:
 		fight_seconds += dt
+	devices.step(sim)
 	_check_downed()
 	_update_arena()
 	if in_transit:
@@ -385,6 +393,7 @@ func take_snapshot() -> EncounterSnapshot:
 		s.actors.append(entry)
 	for id: Variant in device_states.keys():
 		s.devices[str(id)] = str(device_states[id])
+	s.device_extra = devices.save_state()
 	return s
 
 
@@ -439,8 +448,12 @@ func _make_brain(actor: EncounterActorDef, boss: BossDefinition, run_tier: int) 
 	brain.target_id = _player.id
 	brain.attack_tokens = tokens
 	brain.device_states = device_states
+	brain.device_positions = devices.positions
 	brain.downed_actors = downed_actors
 	brain.fairness.arena = definition.arena
+	for id: StringName in devices.ids():
+		if devices.is_revealed(id) and devices.def_of(id).hidden:
+			brain.fairness.reveal(id)
 	brain.floor_height = anchor.origin.y
 	brain.phase_changed.connect(_on_phase_changed.bind(actor.actor_key))
 	brain.phase_transition_started.connect(_on_transition_started.bind(actor.actor_key))
@@ -487,8 +500,11 @@ func _restore(snapshot: EncounterSnapshot) -> void:
 	fight_seconds = snapshot.fight_seconds
 	for key: Variant in snapshot.devices.keys():
 		var id: StringName = StringName(str(key))
-		if device_states.has(id):
-			device_states[id] = StringName(str(snapshot.devices[key]))
+		var saved: StringName = StringName(str(snapshot.devices[key]))
+		var def: ArenaDeviceDef = devices.def_of(id)
+		if def != null and def.states.has(String(saved)):
+			device_states[id] = saved
+	devices.load_state(snapshot.device_extra)
 	EncounterSnapshot.apply_fighter_state(_player, snapshot.player)
 	# The fight is on while spawning, so the brains are not held for an intro.
 	_set_state(State.FIGHT)
@@ -575,6 +591,7 @@ func _begin_transit(swap: ArenaSwapSpec) -> void:
 	_transit = swap
 	_transit_time = 0.0
 	tokens.clear()
+	devices.end_all_uses()
 	var held_player: bool = swap.transit == ArenaSwapSpec.Transit.CUTSCENE
 	_hold_fighter(_player, held_player)
 	for key: StringName in spawned_actors():
@@ -692,6 +709,7 @@ func _anyone_in_cinematic() -> bool:
 
 func _end(result: StringName) -> void:
 	outcome = result
+	devices.end_all_uses()
 	_checkpoint_due = false
 	_swap_from = -1
 	_swap_to = -1
@@ -743,3 +761,57 @@ func _set_state(next: State) -> void:
 	var previous: State = state
 	state = next
 	state_changed.emit(previous, next)
+
+
+# --- Devices ---------------------------------------------------------------------
+
+func _on_device_state_changed(device_id: StringName, device_state: StringName) -> void:
+	device_state_changed.emit(device_id, device_state)
+
+
+func _on_device_revealed(device_id: StringName) -> void:
+	for key: StringName in spawned_actors():
+		var brain: BossBrain = brain_of(key)
+		if brain != null:
+			brain.fairness.reveal(device_id)
+	device_revealed.emit(device_id)
+
+
+# START_PHASE asks a boss for a phase: the actor named by effect.target, else
+# the actors of the device's owner boss, else the main actors. DAMAGE_PART
+# damages effect.target on the owner boss's actors, or on every boss that has
+# that part when the device belongs to the arena.
+func _on_device_effect(device_id: StringName, effect: DeviceEffectDef) -> void:
+	var def: ArenaDeviceDef = devices.def_of(device_id)
+	var owner_boss: StringName = def.owner_boss_id if def != null else &""
+	match effect.kind:
+		DeviceEffectDef.Kind.START_PHASE:
+			for key: StringName in _effect_actors(effect.target, owner_boss, true):
+				var brain: BossBrain = brain_of(key)
+				if brain != null and not downed_actors.has(key):
+					brain.request_phase(effect.phase_index)
+		DeviceEffectDef.Kind.DAMAGE_PART:
+			for key: StringName in _effect_actors(&"", owner_boss, false):
+				var f: SimFighter = fighter(key)
+				if f != null and f.combatant.parts.has_part(effect.target):
+					f.combatant.parts.damage(effect.target, effect.amount)
+		_:
+			pass
+	device_effect.emit(device_id, effect)
+
+
+func _effect_actors(actor_key: StringName, owner_boss: StringName, mains_by_default: bool) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for actor: EncounterActorDef in definition.actors:
+		if not _fighters.has(actor.actor_key):
+			continue
+		var pick: bool = false
+		if actor_key != &"":
+			pick = actor.actor_key == actor_key
+		elif owner_boss != &"":
+			pick = actor.boss_id == owner_boss
+		else:
+			pick = actor.role == EncounterActorDef.Role.MAIN or not mains_by_default
+		if pick:
+			out.append(actor.actor_key)
+	return out
