@@ -258,6 +258,12 @@ Status: **Built** (buffer, `PlayerIntent`, `PlayerBrain`).
 
 Status: **Built**.
 
+### 4.14 Climbing and scripted motion
+
+Climbing (S3.13, D-30): `ClimbState` (pure) holds a climber on a `ClimbZoneDef`. The climbing surface is the zone box's +Z face; the climber keeps a position in the zone's local x and y, clamped to the box, and their world transform is recomputed from the zone's world transform (`CombatActor.climb_zone_world()`) every step, so they ride the animated body under any rotation or translation. Grip stamina drains at the zone's `grip_cost` per second (1.5 times as much while moving) and refills on a rest spot; at 0 the climber falls. A shake-off costs strength / `shake_resistance` × 30 grip, and throws the climber when it costs at least what is left. Jumps go only between linked zones (either zone may list the other), cost grip and land at the nearest point of the new face. The zone's `weak_point_region` names the hurt capsules a stab reaches. Scripted motion: `MotionTrackPlayer` (pure) plays a `MotionTrackDef` on the combat clock, reports windows on entry and exit (a looping track reopens them), places the body on the root path (`Curve3D.sample_baked_with_rotation`, under `origin`) and emits `finished` at the end of a track that does not loop.
+
+Status: **Partial**: `ClimbState` and `MotionTrackPlayer` are Built (S3.13). Wiring them into the fight (player climb state and input, the camera's climb frame, stabs on weak points, a colossus body driven by its track through `external_motion`) is S3.13b.
+
 ## 5. Specials
 
 A special is a `SpecialDefinition`:
