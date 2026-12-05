@@ -35,10 +35,11 @@ Rules for every step:
 
 1. Each step is one task card below. When a Sonnet or Haiku step starts, Opus expands its card into an agent brief (template at the end) with the exact current signatures, then reviews the result.
 2. A step is finished when `python3 tools/dev/static_check.py` reports 0 errors, its tests exist, this file and the technical design status lines are updated, and Opus has reviewed it.
-3. Godot 4.7.2 runs headless in the Claude workspace (the official Linux build from the GitHub release page downloads there; earlier sessions assumed it could not). Whoever builds a step runs `GODOT=<binary> tools/run_tests.sh` before handing it back. At each milestone (M0-M7) you also run the tests on your machine and play the sandbox, since headless runs cannot show how things look; Opus fixes what fails before the next stage starts.
+3. Godot 4.7.2 runs headless in the Claude workspace (the official Linux build from the GitHub release page downloads there; earlier sessions assumed it could not). Whoever builds a step runs `GODOT=<binary> tools/run_tests.sh` before handing it back. At the milestones you play (M3, M5, M7; M0-M2 are passed) you also run the tests on your machine and play the build, since headless runs cannot show everything; what you report becomes fix cards that go before new steps (milestones do not stop building, rule 6).
 4. Steps in a stage can run in parallel unless "Needs" says otherwise.
 5. **Look it up first (added 4 Dec 2026).** Before planning or building a step that leans on engine behaviour (skeleton modifiers, physics, rendering, audio, import, export, platform rules), spend a few searches on what Godot developers already know: the official docs for 4.7/4.8, godotengine GitHub issues and pull requests, the Godot forum and proposals, and well-kept add-ons. Check every finding against the version (much online material is for 3.x or 4.0-4.2) and confirm it with the static check and a test run before relying on it. Copy code only under a compatible licence (MIT and similar), with the source in a comment. Put what matters into the step's card or `AGENTS.md` with its link. This is for engineering questions; design research stays in `docs/plan/research_plan.md`.
-6. **(v2)** Done in 0.5: D-29 to D-34 (and D-35) are in `docs/decisions.md`, this file is in sync with the Project copy, and the TD lists the new schema fields.
+6. **Scheduled builds (5 Dec 2026).** Scheduled builder (Sonnet), reviewer (Opus) and Godot-watch runs follow `docs/automation/runbook.md`. The reviewer labels good pull requests `ready-to-merge` and you merge them when free (Claude is not allowed to merge); the builder waits while 3 step pull requests are unmerged. Fix cards (`S<stage>.F<n>`) from your reports or the reviewer's findings go before new steps.
+7. **(v2)** Done in 0.5: D-29 to D-34 (and D-35) are in `docs/decisions.md`, this file is in sync with the Project copy, and the TD lists the new schema fields.
 
 ## Does anything wait for Wave 2 research?
 
@@ -81,16 +82,18 @@ A 13-boss run tops out at tier 2; longer runs reach tier 3 and stay there longer
 
 ## Milestones
 
-| Milestone | After stage | You check |
+Since 5 Dec 2026 milestones do not block building, and you play only M3, M5 and M7; the scheduled reviewer checks M4 and M6 from tests, screenshots and bot fights (`docs/automation/runbook.md`).
+
+| Milestone | After stage | Checked by: what |
 | --- | --- | --- |
-| M0 | 0 | Test suite passes on your machine |
-| M1 | 1 | Sandbox shows the HUD; run length can be chosen in code |
-| M2 | 2 | Fighters are animated mannequins of every body type (F2 in the sandbox); cancels have no pops; a crawler walks on the ceiling (F3) |
-| M3 | 3 | Placeholder bosses fight with phases, specials and cinematics: a duelist, a giant, a trio, and a climbable colossus with a ballista and a contested device |
-| M4 | 4 | Dread sound and distortion respond to the fight; comfort sliders work |
-| M5 | 5 | A full 13-boss placeholder run with story transitions and choices |
-| M6 | 6 | Achievements, collectibles and the pause screen work across runs |
-| M7 | 7 | Tools run; QA pass done; handover plan written |
+| M0 | 0 | You (passed 4 Dec): test suite passes on your machine |
+| M1 | 1 | You (passed 4 Dec): sandbox shows the HUD; run length can be chosen in code |
+| M2 | 2 | You (passed 4 Dec): fighters are animated mannequins of every body type (F2 in the sandbox); cancels have no pops; a crawler walks on the ceiling (F3) |
+| M3 | 3 | You: placeholder bosses fight with phases, specials and cinematics: a duelist, a giant, a trio, and a climbable colossus with a ballista and a contested device |
+| M4 | 4 | Reviewer (screenshots, clips, audio levels): dread sound and distortion respond to the fight; comfort sliders work |
+| M5 | 5 | You: a full 13-boss placeholder run with story transitions and choices |
+| M6 | 6 | Reviewer (bot runs across saves): achievements, collectibles and the pause screen work across runs |
+| M7 | 7 | You: tools run; QA pass done; handover plan written |
 
 M0, M1 and M2 can be checked together on version 0.5: run the tests, then play the sandbox.
 
@@ -175,7 +178,7 @@ Step-hold, tremor, breath drift and snap modifiers plus the guard that fades the
 **S2.10 Surface crawling** · Opus · **(v2, new)** · Done (0.5)
 `src/animation/surface_crawler.gd` for long-limbed bosses that walk on walls and ceilings: body aligned to the surface normal from ray-casts, smooth transitions over edges (floor to wall to ceiling), limb IK to the surface, a drop-attack hook. Movement uses surface paths authored in the arena (curves on walls and ceiling), not the navigation mesh. Tests: alignment and edge transitions with a box room. As built: `SurfaceCrawler` (pure, injected ray-cast; `begin_drop()`, `can_drop_onto()`), `SurfaceCrawlerDriver` (runs a body along a `Path3D`, takes over the actor with `CombatActor.external_motion`), `SurfaceLimbIKModifier`, and crawl clips.
 
-**S2.11 Sandbox upgrade and gate M2** · Sonnet, then Opus review · Built and reviewed (0.4; v2 additions in 0.5); waiting for your M2 test
+**S2.11 Sandbox upgrade and gate M2** · Sonnet, then Opus review · Done (0.4; v2 additions in 0.5; M2 passed 4 Dec 2026)
 Sandbox uses mannequins, the driver and sockets; a selector spawns each body type (F2); the dummy becomes a long-limbed mannequin that can crawl to the ceiling (F3: across the floor, up the alcove wall, along its ceiling, then a drop). A many-armed dummy swings its extra arms on its own.
 
 ## Stage 3: Bosses, encounters, specials
@@ -219,6 +222,13 @@ Code-built bosses with export to `.tres`; the content validator passes:
 
 **S3.11 Balance simulator** · Sonnet · Needs: S3.10
 `tools/headless/balance_sim.gd`: headless fights with a scripted player bot (Opus writes its behaviour list in the brief), reports time to kill, specials landed per side, meter cadence and damage taken, by boss and boss index. The bot skips climbing and devices; XL results are flagged as partial.
+
+**S3.16 Bot playtests with captured frames** · Sonnet · Needs: S3.10, S3.11 · **(added 5 Dec 2026)**
+So fights can be judged without you playing each one:
+- A capture scenario per placeholder boss in `tools/ci/capture.gd` (`fight_<boss_id>`): the S3.11 player bot fights the boss in its arena for up to 60 s of game time while a frame is saved every 0.5 s of game time (`Engine.time_scale` stays 1; run these scenarios with Godot's `--fixed-fps 60` command-line option, which advances exactly one 60 Hz step per rendered frame, so slow software rendering does not skip game time), plus frames at key events (telegraph start, special confirm, phase change, part broken, death).
+- Each fight also writes `tests/output/fights/<boss_id>.json`: time to kill, damage taken, specials landed per side, phase times, hits by move, and any rule breaks seen (telegraph shorter than its rule, a hit with no visible wind-up frame, an actor stuck for over 3 s).
+- `tools/ci/contact_sheet.py` already turns the frames into one sheet per fight. The reviewer reads the sheets and the JSON at every review and at gates.
+- Tests: the scenario list includes every placeholder boss; the JSON schema is checked by a unit test on a short fight.
 
 **S3.13 Climbing and scripted colossus motion** · Opus · **(v2, new)** · Needs: S2.6
 - `ClimbZone` behaviour on `ClimbZoneDef` (data built in 0.5): surface shape, grip points or a grip area, `grip_cost`, `shake_resistance`, and which zones connect. World transforms come from `CombatActor.climb_zone_world()`.

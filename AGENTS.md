@@ -18,7 +18,7 @@ Rules for anyone editing the code, human or AI. Read this before changing anythi
 
 ## Scheduled runs
 
-Builder, reviewer and Godot-watch runs follow `docs/automation/runbook.md`. `tools/ci/setup_workspace.sh` prepares a fresh workspace; `tools/ci/capture.sh` renders screenshots with software graphics (add a scenario in `tools/ci/capture.gd` for anything new that can be seen, and look at the images). `docs/automation/gates.md` holds the milestone gates and the pause switch.
+Builder, reviewer and Godot-watch runs follow `docs/automation/runbook.md`. Only the owner merges pull requests. `tools/ci/setup_workspace.sh` prepares a fresh workspace; `tools/ci/capture.sh` renders screenshots with software graphics (add a scenario in `tools/ci/capture.gd` for anything new that can be seen, and look at the sheets `tools/ci/contact_sheet.py` makes). `docs/automation/gates.md` holds the milestone gates and the pause switch.
 
 ## Looking things up
 
