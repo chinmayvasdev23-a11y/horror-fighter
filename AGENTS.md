@@ -31,6 +31,7 @@ Godot developers discuss engine behaviour openly. Before relying on how the engi
 - A method that overrides a typed method must return a value of that type on every path (4.7 change).
 - Deep copies of resources use `duplicate_deep()` (4.5 change).
 - Do not name methods after global functions (`randf`, `print`, `str`...). The static check warns.
+- Do not name an enum after a global enum (`Side`, `Error`, `Key`...). `enum Side` in a class made 4.7.2 reject `StrafeGoal.Side` as "Side"; the static check does not catch it.
 - Do not give a parameter, local or loop variable the name of a member of the class, a project base class or the engine base class (`fade_time` beside a `fade_time` property, `to_local` or `global_basis` in a `Node3D`). Godot prints a warning on every script reload; the static check reports it as an error.
 - Cast ints to enums with `as` (`int(x) as Key`).
 - In a `RefCounted` class, connect signals of objects it owns to bound methods, not to lambdas that use `self`: such a lambda keeps a strong reference and the cycle leaks.

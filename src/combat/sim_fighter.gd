@@ -24,6 +24,11 @@ var desired_facing: Vector3 = Vector3.ZERO
 var action_direction: Vector3 = Vector3.FORWARD
 var knockback_velocity: Vector3 = Vector3.ZERO
 var scaled_dt: float = 0.0
+# Floating bodies (D-34): a hovering fighter ignores gravity, and the brain
+# moves it up or down with vertical_velocity (m/s). A stagger leaves it where
+# it is; a scene body falls again when it dies.
+var hovering: bool = false
+var vertical_velocity: float = 0.0
 # Motion warping (D-13): the target to warp toward (empty = nearest enemy)
 # and the warped distance travelled by the running action.
 var warp_target_id: StringName = &""

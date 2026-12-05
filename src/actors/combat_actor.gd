@@ -181,9 +181,13 @@ func _move_body(f: SimFighter, velocity: Vector3, scaled_dt: float, real_dt: flo
 	var cb: CharacterBody3D = body as CharacterBody3D
 	cb.global_basis = f.xform.basis
 	var ratio: float = scaled_dt / real_dt if real_dt > 0.0 else 0.0
-	if cb.is_on_floor() and _vertical_speed < 0.0:
-		_vertical_speed = 0.0
-	_vertical_speed -= gravity * scaled_dt
+	if f.hovering and not f.combatant.is_dead():
+		# Floating bodies (S3.2): no gravity, the brain sets the climb speed.
+		_vertical_speed = velocity.y
+	else:
+		if cb.is_on_floor() and _vertical_speed < 0.0:
+			_vertical_speed = 0.0
+		_vertical_speed -= gravity * scaled_dt
 	cb.velocity = Vector3(velocity.x * ratio, _vertical_speed * ratio, velocity.z * ratio)
 	cb.move_and_slide()
 	f.xform = cb.global_transform

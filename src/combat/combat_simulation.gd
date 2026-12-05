@@ -101,7 +101,10 @@ func _planned_velocity(f: SimFighter) -> Vector3:
 		else:
 			v = f.velocity
 	v.y = 0.0
-	return v + f.knockback_velocity
+	v += f.knockback_velocity
+	if f.hovering and not c.is_dead() and not c.is_stunned():
+		v.y = f.vertical_velocity
+	return v
 
 
 func _warp(f: SimFighter, ex: ActionExecutor) -> Dictionary:
