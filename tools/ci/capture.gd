@@ -678,3 +678,107 @@ func _standing_actor(parent: Node3D, at: Vector3, id: StringName, team: int, sta
 	body.add_child(actor)
 	MannequinSetup.setup_drivers(actor, rig_parts)
 	return actor
+
+
+# Lock-point specials (S3.7c): on the box colossus of the climb demo, made a
+# giant with two lock points (ankle and weak point). From the ground the
+# player is placed facing the ankle and the colossus is not moved; from the
+# climb the player locks the weak point, keeps its grip and stays on the back.
+func _scenario_lock_point() -> void:
+	var demo: ClimbDemo = ClimbDemo.new()
+	add_child(demo)
+	await physics(10)
+	var colossus: CombatActor = demo.colossus_actor
+	colossus.combatant().stats.mass_class = CombatantStats.MassClass.GIANT
+	colossus.socket_offsets = {&"ankle": Vector3(0.6, 0.6, 1.0), &"weak": Vector3(0.0, 5.75, 1.0)}
+	var ankle: LockOnSocket = LockOnSocket.new()
+	ankle.socket = &"ankle"
+	ankle.lower_limb = true
+	var weak: LockOnSocket = LockOnSocket.new()
+	weak.socket = &"weak"
+	var sockets: Array[LockOnSocket] = [ankle, weak]
+	colossus.lock_on_sockets = sockets
+	# Cyan cubes mark the two lock points.
+	for at: Vector3 in [Vector3(0.6, 0.6, 1.0), Vector3(0.0, 5.75, 1.0)]:
+		var mark: MeshInstance3D = MeshInstance3D.new()
+		var cube: BoxMesh = BoxMesh.new()
+		cube.size = Vector3(0.3, 0.3, 0.3)
+		mark.mesh = cube
+		var lit: StandardMaterial3D = StandardMaterial3D.new()
+		lit.albedo_color = Color(0.2, 0.9, 1.0)
+		lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mark.material_override = lit
+		mark.position = at + Vector3(0.0, 0.0, 0.1)
+		demo.colossus_body.add_child(mark)
+	var director: SpecialDirector = SpecialDirector.new()
+	director.read_input = false
+	demo.add_child(director)
+	director.bind(demo.world)
+	var mine: SpecialDefinition = _capture_special(&"lock_point_special")
+	mine.lock_point_target = true
+	director.register_special(&"player", mine)
+	var events: Array = []
+	director.runner.lock_started.connect(func(_a: StringName, _v: StringName, _s: CinematicSequence) -> void: events.append("lock"))
+	director.runner.burst_landed.connect(func(_a: StringName, _v: StringName, _hp: float) -> void: events.append("burst"))
+	# From the ground: 2.8 m in front of the colossus, a little to the side.
+	var cx: Transform3D = demo.colossus_body.global_transform
+	demo.player_actor.teleport(Transform3D(cx.basis.orthonormalized(), cx * Vector3(-0.3, 0.0, 2.8)))
+	await physics(4)
+	await shot("ground_before")
+	var colossus_at: Vector3 = demo.colossus_body.global_position
+	demo.player_actor.combatant().meter.add_flat(100.0)
+	demo.player_actor.combatant().start_action(mine.opener)
+	for i: int in 90:
+		await physics(1)
+		if director.runner.is_locked():
+			break
+	await physics(2)
+	var socket: StringName = director.runner.stage.lock_point_socket if director.runner.stage != null else &""
+	var ankle_at: Vector3 = colossus.socket_world(&"ankle")
+	var flat: Vector3 = Vector3(ankle_at.x - demo.player_body.global_position.x, 0.0, ankle_at.z - demo.player_body.global_position.z)
+	print("capture: lock_point ground %s on %s, player %.2f m from the ankle, colossus moved %.2f m (it walks its track)" % [str(events), socket, flat.length(), demo.colossus_body.global_position.distance_to(colossus_at)])
+	await shot("ground_locked")
+	# The same moment from straight above (the colossus's +Z face down the
+	# screen): player, ankle cube and colossus in one view.
+	var follow: Camera3D = get_viewport().get_camera_3d()
+	var top: Vector3 = demo.colossus_body.global_transform * Vector3(0.0, 14.0, 2.0)
+	var side: Camera3D = Camera3D.new()
+	demo.add_child(side)
+	side.global_transform = Transform3D(demo.colossus_body.global_transform.basis.orthonormalized() * Basis(Vector3.RIGHT, -PI / 2.0), top)
+	side.make_current()
+	await shot("ground_locked_above")
+	side.queue_free()
+	if follow != null:
+		follow.make_current()
+	while director.runner.is_locked():
+		await physics(1)
+	await physics(20)
+	print("capture: lock_point ground exit, colossus hp %.0f / %.0f" % [colossus.combatant().health.hp, colossus.combatant().health.max_hp])
+	# From the climb: grab the back, climb to the weak point, open.
+	events.clear()
+	demo.player_brain.intent.press(InputActions.INTERACT)
+	await physics(10)
+	demo.player_brain.intent.move = Vector2(0.0, 1.0)
+	await physics(110)
+	demo.player_brain.intent.move = Vector2.ZERO
+	await physics(4)
+	var state: ClimbState = demo.world.climbing.climb_state(&"player")
+	print("capture: lock_point climbing %s at %s, grip %.0f%%" % [str(demo.player_brain.climb.climbing), str(demo.player_body.global_position), state.grip_fraction() * 100.0])
+	await shot("climbing")
+	demo.player_actor.combatant().meter.add_flat(100.0)
+	demo.player_actor.combatant().start_action(mine.opener)
+	for i: int in 60:
+		await physics(1)
+		if director.runner.is_locked() or not events.is_empty():
+			break
+	await physics(2)
+	var grip_at_lock: float = state.grip_fraction()
+	socket = director.runner.stage.lock_point_socket if director.runner.stage != null else &""
+	print("capture: lock_point climb %s on %s, player at %s" % [str(events), socket, str(demo.player_body.global_position)])
+	await shot("climb_locked")
+	while director.runner.is_locked():
+		await physics(1)
+	await physics(4)
+	print("capture: lock_point climb exit, still climbing %s on %s, grip %.0f%% (at the lock %.0f%%)" % [str(demo.player_brain.climb.climbing), demo.world.climbing.climbed_body(&"player"), state.grip_fraction() * 100.0, grip_at_lock * 100.0])
+	await shot("climb_after")
+	await close(demo)

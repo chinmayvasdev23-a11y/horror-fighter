@@ -46,6 +46,23 @@ extends RefCounted
 #             their clocks back and the lock is freed. abort(reason) is
 #             idempotent.
 #
+# Lock points and climbing (S3.7c, D-30):
+#   lock point  a special with lock_point_target, on a target it would bypass
+#             as a giant, locks onto the target's lock point nearest the hit
+#             (lock_points_of, within lock_point_reach). The victim is not
+#             moved; the attacker is placed on its floor facing the lock
+#             point, pair_offset's horizontal length away, and the clearance
+#             check is made at the attacker's spot. The stage fixes the victim
+#             (the sequence cannot move it) and names the LOCK_POINT anchor.
+#             No lock point in reach, or no room for the attacker: the burst.
+#   climbing  with `climb` set, an attacker on a climb zone can lock only the
+#             body it climbs, through a lock point; it is not moved (the stage
+#             fixes it and the climb keeps placing it), its grip holds during
+#             the lock, and at the exit it stays on its zone, or lets go when
+#             the special has release_climb (a dead body drops it anyway). Any
+#             other special from a climb is a burst. A climbing victim hangs
+#             off a body with no floor for the pair: it counts as airborne.
+#
 # SpecialDirector (S3.7b) owns the runner in a scene: it steps it after the
 # CombatWorld, fills clearance_check and phase_provider, and routes the
 # stage's camera, clip, prompt and time-scale requests.
@@ -89,6 +106,12 @@ var wall_pinned_check: Callable = Callable()
 # Callable() -> int, the boss's current phase; empty = phase 0. The
 # encounter (S3.8) sets it.
 var phase_provider: Callable = Callable()
+# Callable(victim: SimFighter) -> Array of Dictionary with "socket"
+# (StringName) and "position" (Vector3), as CombatActor.lock_points() gives
+# them; empty = no lock points (S3.7c).
+var lock_points_of: Callable = Callable()
+# The fight's climbing (CombatWorld.climbing); null = nobody climbs (S3.7c).
+var climb: ClimbCoordinator = null
 # Seconds since the runner began, on the fixed step.
 var time: float = 0.0
 
@@ -102,6 +125,8 @@ var _clash_left: float = 0.0
 var _clash_time: float = 0.0
 var _clash: Array = []
 var _clash_press: StringName = &""
+# The attacker of the running special when it climbs (S3.7c).
+var _climber_id: StringName = &""
 
 
 func _init(simulation: CombatSimulation = null) -> void:
@@ -259,7 +284,7 @@ func _tick_clash(dt: float) -> void:
 	clash_ended.emit(winner.id, loser.id)
 	_openers.erase(winner.id)
 	_openers.erase(loser.id)
-	_confirm(winner, loser, win_special)
+	_confirm(winner, loser, win_special, loser.position() + Vector3.UP * 1.2)
 
 
 # Each boss in the clash presses on its special's clash_answer_time; the
@@ -293,7 +318,7 @@ func _on_hit(r: HitResult) -> void:
 	if attacker == null or victim == null or victim.combatant.is_dead():
 		return
 	_openers.erase(r.attacker_id)
-	_confirm(attacker, victim, o.special)
+	_confirm(attacker, victim, o.special, r.point)
 
 
 func bypass_flags(victim: SimFighter) -> int:
@@ -304,35 +329,88 @@ func bypass_flags(victim: SimFighter) -> int:
 		flags |= SpecialDefinition.BYPASS_AIRBORNE
 	if wall_pinned_check.is_valid() and bool(wall_pinned_check.call(victim)):
 		flags |= SpecialDefinition.BYPASS_WALL_PINNED
+	if _climbed_body(victim) != &"":
+		flags |= SpecialDefinition.BYPASS_AIRBORNE
 	return flags
 
 
-func _confirm(attacker: SimFighter, victim: SimFighter, special: SpecialDefinition) -> void:
+# The body `f` climbs, or empty.
+func _climbed_body(f: SimFighter) -> StringName:
+	if climb == null:
+		return &""
+	return climb.climbed_body(f.id)
+
+
+# The victim's lock point nearest `near` within the special's reach, as
+# {"socket", "position"}; empty when there is none.
+func lock_point_for(victim: SimFighter, special: SpecialDefinition, near: Vector3) -> Dictionary:
+	if not lock_points_of.is_valid():
+		return {}
+	var points: Array = lock_points_of.call(victim)
+	var best: Dictionary = {}
+	var best_d: float = special.lock_point_reach + EPSILON
+	for p: Dictionary in points:
+		var socket: StringName = p.get("socket", &"")
+		if socket == &"":
+			continue
+		var at: Vector3 = p.get("position", Vector3.ZERO)
+		var d: float = at.distance_to(near)
+		if d <= best_d:
+			best_d = d
+			best = {"socket": socket, "position": at}
+	return best
+
+
+func _confirm(attacker: SimFighter, victim: SimFighter, special: SpecialDefinition, hit_point: Vector3) -> void:
 	if victim.combatant.is_dead() or attacker.combatant.is_dead():
 		return
 	var max_hp: float = victim.combatant.health.max_hp
-	if (bypass_flags(victim) & special.bypass_for) != 0:
-		var burst: float = special.burst_share * max_hp
-		victim.combatant.health.damage(burst)
-		burst_landed.emit(attacker.id, victim.id, burst)
+	var flags: int = bypass_flags(victim)
+	var point: Dictionary = {}
+	if special.lock_point_target and (flags & SpecialDefinition.BYPASS_GIANT) != 0:
+		point = lock_point_for(victim, special, hit_point)
+		if not point.is_empty():
+			flags &= ~SpecialDefinition.BYPASS_GIANT
+	var climbed: StringName = _climbed_body(attacker)
+	var bypass: bool = (flags & special.bypass_for) != 0
+	if climbed != &"" and (point.is_empty() or climbed != victim.id):
+		bypass = true
+	if bypass:
+		_burst(attacker, victim, special)
 		return
 	if not lock.acquire(attacker, victim):
 		return
 	var anchor_xform: Transform3D = attacker.xform.orthonormalized()
-	var spot: Vector3 = anchor_xform * special.pair_offset
-	if clearance_check.is_valid() and not bool(clearance_check.call(spot, special.clearance_radius)):
-		lock.release()
-		victim.combatant.begin_stun(ALIGN_FAIL_STAGGER)
-		alignment_failed.emit(attacker.id, victim.id)
-		return
-	_special = special
-	_enter(attacker)
-	_enter(victim)
-	var facing: Vector3 = anchor_xform.origin - spot
-	facing.y = 0.0
-	victim.xform = Transform3D(victim.xform.basis.orthonormalized(), spot)
-	if facing.length_squared() > EPSILON:
-		victim.face(facing.normalized())
+	if point.is_empty():
+		var spot: Vector3 = anchor_xform * special.pair_offset
+		if clearance_check.is_valid() and not bool(clearance_check.call(spot, special.clearance_radius)):
+			lock.release()
+			victim.combatant.begin_stun(ALIGN_FAIL_STAGGER)
+			alignment_failed.emit(attacker.id, victim.id)
+			return
+		_special = special
+		_enter(attacker)
+		_enter(victim)
+		var facing: Vector3 = anchor_xform.origin - spot
+		facing.y = 0.0
+		victim.xform = Transform3D(victim.xform.basis.orthonormalized(), spot)
+		if facing.length_squared() > EPSILON:
+			victim.face(facing.normalized())
+	else:
+		var lock_at: Vector3 = point["position"]
+		if climbed == &"":
+			var placed: Transform3D = _facing_lock_point(attacker, special, lock_at)
+			if clearance_check.is_valid() and not bool(clearance_check.call(placed.origin, special.clearance_radius)):
+				lock.release()
+				_burst(attacker, victim, special)
+				return
+			anchor_xform = placed
+		_special = special
+		_enter(attacker)
+		_enter(victim)
+		attacker.xform = anchor_xform
+		if climbed != &"":
+			_climber_id = attacker.id
 	_slow_bystanders()
 	confirmed.emit(attacker.id, victim.id, special)
 	# A listener may abort the lock from these signals; stop there if so.
@@ -350,6 +428,12 @@ func _confirm(attacker: SimFighter, victim: SimFighter, special: SpecialDefiniti
 		seq = null
 	victim.combatant.health.damage(at_confirm)
 	stage = SpecialStage.new(attacker, victim, anchor_xform, total - at_confirm)
+	if not point.is_empty():
+		stage.lock_point_socket = point["socket"]
+		stage.lock_point = point["position"]
+		stage.fix(victim.id)
+	if climbed != &"":
+		stage.fix(attacker.id)
 	lock_started.emit(attacker.id, victim.id, seq)
 	if not _holds(attacker, victim):
 		return
@@ -357,6 +441,24 @@ func _confirm(attacker: SimFighter, victim: SimFighter, special: SpecialDefiniti
 		_exit(END_NO_SEQUENCE)
 		return
 	sequencer.play(seq, stage)
+
+
+func _burst(attacker: SimFighter, victim: SimFighter, special: SpecialDefinition) -> void:
+	var burst: float = special.burst_share * victim.combatant.health.max_hp
+	victim.combatant.health.damage(burst)
+	burst_landed.emit(attacker.id, victim.id, burst)
+
+
+# The attacker on its own floor, facing the lock point horizontally, at
+# pair_offset's horizontal length from it.
+func _facing_lock_point(attacker: SimFighter, special: SpecialDefinition, lock_at: Vector3) -> Transform3D:
+	var here: Vector3 = attacker.position()
+	var flat: Vector3 = Vector3(lock_at.x - here.x, 0.0, lock_at.z - here.z)
+	var forward: Vector3 = flat.normalized() if flat.length_squared() > EPSILON else attacker.forward()
+	var reach: float = Vector2(special.pair_offset.x, special.pair_offset.z).length()
+	var spot: Vector3 = Vector3(lock_at.x, here.y, lock_at.z) - forward * reach
+	var basis: Basis = Basis.looking_at(forward, Vector3.UP)
+	return Transform3D(basis, spot)
 
 
 func _holds(attacker: SimFighter, victim: SimFighter) -> bool:
@@ -445,10 +547,15 @@ func _exit(reason: StringName) -> void:
 		else:
 			f.combatant.cinematic_invulnerable = false
 	_restore_bystanders()
+	var release: bool = _special != null and _special.release_climb
+	var climber: StringName = _climber_id
+	_climber_id = &""
 	lock.release()
 	_special = null
 	stage = null
 	_clash = []
+	if release and climber != &"" and climb != null:
+		climb.drop(climber)
 	lock_ended.emit(attacker_id, victim_id, reason)
 
 

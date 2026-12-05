@@ -167,9 +167,10 @@ func drop(climber_id: StringName) -> void:
 
 
 # Shakes every climber on `owner_id` (a SHAKE_OFF window, or a shake-off move).
+# A climber in a cinematic is not shaken (S3.7c).
 func shake_body(owner_id: StringName, strength: float) -> void:
 	for c: _Climber in _climbers.values():
-		if c.owner_id != owner_id or not c.state.is_climbing():
+		if c.owner_id != owner_id or not c.state.is_climbing() or c.fighter.combatant.in_cinematic:
 			continue
 		if c.state.shake(strength) == ClimbState.Result.SHAKEN_OFF:
 			_detach(c, DetachReason.SHAKEN_OFF)
@@ -196,10 +197,11 @@ func _step_climber(c: _Climber) -> void:
 		elif c.intent.jump and _free(f):
 			_jump(c, b)
 		else:
-			# Stabbing, stunned or in a cinematic: hold on without moving (grip
-			# still drains).
+			# Stabbing or stunned: hold on without moving (grip still drains).
+			# In a cinematic (a special from the climb, S3.7c) grip holds too,
+			# so the lock never ends with the climber falling mid-sequence.
 			var move: Vector2 = c.intent.move if _free(f) else Vector2.ZERO
-			if sdt > 0.0 and c.state.step(move, sdt) == ClimbState.Result.FELL_STAMINA:
+			if sdt > 0.0 and not f.combatant.in_cinematic and c.state.step(move, sdt) == ClimbState.Result.FELL_STAMINA:
 				_detach(c, DetachReason.FELL_STAMINA)
 		if c.state.is_climbing():
 			_place(c)

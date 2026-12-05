@@ -3,7 +3,8 @@ extends SequenceStage
 # The combat stage a special's sequence runs on (S3.7, technical design §5).
 # It acts on the two locked fighters of the simulation; names resolve as
 # `attacker`, `victim` or a fighter id, and every anchor is the combat anchor
-# (the attacker's transform at the confirm), so one sequence works anywhere.
+# (the attacker's transform at the confirm), so one sequence works anywhere;
+# a lock-point special also names LOCK_POINT (S3.7c).
 #
 # Damage: a DamageStep's `amount` is HP, and its `max_hp_share` is its part of
 # the special's climax, not of the target's max HP: the stage multiplies it by
@@ -26,6 +27,9 @@ signal damage_dealt(target: StringName, hp: float, killed: bool)
 
 const ATTACKER: StringName = &"attacker"
 const VICTIM: StringName = &"victim"
+# The anchor at the victim's lock point (a lock-point special, S3.7c): the
+# combat anchor's orientation at the lock point's position.
+const LOCK_POINT: StringName = &"lock_point"
 
 var attacker: SimFighter
 var victim: SimFighter
@@ -34,6 +38,14 @@ var climax_hp: float = 0.0
 var clip_length: Callable = Callable()
 # The action of the prompt on screen, empty when none (bots and tests read it).
 var open_prompt: StringName = &""
+# A lock-point special (S3.7c): the victim's socket and where it was at the
+# confirm. The pair coordinator aims contacts at the socket.
+var lock_point_socket: StringName = &""
+var lock_point: Vector3 = Vector3.ZERO
+
+# Fighters the sequence may not move: a victim locked by a lock point (a
+# colossus) and an attacker on a climb zone (the climb places it).
+var _fixed: Array[StringName] = []
 
 
 func _init(attacking: SimFighter = null, defending: SimFighter = null, anchor_xform: Transform3D = Transform3D.IDENTITY, climax: float = 0.0) -> void:
@@ -56,13 +68,24 @@ func actor_transform(actor: StringName) -> Transform3D:
 	return f.xform if f != null else Transform3D.IDENTITY
 
 
-func anchor(_anchor_name: StringName) -> Transform3D:
+func anchor(anchor_name: StringName) -> Transform3D:
+	if anchor_name == LOCK_POINT and lock_point_socket != &"":
+		return Transform3D(combat_anchor.basis, lock_point)
 	return combat_anchor
+
+
+func fix(fighter_id: StringName) -> void:
+	if not _fixed.has(fighter_id):
+		_fixed.append(fighter_id)
+
+
+func is_fixed(fighter_id: StringName) -> bool:
+	return _fixed.has(fighter_id)
 
 
 func place_actor(actor: StringName, xform: Transform3D) -> void:
 	var f: SimFighter = fighter(actor)
-	if f == null:
+	if f == null or is_fixed(f.id):
 		return
 	f.xform = xform
 	f.velocity = Vector3.ZERO
