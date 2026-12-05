@@ -455,6 +455,74 @@ func test_a_stagger_or_cinematic_ends_the_track_and_reports_it() -> void:
 	assert_eq(ended, [&"walk", &"walk"])
 
 
+func test_a_new_track_reports_the_end_of_the_old_one() -> void:
+	setup(track_boss(), 8.0)
+	var ended: Array = []
+	brain.track_ended.connect(func(t: MotionTrackDef) -> void: ended.append(t.track_id))
+	brain.play_track(&"walk")
+	run(5)
+	assert_true(brain.play_track(&"walk"))
+	assert_eq(ended, [&"walk"])
+	assert_eq(brain.state, BossBrain.State.TRACK)
+
+
+# A phase with a transition sequence and a scripted track (the S3.10 colossus
+# rising into phase 2): the sequence's motion-track step hands the body to the
+# track during the transition.
+func transition_track_boss() -> BossDefinition:
+	var d: BossDefinition = two_phase_boss()
+	var track: MotionTrackDef = MotionTrackDef.new()
+	track.track_id = &"rise"
+	track.length = 1.0
+	d.motion_tracks.append(track)
+	return d
+
+
+func test_a_track_inside_a_transition_keeps_it() -> void:
+	setup(transition_track_boss(), 5.0)
+	boss.combatant.health.damage(400.0)
+	run(100)
+	assert_eq(brain.state, BossBrain.State.PHASE_TRANSITION)
+	assert_true(brain.play_track(&"rise"))
+	run(5)
+	assert_eq(brain.state, BossBrain.State.TRACK)
+	assert_true(boss.combatant.posture.immune, "still poise immune on the track")
+	run(70)
+	assert_eq(brain.state, BossBrain.State.PHASE_TRANSITION, "back to the transition after the track")
+	assert_true(boss.combatant.posture.immune)
+	brain.finish_transition()
+	run(1)
+	assert_eq(brain.state, BossBrain.State.NEUTRAL)
+	assert_false(boss.combatant.posture.immune)
+
+
+func test_a_stagger_or_cinematic_on_a_transition_track_keeps_the_transition() -> void:
+	setup(transition_track_boss(), 5.0)
+	var ended: Array = []
+	brain.track_ended.connect(func(t: MotionTrackDef) -> void: ended.append(t.track_id))
+	boss.combatant.health.damage(400.0)
+	run(100)
+	brain.play_track(&"rise")
+	run(5)
+	boss.combatant.stun_remaining = 0.3
+	run(2)
+	assert_eq(ended, [&"rise"])
+	assert_eq(brain.state, BossBrain.State.PHASE_TRANSITION)
+	assert_true(boss.combatant.posture.immune)
+	run(30)
+	brain.play_track(&"rise")
+	run(2)
+	boss.combatant.in_cinematic = true
+	run(1)
+	assert_eq(ended, [&"rise", &"rise"])
+	assert_eq(brain.state, BossBrain.State.PHASE_TRANSITION)
+	brain.finish_transition()
+	boss.combatant.in_cinematic = false
+	run(1)
+	assert_eq(brain.state, BossBrain.State.NEUTRAL)
+	assert_false(boss.combatant.posture.immune)
+
+
 # --- Arms, actor wiring, determinism -----------------------------------------------
 
 func test_arm_groups_swing_one_at_a_time() -> void:

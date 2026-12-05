@@ -122,6 +122,10 @@ var _repeat_count: int = 0
 var _pending_markers: Array = []
 var _pending_windows: Array = []
 var _pending_phase: int = -1
+# True from a phase change until its transition ends. Kept apart from `state`
+# because a track the transition sequence plays (TRACK), or a cinematic or
+# stagger on that track, must not end the transition or leave posture immune.
+var _in_transition: bool = false
 var _transition_waiting: bool = false
 var _transition_time: float = 0.0
 var _forced_enrage: bool = false
@@ -191,11 +195,14 @@ func repeat_count() -> int:
 
 # Hands the body to a motion track of the boss. Control comes back when a
 # track that does not loop ends, when a window of kind `return_on`
-# (MotionWindowDef.Kind, -1 = none) opens, or on release_track().
+# (MotionWindowDef.Kind, -1 = none) opens, or on release_track(). During a
+# phase transition (a motion-track step of its sequence) the body goes back
+# to the transition, which still waits for finish_transition().
 func play_track(track_id: StringName, return_on: int = -1, start_time: float = 0.0) -> bool:
 	var track: MotionTrackDef = _track(track_id)
-	if track == null:
+	if track == null or state == State.DEAD:
 		return false
+	_end_track()
 	stack.clear()
 	_pending_markers.clear()
 	_pending_windows.clear()
@@ -211,7 +218,7 @@ func release_track() -> void:
 	if state != State.TRACK:
 		return
 	_end_track()
-	_set_state(State.NEUTRAL)
+	_set_state(State.PHASE_TRANSITION if _in_transition else State.NEUTRAL)
 
 
 # Stops a running track and reports it, whatever takes the body from it
@@ -252,14 +259,13 @@ func think(fighter: SimFighter, sim: CombatSimulation, _dt: float) -> void:
 		# The phase's transition sequence may itself lock the boss in a
 		# cinematic: the transition (and its poise immunity) goes on, and
 		# ends only after the cinematic and finish_transition().
-		if state != State.PHASE_TRANSITION:
-			_end_track()
-			_set_state(State.CINEMATIC)
+		_end_track()
+		_set_state(State.PHASE_TRANSITION if _in_transition else State.CINEMATIC)
 		return
-	if state == State.PHASE_TRANSITION:
+	if _in_transition and state != State.TRACK:
 		_run_transition(fighter, target, sdt)
 		return
-	if _pending_phase >= 0 and c.can_act() and not c.executor.is_running():
+	if _pending_phase >= 0 and not _in_transition and c.can_act() and not c.executor.is_running():
 		_begin_transition(fighter, target)
 		return
 	if c.posture.is_broken or c.stun_remaining > 0.0:
@@ -551,6 +557,7 @@ func _begin_transition(fighter: SimFighter, target: SimFighter) -> void:
 	_pending_markers.clear()
 	phase_index = _pending_phase
 	_pending_phase = -1
+	_in_transition = true
 	phase_time = 0.0
 	is_enraged = false
 	_apply_phase(fighter.combatant)
@@ -566,11 +573,14 @@ func _begin_transition(fighter: SimFighter, target: SimFighter) -> void:
 	_hold(fighter, target)
 
 
+# The wait does not count time spent on a track (whose length bounds it).
 func _run_transition(fighter: SimFighter, target: SimFighter, sdt: float) -> void:
+	_set_state(State.PHASE_TRANSITION)
 	_transition_time += sdt
 	if _transition_waiting and _transition_time < TRANSITION_TIMEOUT:
 		_hold(fighter, target)
 		return
+	_in_transition = false
 	_transition_waiting = false
 	fighter.combatant.posture.immune = false
 	_set_state(State.NEUTRAL)
@@ -731,6 +741,8 @@ func _enter_dead(fighter: SimFighter) -> void:
 	stack.clear()
 	_pending_markers.clear()
 	_end_track()
+	_in_transition = false
+	_transition_waiting = false
 	_hold(fighter, null)
 	_set_state(State.DEAD)
 
