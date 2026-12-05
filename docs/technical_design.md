@@ -313,9 +313,9 @@ Three layers (D-17):
 - **OnIf branches**: at each `branch_marker` of the running move the brain re-samples distance, angle and the player's dodge direction, and may chain into the rule's next action.
 - **Telegraph rules**: static wind-up holds ≤ 900 ms unless the move has an escalating charge cue; at least 120–180 ms of visible forward swing before the first active frame (validated per move).
 - **Enrage**: at ≤ 25% HP, when summoned parts die, or on a phase timer: cadence × 1.15–1.2, idle gaps shortened. Frame data does not change, so deflect timing stays learnable.
-- **Fairness gates**: punishes need line of sight and the player inside a 140° vision cone. The player's vulnerability tag (heal, cast) is published 220–300 ms into the pose. Wind-ups never cancel into instant punishes. Punish probability starts at 30% and rises 25% per repeat.
+- **Fairness gates** (`Fairness`): punishes need line of sight and the player inside a 140° vision cone, measured in the boss's own frame. The player publishes a vulnerability tag (heal, cast, device, climb_rest) on their combatant as the pose starts, and the boss sees it `punish_delay` (250 ms) later on the player's clock. Wind-ups never cancel into instant punishes. Punish probability starts at 30% and rises by 25 points with each earlier exposure of the same tag, rolled once per exposure. A device the boss does not know (`known_to_boss` false) is ignored until revealed.
 
-Status: **Partial**: the utility scorer (`MoveScorer` with `MoveContext`, S3.1) and the goal stack with its goals except `ComboBranch` (`GoalStack`, `GoalContext`, S3.2) are built; the state machine, branches, enrage and fairness gates are Planned (P3).
+Status: **Partial**: the utility scorer (`MoveScorer` with `MoveContext`, S3.1) and the goal stack with its goals except `ComboBranch` (`GoalStack`, `GoalContext`, S3.2) are built, and so are the fairness gates (`Fairness`, S3.4); the state machine, branches and enrage are Planned (P3).
 
 ### 6.3 Encounter
 

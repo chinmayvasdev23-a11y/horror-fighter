@@ -14,6 +14,12 @@ signal posture_broken
 signal stun_started(duration: float)
 signal action_effect(effect_id: StringName)
 
+# Values of vulnerability_tag.
+const VULNERABLE_HEAL: StringName = &"heal"
+const VULNERABLE_CAST: StringName = &"cast"
+const VULNERABLE_DEVICE: StringName = &"device"
+const VULNERABLE_CLIMB_REST: StringName = &"climb_rest"
+
 var actor_id: StringName = &""
 var team: int = 0
 var is_player: bool = false
@@ -40,7 +46,16 @@ var stun_remaining: float = 0.0
 var airborne: bool = false
 var in_cinematic: bool = false
 var cinematic_invulnerable: bool = false
+# What the fighter is exposed by right now (a VULNERABLE_* value), or empty.
+# Set through set_vulnerability(); PlayerBrain publishes it each step. A boss
+# reads it only through Fairness.
 var vulnerability_tag: StringName = &""
+# The device in use when the tag is VULNERABLE_DEVICE.
+var vulnerability_device_id: StringName = &""
+# local_time() when the current exposure started, and a count of exposures so
+# a repeat of the same tag can be told from the one before it.
+var vulnerability_since: float = 0.0
+var vulnerability_serial: int = 0
 
 var _chain_count: int = 0
 var _last_hurt_time: float = -999.0
@@ -194,6 +209,22 @@ func stun_chain_count(now: float) -> int:
 		_chain_count = 0
 	_last_hurt_time = now
 	return _chain_count
+
+
+# Publishes what the fighter is exposed by (empty tag: nothing). The same tag
+# and device as before keeps the running exposure; `restart` begins a new one
+# anyway (the same action started again with no gap).
+func set_vulnerability(tag: StringName, device_id: StringName = &"", restart: bool = false) -> void:
+	if tag == &"":
+		vulnerability_tag = &""
+		vulnerability_device_id = &""
+		return
+	if not restart and tag == vulnerability_tag and device_id == vulnerability_device_id:
+		return
+	vulnerability_tag = tag
+	vulnerability_device_id = device_id
+	vulnerability_since = local_time()
+	vulnerability_serial += 1
 
 
 func use_heal() -> bool:

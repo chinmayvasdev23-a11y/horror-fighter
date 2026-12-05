@@ -6,6 +6,8 @@ extends FighterBrain
 # shares a button with deflect: a press deflects, holding past the deflect
 # turns into a guard until release. Light attacks chain while the previous
 # light is running or within combo_grace seconds after it.
+# Each step it also publishes what the player is exposed by on the combatant
+# (heal, cast, device, climb_rest) for the boss's fairness gates (S3.4).
 
 var moveset: MovesetDefinition
 var intent: PlayerIntent = PlayerIntent.new()
@@ -13,6 +15,10 @@ var intent: PlayerIntent = PlayerIntent.new()
 var camera_yaw: float = 0.0
 var has_lock: bool = false
 var lock_point: Vector3 = Vector3.ZERO
+# Set by the device system (S3.15) while the player works a device.
+var using_device_id: StringName = &""
+# Set by the climb state (S3.13b) while the player rests on a climb zone.
+var climb_resting: bool = false
 
 var _dodge: ActionDefinition
 var _deflect: ActionDefinition
@@ -21,6 +27,7 @@ var _combo_index: int = -1
 var _last_light_started: float = -999.0
 var _last_light_length: float = 0.0
 var _guard_latched: bool = false
+var _started_action: bool = false
 
 
 func _init(set_of_moves: MovesetDefinition = null, defense: DefenseConfig = null) -> void:
@@ -36,10 +43,13 @@ func think(fighter: SimFighter, _sim: CombatSimulation, dt: float) -> void:
 	if c.is_dead():
 		fighter.velocity = Vector3.ZERO
 		intent.clear_presses()
+		c.set_vulnerability(&"")
 		return
+	_started_action = false
 	_read_presses(c)
 	_update_guard(c)
 	_try_execute(fighter, c)
+	_publish_vulnerability(c)
 	_locomotion(fighter, c, dt)
 	intent.clear_presses()
 
@@ -133,11 +143,30 @@ func _try_execute(f: SimFighter, c: Combatant) -> void:
 		c.buffer.consume()
 		return
 	c.buffer.consume()
+	_started_action = true
 	if light_index >= 0:
 		_combo_index = light_index
 		_last_light_started = c.local_time()
 		_last_light_length = action.total_duration
 	_orient_for(f, command, data)
+
+
+func _publish_vulnerability(c: Combatant) -> void:
+	# A running heal or cast comes first, then a device, then resting on a
+	# climb. A stunned or cinematic fighter is not doing any of them.
+	var running: ActionDefinition = c.executor.action
+	if not c.can_act():
+		c.set_vulnerability(&"")
+	elif running != null and running.has_tag("heal"):
+		c.set_vulnerability(Combatant.VULNERABLE_HEAL, &"", _started_action)
+	elif running != null and running.has_tag("cast"):
+		c.set_vulnerability(Combatant.VULNERABLE_CAST, &"", _started_action)
+	elif using_device_id != &"":
+		c.set_vulnerability(Combatant.VULNERABLE_DEVICE, using_device_id)
+	elif climb_resting:
+		c.set_vulnerability(Combatant.VULNERABLE_CLIMB_REST)
+	else:
+		c.set_vulnerability(&"")
 
 
 func _orient_for(f: SimFighter, command: InputBuffer.Command, data: Dictionary) -> void:
