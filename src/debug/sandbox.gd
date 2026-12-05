@@ -151,6 +151,7 @@ func spawn_dummy(index: int) -> void:
 	MannequinSetup.setup_drivers(dummy_actor, dummy_rig)
 	dummy_actor.body_radius = minf(0.6 * k, 0.12 * height) if big else 0.6 * k
 	dummy_actor.giant = big
+	dummy_actor.scale_tier = tier
 	dummy_actor.socket_offsets = {&"torso": Vector3(0.0, 1.3, 0.0) * k, &"head": Vector3(0.0, 2.2, 0.0) * k}
 	var torso: LockOnSocket = LockOnSocket.new()
 	torso.socket = &"torso"
