@@ -45,6 +45,10 @@ var body: Node3D
 var phase_index: int = 0
 
 var _vertical_speed: float = 0.0
+# The body's transform when the skeleton sockets were last sampled (S3.13b):
+# climb zones follow the body's motion since then, so a climber rides a
+# moving colossus without lagging a step behind its root.
+var _sampled_root: Transform3D = Transform3D.IDENTITY
 var _world: CombatWorld = null
 var _sockets: SkeletonSockets = null
 
@@ -112,10 +116,11 @@ func before_step() -> void:
 		phase_index = boss_brain.phase_index
 	if _sockets != null:
 		_sockets.sample()
+		_sampled_root = fighter.xform
 
 
 func after_step() -> void:
-	if body != null and not fighter.mover.is_valid() and not external_motion:
+	if body != null and not fighter.mover.is_valid() and (not external_motion or _on_root_track()):
 		body.global_transform = fighter.xform
 
 
@@ -163,7 +168,7 @@ func climb_zone_world(zone_id: StringName) -> Transform3D:
 	for z: ClimbZoneDef in climb_zones:
 		if z != null and z.zone_id == zone_id:
 			if _sockets != null:
-				return _sockets.zone_transform(z)
+				return fighter.xform * _sampled_root.affine_inverse() * _sockets.zone_transform(z)
 			return fighter.xform * z.local_transform()
 	return fighter.xform
 
@@ -191,10 +196,25 @@ func _socket_position(socket: StringName, alpha: float) -> Vector3:
 	return fighter.xform_prev.interpolate_with(fighter.xform, alpha) * offset
 
 
+# Climbers (S3.13b): while climbing, the ClimbCoordinator places the body
+# after the step (place_climber()); no gravity, no sliding.
+func place_climber() -> void:
+	if body != null:
+		body.global_transform = fighter.xform
+
+
 func _move_body(f: SimFighter, velocity: Vector3, scaled_dt: float, real_dt: float) -> void:
+	if f.climbing:
+		_vertical_speed = 0.0
+		return
 	if external_motion:
 		_vertical_speed = 0.0
-		f.xform = body.global_transform
+		if _on_root_track():
+			# A boss motion track with a root path (S3.13b): the brain set the
+			# transform, the body follows it.
+			body.global_transform = f.xform
+		else:
+			f.xform = body.global_transform
 		return
 	var cb: CharacterBody3D = body as CharacterBody3D
 	cb.global_basis = f.xform.basis
@@ -209,3 +229,11 @@ func _move_body(f: SimFighter, velocity: Vector3, scaled_dt: float, real_dt: flo
 	cb.velocity = Vector3(velocity.x * ratio, _vertical_speed * ratio, velocity.z * ratio)
 	cb.move_and_slide()
 	f.xform = cb.global_transform
+
+
+func _on_root_track() -> bool:
+	var boss_brain: BossBrain = fighter.brain as BossBrain
+	if boss_brain == null or boss_brain.state != BossBrain.State.TRACK:
+		return false
+	var track: MotionTrackDef = boss_brain.track_player.track
+	return track != null and track.root_path != null and track.root_path.point_count >= 2

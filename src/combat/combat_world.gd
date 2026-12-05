@@ -3,7 +3,9 @@ extends Node
 # Steps every registered CombatActor through one CombatSimulation each
 # physics tick (D-03), then broadcasts the results on EventBus and on the
 # actors involved. Line-of-sight checks ray-cast against the world and
-# sight-block physics layers.
+# sight-block physics layers. Climbing (S3.13b) runs through `climbing`
+# after each step: register bodies with add_climbable() and the player with
+# add_climber().
 
 signal hit_resolved(result: HitResult)
 
@@ -15,6 +17,13 @@ const LAYER_SIGHT_BLOCK: int = 7
 
 var sim: CombatSimulation = CombatSimulation.new()
 var actors: Array[CombatActor] = []
+var climbing: ClimbCoordinator = ClimbCoordinator.new()
+# Climber bodies that keep a collision exception with the body they climbed
+# until they land: climber id -> climbed body (PhysicsBody3D).
+var _climb_exceptions: Dictionary = {}
+# Climber id -> physics steps since it let go. is_on_floor() is stale until
+# the body has moved again, so landing is checked from the second step on.
+var _climb_fall_steps: Dictionary = {}
 
 
 static func find(from: Node) -> CombatWorld:
@@ -31,6 +40,18 @@ static func find(from: Node) -> CombatWorld:
 func _ready() -> void:
 	add_to_group(GROUP)
 	sim.los_check = _line_of_sight
+	climbing.attached.connect(_on_climb_attached)
+	climbing.detached.connect(_on_climb_detached)
+	climbing.jumped.connect(_on_climb_jumped)
+
+
+# A boss whose climb_zones the player can climb (call after it registered).
+func add_climbable(actor: CombatActor) -> void:
+	climbing.add_body(actor.actor_id, actor.climb_zones, actor.climb_zone_world, actor.fighter, actor.fighter.brain as BossBrain)
+
+
+func add_climber(actor: CombatActor, intent: ClimbIntent) -> void:
+	climbing.add_climber(actor.fighter, intent)
 
 
 func register(actor: CombatActor) -> void:
@@ -43,6 +64,10 @@ func register(actor: CombatActor) -> void:
 func unregister(actor: CombatActor) -> void:
 	actors.erase(actor)
 	if actor != null and actor.fighter != null:
+		climbing.remove_body(actor.fighter.id)
+		climbing.remove_climber(actor.fighter.id)
+		_climb_exceptions.erase(actor.fighter.id)
+		_climb_fall_steps.erase(actor.fighter.id)
 		sim.remove(actor.fighter.id)
 
 
@@ -69,6 +94,11 @@ func _physics_process(delta: float) -> void:
 	var results: Array[HitResult] = sim.step(delta)
 	for a: CombatActor in actors:
 		a.after_step()
+	climbing.step(delta)
+	for a: CombatActor in actors:
+		if a.fighter.climbing:
+			a.place_climber()
+	_release_landed_climbers()
 	for r: HitResult in results:
 		hit_resolved.emit(r)
 		EventBus.hit_resolved.emit(r)
@@ -94,3 +124,67 @@ func _line_of_sight(from: Vector3, to: Vector3) -> bool:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, mask)
 	var hit: Dictionary = world.direct_space_state.intersect_ray(query)
 	return hit.is_empty()
+
+
+# --- Climbing (S3.13b) ----------------------------------------------------------
+
+func _on_climb_attached(climber_id: StringName, owner_id: StringName, _zone_id: StringName) -> void:
+	var climber: CombatActor = actor_by_id(climber_id)
+	var climbed: CombatActor = actor_by_id(owner_id)
+	if climber == null:
+		return
+	# The climber is placed on the body, so the two bodies must not push each
+	# other until the climber lands again.
+	var a: PhysicsBody3D = climber.body as PhysicsBody3D
+	var b: PhysicsBody3D = climbed.body as PhysicsBody3D if climbed != null else null
+	if a != null and b != null:
+		a.add_collision_exception_with(b)
+		_climb_exceptions[climber_id] = b
+	_climb_fall_steps.erase(climber_id)
+	climber.place_climber()
+	if climber.body != null:
+		climber.body.reset_physics_interpolation()
+
+
+func _on_climb_jumped(climber_id: StringName, _owner_id: StringName, _from_zone: StringName, _to_zone: StringName) -> void:
+	var climber: CombatActor = actor_by_id(climber_id)
+	if climber != null:
+		climber.place_climber()
+
+
+func _on_climb_detached(climber_id: StringName, _owner_id: StringName, _reason: ClimbCoordinator.DetachReason) -> void:
+	var climber: CombatActor = actor_by_id(climber_id)
+	_climb_fall_steps[climber_id] = 0
+	if climber != null and climber.body != null:
+		climber.place_climber()
+		climber.body.reset_physics_interpolation()
+
+
+# A climber that let go is falling under its own physics: once its body is on
+# the floor, the coordinator is told (grip regains, it can grab again) and the
+# collision exception with the body it climbed ends.
+func _release_landed_climbers() -> void:
+	for key: Variant in _climb_fall_steps.keys():
+		var id: StringName = StringName(str(key))
+		var climber: CombatActor = actor_by_id(id)
+		if climber == null or climber.fighter.climbing:
+			_climb_fall_steps.erase(key)
+			continue
+		var steps: int = int(_climb_fall_steps[key]) + 1
+		_climb_fall_steps[key] = steps
+		var cb: CharacterBody3D = climber.body as CharacterBody3D
+		if cb == null or (steps >= 2 and cb.is_on_floor()):
+			climbing.landed(id)
+			_end_climb_exception(id, climber)
+			_climb_fall_steps.erase(key)
+
+
+func _end_climb_exception(id: StringName, climber: CombatActor) -> void:
+	if not _climb_exceptions.has(id):
+		return
+	var raw: Variant = _climb_exceptions[id]
+	_climb_exceptions.erase(id)
+	var pb: PhysicsBody3D = climber.body as PhysicsBody3D
+	if pb != null and is_instance_valid(raw):
+		var other: PhysicsBody3D = raw as PhysicsBody3D
+		pb.remove_collision_exception_with(other)

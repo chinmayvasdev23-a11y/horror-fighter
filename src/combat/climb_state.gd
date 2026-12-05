@@ -104,6 +104,11 @@ func shake(strength: float) -> Result:
 	return Result.HOLDING
 
 
+# Grip comes back off the body (ClimbCoordinator.ground_regain while standing).
+func regain(amount: float) -> void:
+	grip = clampf(grip + maxf(amount, 0.0), 0.0, max_grip)
+
+
 # Whether the climber can jump from the current zone to `to`: they must be
 # linked (either zone may list the other) and enough grip must be left.
 func can_jump_to(to: ClimbZoneDef) -> bool:
