@@ -274,6 +274,107 @@ func _scenario_encounter() -> void:
 	await close(stage)
 
 
+func _plain_arena(parent: Node3D) -> Node3D:
+	var arena: Node3D = Node3D.new()
+	parent.add_child(arena)
+	var env: Environment = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.05, 0.05, 0.07)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.5, 0.48, 0.55)
+	var we: WorldEnvironment = WorldEnvironment.new()
+	we.environment = env
+	arena.add_child(we)
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50.0, 30.0, 0.0)
+	sun.shadow_enabled = true
+	arena.add_child(sun)
+	var ground: StaticBody3D = StaticBody3D.new()
+	ground.position = Vector3(0.0, -0.5, 0.0)
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(30.0, 1.0, 30.0)
+	shape.shape = box
+	ground.add_child(shape)
+	var mesh_instance: MeshInstance3D = MeshInstance3D.new()
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = box.size
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = Color(0.18, 0.17, 0.16)
+	mesh.material = material
+	mesh_instance.mesh = mesh
+	ground.add_child(mesh_instance)
+	arena.add_child(ground)
+	return arena
+
+
+func _standing_player(parent: Node3D, at: Vector3) -> CombatActor:
+	var body: CharacterBody3D = CharacterBody3D.new()
+	body.name = "Player"
+	body.position = at
+	body.collision_layer = 2
+	body.collision_mask = 1 | 4
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var capsule: CapsuleShape3D = CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.8
+	shape.shape = capsule
+	shape.position = Vector3(0.0, 0.9, 0.0)
+	body.add_child(shape)
+	parent.add_child(body)
+	var rig_parts: Dictionary = MannequinSetup.attach(body, MannequinFactory.humanoid(), ProceduralClips.default_actions(), false)
+	var actor: CombatActor = CombatActor.new()
+	actor.actor_id = &"player"
+	actor.is_player = true
+	actor.stats = PlaceholderMoves.player_stats()
+	actor.hurt_capsules = PlaceholderMoves.player_hurt_capsules()
+	actor.skeleton_path = NodePath("../Mannequin/Skeleton")
+	body.add_child(actor)
+	MannequinSetup.setup_drivers(actor, rig_parts)
+	return actor
+
+
+func _sister() -> BossDefinition:
+	var boss: BossDefinition = BossDefinition.new()
+	boss.boss_id = &"sister"
+	boss.display_name_key = "BOSS_TRAINING_DUMMY"
+	boss.height = 2.4
+	boss.scale_tier = BossDefinition.ScaleTier.S
+	boss.stats = PlaceholderMoves.dummy_stats()
+	boss.hurt_capsules = PlaceholderMoves.dummy_hurt_capsules()
+	var lock_point: LockOnSocket = LockOnSocket.new()
+	lock_point.socket = &"torso"
+	boss.lock_on_sockets = [lock_point]
+	var phase: BossPhaseDefinition = BossPhaseDefinition.new()
+	var pool: Array[BossMoveEntry] = []
+	for action: ActionDefinition in [PlaceholderMoves.dummy_sweep(), PlaceholderMoves.dummy_slam()]:
+		var entry: BossMoveEntry = BossMoveEntry.new()
+		entry.action = action
+		entry.max_distance = 2.8
+		entry.max_angle_deg = 90.0
+		pool.append(entry)
+	phase.move_pool = pool
+	boss.phases = [phase]
+	return boss
+
+
+func _trio() -> EncounterDefinition:
+	var trio: EncounterDefinition = EncounterDefinition.new()
+	trio.encounter_id = &"capture_trio"
+	trio.end_condition = EncounterDefinition.EndCondition.ALL_DOWN
+	var actors: Array[EncounterActorDef] = []
+	var offsets: Array[Vector3] = [Vector3(-3.0, 0.0, -1.0), Vector3(0.0, 0.0, -2.5), Vector3(3.0, 0.0, -1.0)]
+	for i: int in 3:
+		var actor: EncounterActorDef = EncounterActorDef.new()
+		actor.actor_key = StringName("sister_%d" % i)
+		actor.boss_id = &"sister"
+		actor.spawn_offset = offsets[i]
+		actor.shared_bar = &"sisters"
+		actors.append(actor)
+	trio.actors = actors
+	return trio
+
+
 # Specials in the scene (S3.7b): a lock (the dummy pulled to the pair spot,
 # the fight timer paused), a clash the player wins with a press, and a burst
 # on a giant that bypasses the lock.
@@ -406,104 +507,3 @@ func _standing_actor(parent: Node3D, at: Vector3, id: StringName, team: int, sta
 	body.add_child(actor)
 	MannequinSetup.setup_drivers(actor, rig_parts)
 	return actor
-
-
-func _plain_arena(parent: Node3D) -> Node3D:
-	var arena: Node3D = Node3D.new()
-	parent.add_child(arena)
-	var env: Environment = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.05, 0.07)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.5, 0.48, 0.55)
-	var we: WorldEnvironment = WorldEnvironment.new()
-	we.environment = env
-	arena.add_child(we)
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50.0, 30.0, 0.0)
-	sun.shadow_enabled = true
-	arena.add_child(sun)
-	var ground: StaticBody3D = StaticBody3D.new()
-	ground.position = Vector3(0.0, -0.5, 0.0)
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(30.0, 1.0, 30.0)
-	shape.shape = box
-	ground.add_child(shape)
-	var mesh_instance: MeshInstance3D = MeshInstance3D.new()
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = box.size
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = Color(0.18, 0.17, 0.16)
-	mesh.material = material
-	mesh_instance.mesh = mesh
-	ground.add_child(mesh_instance)
-	arena.add_child(ground)
-	return arena
-
-
-func _standing_player(parent: Node3D, at: Vector3) -> CombatActor:
-	var body: CharacterBody3D = CharacterBody3D.new()
-	body.name = "Player"
-	body.position = at
-	body.collision_layer = 2
-	body.collision_mask = 1 | 4
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var capsule: CapsuleShape3D = CapsuleShape3D.new()
-	capsule.radius = 0.35
-	capsule.height = 1.8
-	shape.shape = capsule
-	shape.position = Vector3(0.0, 0.9, 0.0)
-	body.add_child(shape)
-	parent.add_child(body)
-	var rig_parts: Dictionary = MannequinSetup.attach(body, MannequinFactory.humanoid(), ProceduralClips.default_actions(), false)
-	var actor: CombatActor = CombatActor.new()
-	actor.actor_id = &"player"
-	actor.is_player = true
-	actor.stats = PlaceholderMoves.player_stats()
-	actor.hurt_capsules = PlaceholderMoves.player_hurt_capsules()
-	actor.skeleton_path = NodePath("../Mannequin/Skeleton")
-	body.add_child(actor)
-	MannequinSetup.setup_drivers(actor, rig_parts)
-	return actor
-
-
-func _sister() -> BossDefinition:
-	var boss: BossDefinition = BossDefinition.new()
-	boss.boss_id = &"sister"
-	boss.display_name_key = "BOSS_TRAINING_DUMMY"
-	boss.height = 2.4
-	boss.scale_tier = BossDefinition.ScaleTier.S
-	boss.stats = PlaceholderMoves.dummy_stats()
-	boss.hurt_capsules = PlaceholderMoves.dummy_hurt_capsules()
-	var lock_point: LockOnSocket = LockOnSocket.new()
-	lock_point.socket = &"torso"
-	boss.lock_on_sockets = [lock_point]
-	var phase: BossPhaseDefinition = BossPhaseDefinition.new()
-	var pool: Array[BossMoveEntry] = []
-	for action: ActionDefinition in [PlaceholderMoves.dummy_sweep(), PlaceholderMoves.dummy_slam()]:
-		var entry: BossMoveEntry = BossMoveEntry.new()
-		entry.action = action
-		entry.max_distance = 2.8
-		entry.max_angle_deg = 90.0
-		pool.append(entry)
-	phase.move_pool = pool
-	boss.phases = [phase]
-	return boss
-
-
-func _trio() -> EncounterDefinition:
-	var trio: EncounterDefinition = EncounterDefinition.new()
-	trio.encounter_id = &"capture_trio"
-	trio.end_condition = EncounterDefinition.EndCondition.ALL_DOWN
-	var actors: Array[EncounterActorDef] = []
-	var offsets: Array[Vector3] = [Vector3(-3.0, 0.0, -1.0), Vector3(0.0, 0.0, -2.5), Vector3(3.0, 0.0, -1.0)]
-	for i: int in 3:
-		var actor: EncounterActorDef = EncounterActorDef.new()
-		actor.actor_key = StringName("sister_%d" % i)
-		actor.boss_id = &"sister"
-		actor.spawn_offset = offsets[i]
-		actor.shared_bar = &"sisters"
-		actors.append(actor)
-	trio.actors = actors
-	return trio
