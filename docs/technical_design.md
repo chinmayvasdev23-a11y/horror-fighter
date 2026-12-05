@@ -297,7 +297,7 @@ Status: **Planned** (P3); the data schema and damage maths are **Built**.
 - `ArenaDefinition` and `ArenaDeviceDef` (D-31): devices of kind SWITCH, PULL_HOLD, BREAKABLE, COVER, COMBINE_SLOT or MOUNTED_WEAPON (`MountedWeaponDef`); states and initial state; hidden with a reveal rule (action, hit, story flag, item); `known_to_boss`; `contestable`; hold time; requirements on other devices ("id:state") and items, checked for unknown ids, unknown states and cycles; effects per state (`DeviceEffectDef`: start phase, damage part, open path, lighting, sequence, reveal device, set flag); owner boss. Render distances (shadow, fog, far plane) default from the boss's tier.
 - `BossPhaseDefinition`: A3's schema: `phase_index`, `entry_hp_pct`, `min_run_tier`, posture settings, `enrage` (`EnrageConfig`), `transition_poise_immune`, `arena_transition` (`ArenaSwapSpec`), `distortion_profile_id`, `move_pool` (`BossMoveEntry[]`), `reaction_policy` (`ReactionConfig`).
 - `BossMoveEntry`: action, distance band (min/max m), angle arc (degrees), base weight, cooldown, max consecutive, min tier, OnIf branch rules.
-- `BranchRule`: the marker index it applies to, a condition (distance band, angle, player state, player dodge direction), the next action and a probability.
+- `BranchRule`: the marker index it applies to, a condition (distance band, angle, player behind, player state, player dodge direction; version 2: device state, broken part, downed actor, player climbing), the next action and a probability.
 
 Status: **Built** (schemas, including version 2).
 
@@ -310,12 +310,12 @@ Three layers (D-17):
 - **Utility scorer**: for each move in the current phase pool,
   score = weight × fit_distance × fit_angle × ready × recency × tier_gate × context,
   where fit_distance is 1 inside the band and falls linearly to 0 within 1.5 m outside it, fit_angle is 1 inside the arc and 0 outside, ready is 0 during cooldown, recency is 0.25 for an immediate repeat and 0 at max consecutive, tier_gate is 0 below `min_tier`, and context boosts gap-closers at range and punishes during vulnerability. The pick is weighted-random among the top three, using the encounter RNG. Context boosts and situation moves are set with `BossMoveEntry.tags`: `gap_closer`, `punish`, and `vs_climbing`, `vs_overhead`, `vs_device` (only picked in that situation).
-- **OnIf branches**: at each `branch_marker` of the running move the brain re-samples distance, angle and the player's dodge direction, and may chain into the rule's next action.
+- **OnIf branches**: at each `branch_marker` of the running move the brain re-samples distance, angle and the player's dodge direction (a `BranchContext`), and may chain into the rule's next action. `BranchEvaluator.choose` tries the marker's rules in written order and takes the first whose condition holds and whose probability roll succeeds. Dodge directions are the player's own while facing the boss.
 - **Telegraph rules**: static wind-up holds ≤ 900 ms unless the move has an escalating charge cue; at least 120–180 ms of visible forward swing before the first active frame (validated per move).
 - **Enrage**: at ≤ 25% HP, when summoned parts die, or on a phase timer: cadence × 1.15–1.2, idle gaps shortened. Frame data does not change, so deflect timing stays learnable.
 - **Fairness gates**: punishes need line of sight and the player inside a 140° vision cone. The player's vulnerability tag (heal, cast) is published 220–300 ms into the pose. Wind-ups never cancel into instant punishes. Punish probability starts at 30% and rises 25% per repeat.
 
-Status: **Partial**: the utility scorer (`MoveScorer` with `MoveContext`, S3.1) and the goal stack with its goals except `ComboBranch` (`GoalStack`, `GoalContext`, S3.2) are built; the state machine, branches, enrage and fairness gates are Planned (P3).
+Status: **Partial**: the utility scorer (`MoveScorer` with `MoveContext`, S3.1), the goal stack with its goals except `ComboBranch` (`GoalStack`, `GoalContext`, S3.2) and the branch evaluator (`BranchEvaluator`, `BranchContext`, S3.3) are built; the state machine, chaining branches at markers, enrage and fairness gates are Planned (P3).
 
 ### 6.3 Encounter
 
