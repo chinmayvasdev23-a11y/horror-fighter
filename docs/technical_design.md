@@ -306,7 +306,7 @@ Status: **Built** (schemas, including version 2).
 Three layers (D-17):
 
 - **Hierarchical state machine**: Root → Intro; Combat {Neutral, Acting, Staggered, PostureBroken}; Cinematic {Attacker, Victim}; PhaseTransition; Dead. Phase changes fire at `entry_hp_pct` thresholds and cannot interrupt a cinematic; with `transition_poise_immune`, posture cannot break mid-transition.
-- **Goal stack** (Elden Ring-style pushdown automaton): goals `Approach(band)`, `Strafe(duration, side)`, `Attack(move)`, `ComboBranch`, `Recover(duration)`, `Wait(duration)`, `Reposition(distance)`. Each has a timeout (anti-stuck) and returns RUNNING, SUCCESS or FAIL; failures unwind to Neutral.
+- **Goal stack** (Elden Ring-style pushdown automaton): goals `Approach(band)`, `Strafe(duration, side)`, `Attack(move)`, `ComboBranch`, `Recover(duration)`, `Wait(duration)`, `Reposition(distance)`, and (version 2) `ContestDevice(device, move)`, `ShakeOff(move)`, `Hover(height band)`. Each has a timeout (anti-stuck) and returns RUNNING, SUCCESS or FAIL; failures unwind to Neutral, as do stagger, death and cinematics. A goal's time is the fighter's own scaled time while it is on top. Hovering fighters (`SimFighter.hovering`) ignore gravity and move up or down with `vertical_velocity`.
 - **Utility scorer**: for each move in the current phase pool,
   score = weight × fit_distance × fit_angle × ready × recency × tier_gate × context,
   where fit_distance is 1 inside the band and falls linearly to 0 within 1.5 m outside it, fit_angle is 1 inside the arc and 0 outside, ready is 0 during cooldown, recency is 0.25 for an immediate repeat and 0 at max consecutive, tier_gate is 0 below `min_tier`, and context boosts gap-closers at range and punishes during vulnerability. The pick is weighted-random among the top three, using the encounter RNG. Context boosts and situation moves are set with `BossMoveEntry.tags`: `gap_closer`, `punish`, and `vs_climbing`, `vs_overhead`, `vs_device` (only picked in that situation).
@@ -315,7 +315,7 @@ Three layers (D-17):
 - **Enrage**: at ≤ 25% HP, when summoned parts die, or on a phase timer: cadence × 1.15–1.2, idle gaps shortened. Frame data does not change, so deflect timing stays learnable.
 - **Fairness gates**: punishes need line of sight and the player inside a 140° vision cone. The player's vulnerability tag (heal, cast) is published 220–300 ms into the pose. Wind-ups never cancel into instant punishes. Punish probability starts at 30% and rises 25% per repeat.
 
-Status: **Partial**: the utility scorer is built (`MoveScorer` with `MoveContext`, S3.1); the state machine, goal stack, branches, enrage and fairness gates are Planned (P3).
+Status: **Partial**: the utility scorer (`MoveScorer` with `MoveContext`, S3.1) and the goal stack with its goals except `ComboBranch` (`GoalStack`, `GoalContext`, S3.2) are built; the state machine, branches, enrage and fairness gates are Planned (P3).
 
 ### 6.3 Encounter
 
