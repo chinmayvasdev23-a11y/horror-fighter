@@ -225,4 +225,3 @@ func _scenario_scale() -> void:
 	await frames(25)
 	await shot("crawler_overhead_later")
 	await close(sb)
-
