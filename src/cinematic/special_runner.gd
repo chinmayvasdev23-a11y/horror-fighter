@@ -311,6 +311,9 @@ func _confirm(attacker: SimFighter, victim: SimFighter, special: SpecialDefiniti
 		victim.face(facing.normalized())
 	_slow_bystanders()
 	confirmed.emit(attacker.id, victim.id, special)
+	# A listener may abort the lock from these signals; stop there if so.
+	if not _holds(attacker, victim):
+		return
 	var total: float = special.share_for(attacker.combatant.health.ratio()) * max_hp
 	var at_confirm: float = total * special.confirm_split
 	var lethal: bool = victim.combatant.health.hp <= total + EPSILON
@@ -324,10 +327,16 @@ func _confirm(attacker: SimFighter, victim: SimFighter, special: SpecialDefiniti
 	victim.combatant.health.damage(at_confirm)
 	stage = SpecialStage.new(attacker, victim, anchor_xform, total - at_confirm)
 	lock_started.emit(attacker.id, victim.id, seq)
+	if not _holds(attacker, victim):
+		return
 	if seq == null:
 		_exit(END_NO_SEQUENCE)
 		return
 	sequencer.play(seq, stage)
+
+
+func _holds(attacker: SimFighter, victim: SimFighter) -> bool:
+	return lock.kind == CinematicLock.KIND_SPECIAL and lock.attacker_id == attacker.id and lock.victim_id == victim.id
 
 
 func _phase() -> int:
@@ -353,13 +362,15 @@ func _enter(f: SimFighter) -> void:
 	f.knockback_velocity = Vector3.ZERO
 
 
+# Bystanders run on CombatClock.lock_scale, never base_scale, so whatever
+# changes base_scale during the lock keeps its change after the exit.
 func _slow_bystanders() -> void:
 	var scale_by: float = _special.bystander_time_scale if _special != null else _clash_scale()
 	for f: SimFighter in sim.fighters:
 		if lock.involves(f.id) or _slowed.has(f.id):
 			continue
-		_slowed[f.id] = f.combatant.clock.base_scale
-		f.combatant.clock.base_scale *= scale_by
+		_slowed[f.id] = true
+		f.combatant.clock.lock_scale = scale_by
 
 
 func _clash_scale() -> float:
@@ -373,8 +384,7 @@ func _restore_bystanders() -> void:
 	for key: Variant in _slowed.keys():
 		var f: SimFighter = sim.get_fighter(key)
 		if f != null:
-			var before: float = _slowed[key]
-			f.combatant.clock.base_scale = before
+			f.combatant.clock.lock_scale = 1.0
 	_slowed.clear()
 
 

@@ -286,14 +286,18 @@ func test_bystanders_slow_and_invulnerability_outlasts_the_lock() -> void:
 	sim.add(bystander)
 	fire(player, special)
 	run_until_lock()
-	assert_almost(bc.clock.base_scale, special.bystander_time_scale)
-	assert_almost(player.combatant.clock.base_scale, 1.0)
+	assert_almost(bc.clock.current_scale(), special.bystander_time_scale)
+	assert_almost(player.combatant.clock.lock_scale, 1.0, 0.0001, "the locked fighters are not slowed")
+	# Something else speeds the bystander up during the lock (a trio member
+	# falls): the exit must keep that.
+	bc.clock.base_scale = 1.3
 	for i: int in 200:
 		run(1)
 		if not runner.is_locked():
 			break
 	assert_false(runner.is_locked())
-	assert_almost(bc.clock.base_scale, 1.0, 0.0001, "bystander clock restored")
+	assert_almost(bc.clock.lock_scale, 1.0, 0.0001, "bystander clock restored")
+	assert_almost(bc.clock.base_scale, 1.3, 0.0001, "a change made during the lock survives the exit")
 	assert_false(player.combatant.in_cinematic)
 	assert_true(player.combatant.cinematic_invulnerable, "invulnerable just after the exit")
 	assert_true(dummy.combatant.cinematic_invulnerable)
@@ -316,6 +320,28 @@ func test_abort_is_idempotent() -> void:
 	assert_eq(ends, 1)
 	assert_false(runner.is_locked())
 	assert_false(dummy.combatant.in_cinematic)
+
+
+func test_abort_from_lock_started_plays_no_sequence() -> void:
+	setup()
+	runner.lock_started.connect(func(_a: StringName, _v: StringName, _s: CinematicSequence) -> void: runner.abort())
+	fire(player, special)
+	run(60)
+	assert_false(runner.is_locked())
+	assert_false(runner.sequencer.is_running(), "no sequence runs on a freed lock")
+	assert_false(dummy.combatant.in_cinematic)
+	assert_eq(first_event("end")[3], SpecialRunner.ABORT_REQUESTED)
+
+
+func test_abort_from_confirmed_stops_the_special() -> void:
+	setup()
+	runner.confirmed.connect(func(_a: StringName, _v: StringName, _s: SpecialDefinition) -> void: runner.abort())
+	fire(player, special)
+	run(60)
+	assert_false(runner.is_locked())
+	assert_false(runner.sequencer.is_running())
+	assert_true(first_event("lock").is_empty(), "the lock never starts")
+	assert_false(player.combatant.in_cinematic)
 
 
 # --- Prompts ----------------------------------------------------------------------
