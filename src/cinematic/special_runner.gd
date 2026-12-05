@@ -12,9 +12,11 @@ extends RefCounted
 # its opener (PlayerBrain and BossBrain start them as they start any action).
 #
 #   clash     two opposing openers whose armour begins within clash_window
-#             of each other lock both fighters in a struggle of
-#             clash_duration. press_clash() during it wins; otherwise the
-#             higher meter wins (a tie goes to the earlier armour). The loser
+#             of each other, with the fighters within clash_range, lock both
+#             fighters in a struggle of clash_duration. The first
+#             press_clash() during it wins (a boss presses on its own
+#             clash_answer_time); otherwise the higher meter wins (a tie goes
+#             to the earlier armour). The loser
 #             is pushed back and refunded clash_refund of the opener's meter
 #             cost; the winner's special confirms on the loser.
 #   confirm   a clean hit of the opener (HIT or POSTURE_BROKEN). A target the
@@ -44,8 +46,9 @@ extends RefCounted
 #             their clocks back and the lock is freed. abort(reason) is
 #             idempotent.
 #
-# The pair coordinator (animation contacts), the camera, lock-point targets
-# and specials started while climbing are S3.7b.
+# SpecialDirector (S3.7b) owns the runner in a scene: it steps it after the
+# CombatWorld, fills clearance_check and phase_provider, and routes the
+# stage's camera, clip, prompt and time-scale requests.
 
 signal clash_started(first_id: StringName, second_id: StringName)
 signal clash_ended(winner_id: StringName, loser_id: StringName)
@@ -96,6 +99,7 @@ var _invuln_left: Dictionary = {}
 var _slowed: Dictionary = {}
 var _special: SpecialDefinition = null
 var _clash_left: float = 0.0
+var _clash_time: float = 0.0
 var _clash: Array = []
 var _clash_press: StringName = &""
 
@@ -208,6 +212,9 @@ func _check_clash(o: Opener) -> void:
 			continue
 		if absf(o.armour_time - other.armour_time) > o.special.clash_window + EPSILON:
 			continue
+		var reach: float = minf(o.special.clash_range, other.special.clash_range)
+		if a.xform.origin.distance_to(b.xform.origin) > reach + EPSILON:
+			continue
 		_begin_clash(b, a, other, o)
 		return
 
@@ -219,6 +226,7 @@ func _begin_clash(first: SimFighter, second: SimFighter, first_opener: Opener, s
 	_clash = [first_opener, second_opener]
 	_clash_left = maxf(first_opener.special.clash_duration, second_opener.special.clash_duration)
 	_clash_press = &""
+	_clash_time = 0.0
 	for f: SimFighter in [first, second]:
 		_enter(f)
 	_slow_bystanders()
@@ -227,6 +235,8 @@ func _begin_clash(first: SimFighter, second: SimFighter, first_opener: Opener, s
 
 func _tick_clash(dt: float) -> void:
 	_clash_left -= dt
+	_clash_time += dt
+	_boss_clash_answers()
 	if _clash_left > EPSILON:
 		return
 	var first_opener: Opener = _clash[0]
@@ -250,6 +260,20 @@ func _tick_clash(dt: float) -> void:
 	_openers.erase(winner.id)
 	_openers.erase(loser.id)
 	_confirm(winner, loser, win_special)
+
+
+# Each boss in the clash presses on its special's clash_answer_time; the
+# player has to press first (S3.7b).
+func _boss_clash_answers() -> void:
+	if _clash_press != &"":
+		return
+	for o: Opener in _clash:
+		var f: SimFighter = sim.get_fighter(o.fighter_id)
+		if f == null or f.combatant.is_player or o.special.clash_answer_time < 0.0:
+			continue
+		if _clash_time >= o.special.clash_answer_time - EPSILON:
+			press_clash(f.id)
+			return
 
 
 func _paid(special: SpecialDefinition) -> float:

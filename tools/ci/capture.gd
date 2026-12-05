@@ -544,3 +544,137 @@ func _trio() -> EncounterDefinition:
 		actors.append(actor)
 	trio.actors = actors
 	return trio
+
+
+# Specials in the scene (S3.7b): a lock (the dummy pulled to the pair spot,
+# the fight timer paused), a clash the player wins with a press, and a burst
+# on a giant that bypasses the lock.
+func _scenario_specials() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	_plain_arena(stage)
+	var world: CombatWorld = CombatWorld.new()
+	stage.add_child(world)
+	var player: CombatActor = _standing_actor(stage, Vector3(0.0, 0.0, 1.5), &"player", 0, PlaceholderMoves.player_stats())
+	var dummy: CombatActor = _standing_actor(stage, Vector3(0.0, 0.0, -1.2), &"dummy", 1, PlaceholderMoves.dummy_stats())
+	dummy.body.rotation.y = PI
+	look_from(stage, Vector3(5.0, 2.6, 0.5), Vector3(0.0, 1.0, 0.0))
+	await physics(4)
+	var fight: Encounter = Encounter.new()
+	var director: SpecialDirector = SpecialDirector.new()
+	director.read_input = false
+	stage.add_child(director)
+	director.bind(world, fight)
+	var mine: SpecialDefinition = _capture_special(&"player_special")
+	director.register_special(&"player", mine)
+	await frames(4)
+	await shot("before")
+	player.combatant().meter.add_flat(100.0)
+	player.combatant().start_action(mine.opener)
+	for i: int in 90:
+		await physics(1)
+		if director.runner.is_locked():
+			break
+	await physics(2)
+	print("capture: specials locked %s, timer paused %s, dummy at %s, pair spot %s" % [str(director.runner.is_locked()), str(fight.timer_paused), str(dummy.body.global_position), str(player.fighter.xform * mine.pair_offset)])
+	await shot("locked")
+	while director.runner.is_locked():
+		await physics(1)
+	await physics(30)
+	print("capture: specials exit, dummy hp %.0f / %.0f" % [dummy.combatant().health.hp, dummy.combatant().health.max_hp])
+	await shot("after_lock")
+	# Clash: both openers at once; the player presses and wins.
+	var theirs: SpecialDefinition = _capture_special(&"dummy_special")
+	theirs.owner_kind = SpecialDefinition.Owner.BOSS
+	director.register_special(&"dummy", theirs)
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 1.5)))
+	dummy.teleport(Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -1.2)))
+	await physics(30)
+	var winners: Array = []
+	director.runner.clash_ended.connect(func(w: StringName, l: StringName) -> void: winners.append([w, l]))
+	for actor: CombatActor in [player, dummy]:
+		actor.combatant().meter.add_flat(100.0)
+	player.combatant().start_action(mine.opener)
+	dummy.combatant().start_action(theirs.opener)
+	for i: int in 60:
+		await physics(1)
+		if director.runner.in_clash():
+			break
+	await physics(10)
+	print("capture: specials clash %s" % str(director.runner.in_clash()))
+	await shot("clash")
+	director.press_clash()
+	for i: int in 120:
+		await physics(1)
+		if not winners.is_empty():
+			break
+	await physics(6)
+	print("capture: specials clash won by %s, locked %s" % [str(winners), str(director.runner.is_locked())])
+	await shot("clash_won")
+	while director.runner.is_locked():
+		await physics(1)
+	await physics(30)
+	# Burst: a giant takes the in-arena burst, no lock.
+	var giant_stats: CombatantStats = PlaceholderMoves.dummy_stats()
+	giant_stats.mass_class = CombatantStats.MassClass.GIANT
+	dummy.combatant().stats = giant_stats
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 1.5)))
+	dummy.teleport(Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -1.2)))
+	await physics(30)
+	var bursts: Array = []
+	director.runner.burst_landed.connect(func(_a: StringName, _v: StringName, hp: float) -> void: bursts.append(hp))
+	player.combatant().meter.add_flat(100.0)
+	player.combatant().start_action(mine.opener)
+	for i: int in 90:
+		await physics(1)
+		if not bursts.is_empty():
+			break
+	await physics(4)
+	print("capture: specials burst %s, locked %s" % [str(bursts), str(director.runner.is_locked())])
+	await shot("burst")
+	await close(stage)
+
+
+func _capture_special(id: StringName) -> SpecialDefinition:
+	var s: SpecialDefinition = PlaceholderMoves.player_special()
+	s.special_id = id
+	var q: CinematicSequence = CinematicSequence.new()
+	q.sequence_id = &"capture_full"
+	var w: WaitStep = WaitStep.new()
+	w.seconds = 0.6
+	q.steps.append(w)
+	var d: DamageStep = DamageStep.new()
+	d.source = SpecialStage.ATTACKER
+	d.target = SpecialStage.VICTIM
+	d.max_hp_share = 1.0
+	q.steps.append(d)
+	s.full_sequence = q
+	s.snap_sequence = q
+	return s
+
+
+func _standing_actor(parent: Node3D, at: Vector3, id: StringName, team: int, stats: CombatantStats) -> CombatActor:
+	var body: CharacterBody3D = CharacterBody3D.new()
+	body.name = String(id)
+	body.position = at
+	body.collision_layer = 2
+	body.collision_mask = 1 | 4
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var capsule: CapsuleShape3D = CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.8
+	shape.shape = capsule
+	shape.position = Vector3(0.0, 0.9, 0.0)
+	body.add_child(shape)
+	parent.add_child(body)
+	var rig_parts: Dictionary = MannequinSetup.attach(body, MannequinFactory.humanoid(), ProceduralClips.default_actions(), false)
+	var actor: CombatActor = CombatActor.new()
+	actor.actor_id = id
+	actor.team = team
+	actor.is_player = id == &"player"
+	actor.stats = stats
+	actor.hurt_capsules = PlaceholderMoves.player_hurt_capsules() if actor.is_player else PlaceholderMoves.dummy_hurt_capsules()
+	actor.skeleton_path = NodePath("../Mannequin/Skeleton")
+	body.add_child(actor)
+	MannequinSetup.setup_drivers(actor, rig_parts)
+	return actor

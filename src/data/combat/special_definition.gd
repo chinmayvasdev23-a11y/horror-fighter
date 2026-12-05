@@ -36,6 +36,14 @@ const BYPASS_WALL_PINNED: int = 4
 @export var clash_window: float = 0.067
 @export var clash_duration: float = 1.1
 @export_range(0.0, 1.0, 0.01) var clash_refund: float = 0.5
+# Two openers clash only when their fighters are within this many metres of
+# each other (the smaller range of the two specials). With several bosses
+# (D-32) a far boss's opener must not clash with one aimed elsewhere (S3.7b).
+@export var clash_range: float = 6.0
+# A boss presses its clash answer this many seconds into the clash; the
+# player must press before it to win. Negative: this boss never answers and
+# the clash goes to the higher meter (S3.7b).
+@export var clash_answer_time: float = 0.55
 
 @export_group("Alignment")
 @export var pair_offset: Vector3 = Vector3(0.0, 0.0, -1.6)
@@ -72,6 +80,8 @@ func validate() -> PackedStringArray:
 	if snap_sequence != null:
 		DataValidation.merge(errors, "snap_sequence", snap_sequence.validate())
 	DataValidation.check(errors, low_hp_share >= damage_share, "low_hp_share is below damage_share")
+	DataValidation.check(errors, clash_range > 0.0, "clash_range must be above 0")
+	DataValidation.check(errors, clash_answer_time < clash_duration, "clash_answer_time must be shorter than clash_duration")
 	for i: int in prompts.size():
 		if prompts[i] == null:
 			errors.append("prompt %d is empty" % i)

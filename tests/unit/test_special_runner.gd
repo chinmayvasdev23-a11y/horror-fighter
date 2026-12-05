@@ -423,11 +423,54 @@ func test_clash_without_input_goes_to_the_higher_meter() -> void:
 	setup()
 	var theirs: SpecialDefinition = boss_special()
 	runner.register_special(&"dummy", theirs)
+	theirs.clash_answer_time = -1.0
 	fire(player, special)
 	fire(dummy, theirs)
 	dummy.combatant.meter.add_flat(30.0)
 	run(int((0.2 + theirs.clash_duration) / TICK) + 2)
 	assert_eq(first_event("clash"), ["clash", &"dummy", &"player"])
+
+
+# S3.7b: a boss answers the clash on its own clock; the player wins only by
+# pressing first.
+func test_boss_answers_the_clash_on_its_time() -> void:
+	setup()
+	var theirs: SpecialDefinition = boss_special()
+	theirs.clash_answer_time = 0.4
+	runner.register_special(&"dummy", theirs)
+	fire(player, special)
+	fire(dummy, theirs)
+	player.combatant.meter.add_flat(50.0)
+	run(int((0.2 + theirs.clash_duration) / TICK) + 2)
+	assert_eq(first_event("clash"), ["clash", &"dummy", &"player"], "the boss's answer beats the higher meter")
+
+
+func test_player_press_before_the_boss_answer_wins() -> void:
+	setup()
+	var theirs: SpecialDefinition = boss_special()
+	theirs.clash_answer_time = 0.4
+	runner.register_special(&"dummy", theirs)
+	fire(player, special)
+	fire(dummy, theirs)
+	dummy.combatant.meter.add_flat(50.0)
+	run_until_lock()
+	assert_true(runner.in_clash())
+	run(int(0.2 / TICK))
+	runner.press_clash(&"player")
+	run(int(theirs.clash_duration / TICK) + 2)
+	assert_eq(first_event("clash"), ["clash", &"player", &"dummy"])
+
+
+# S3.7b: openers aimed at different fighters far apart never clash (D-32).
+func test_openers_out_of_clash_range_do_not_clash() -> void:
+	setup(8.0)
+	var theirs: SpecialDefinition = boss_special()
+	runner.register_special(&"dummy", theirs)
+	fire(player, special)
+	fire(dummy, theirs)
+	for i: int in 30:
+		run(1)
+		assert_false(runner.in_clash(), "8 m is beyond the 6 m clash range")
 
 
 func test_openers_far_apart_in_time_do_not_clash() -> void:
