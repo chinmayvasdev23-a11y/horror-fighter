@@ -392,14 +392,19 @@ func advance(device_id: StringName, dt: float) -> bool:
 	return true
 
 
-# Ends a use from outside (a boss's contest, a cinematic, a script). An
-# interruptible device loses its progress; one that is not keeps it.
-# Ends every use (the fight is over).
+# Ends every use (the fight is over, or an arena swap starts). Nothing is in
+# reach until the next step() either, so a climb grab is not held back by a
+# device the user has left behind.
 func end_all_uses() -> void:
 	for key: Variant in _user_of.keys():
 		_end_use(StringName(key), EndReason.INTERRUPTED)
+	for key: Variant in _users.keys():
+		var intent: DeviceIntent = _users[key]
+		intent.in_reach = &""
 
 
+# Ends a use from outside (a boss's contest, a cinematic, a script). An
+# interruptible device loses its progress; one that is not keeps it.
 func interrupt(device_id: StringName) -> bool:
 	if user_of(device_id) == &"":
 		return false
@@ -414,6 +419,7 @@ func _complete(device_id: StringName) -> void:
 	_progress[device_id] = 0.0
 	if to != &"":
 		set_state(device_id, to)
+	_release_intent(user)
 	use_ended.emit(device_id, user, EndReason.COMPLETED)
 
 
@@ -423,7 +429,19 @@ func _end_use(device_id: StringName, why: EndReason) -> void:
 	var def: ArenaDeviceDef = def_of(device_id)
 	if def != null and (def.interruptible or def.kind == ArenaDeviceDef.Kind.MOUNTED_WEAPON):
 		_progress[device_id] = 0.0
+	_release_intent(user)
 	use_ended.emit(device_id, user, why)
+
+
+# Tells the user's DeviceIntent at once that its use is over. A use can end
+# outside step() (an arena swap, the end of the fight, a restore), and while
+# the encounter is in transit nothing steps the devices: a stale `using` would
+# keep the brain standing at the device.
+func _release_intent(user_id: StringName) -> void:
+	var intent: DeviceIntent = _users.get(user_id, null)
+	if intent != null:
+		intent.using = &""
+		intent.progress = 0.0
 
 
 # --- Step --------------------------------------------------------------------------
@@ -508,6 +526,8 @@ func save_state() -> Dictionary:
 # Puts saved values back without firing effects or reveals. Uses in progress
 # end (a restored fight starts from neutral).
 func load_state(data: Dictionary) -> void:
+	for key: Variant in _user_of.keys():
+		_release_intent(StringName(str(_user_of[key])))
 	_user_of.clear()
 	var per: Dictionary = data.get("devices", {})
 	for key: Variant in per.keys():

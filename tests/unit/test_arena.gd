@@ -423,3 +423,33 @@ func test_a_retry_resumes_in_the_arena_of_its_phase() -> void:
 	run(30)
 	assert_false(fight.in_transit, "already there")
 	assert_eq(events, [])
+
+
+# A use that a swap ends must let go of the player at once: during a traversal
+# the devices are not stepped, so a stale DeviceIntent would hold the player
+# still in the passage until a finish_arena_swap() that never comes.
+func test_a_traversal_lets_go_of_a_player_at_a_device() -> void:
+	begin(boss([null, streamed(BELOW, ArenaSwapSpec.Transit.TRAVERSAL)], [1.0, 0.5]))
+	var brain: PlayerBrain = PlayerBrain.new(PlaceholderMoves.player_moveset(), PlaceholderMoves.player_stats().defense_or_default())
+	player.brain = brain
+	var ballista: ArenaDeviceDef = ArenaDeviceDef.new()
+	ballista.device_id = &"ballista"
+	ballista.kind = ArenaDeviceDef.Kind.MOUNTED_WEAPON
+	ballista.states = PackedStringArray(["ready"])
+	ballista.initial_state = &"ready"
+	ballista.weapon = MountedWeaponDef.new()
+	fight.devices.add_device(ballista)
+	fight.devices.set_position(&"ballista", player.position())
+	fight.add_device_user(&"player", brain.device)
+	brain.intent.press(InputActions.INTERACT)
+	run(3)
+	assert_eq(brain.device.using, &"ballista")
+	hurt(0.6)
+	run(2)
+	assert_true(fight.in_transit)
+	assert_eq(brain.device.using, &"", "the swap ended the use")
+	brain.intent.hold(InputActions.INTERACT, false)
+	brain.intent.move = Vector2(0.0, -1.0)
+	run(10)
+	assert_eq(brain.using_device_id, &"")
+	assert_gt(player.velocity.length(), 0.1, "the player walks the passage")
