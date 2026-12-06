@@ -67,6 +67,9 @@ var _death_played: bool = false
 # The clip a cinematic asked for and its speed; empty = none.
 var _cinematic_clip: StringName = &""
 var _cinematic_speed: float = 1.0
+# A clip played to its end after a special (S3.7e, PairCoordinator); empty =
+# none. A new action, a hit reaction or death ends it early.
+var _recovery_clip: StringName = &""
 
 
 static func reaction_clip(reaction: int, stunned: bool, dead: bool) -> StringName:
@@ -169,6 +172,7 @@ func teardown() -> void:
 	_executor = null
 	_pending_clip = &""
 	_cinematic_clip = &""
+	_recovery_clip = &""
 
 
 func _exit_tree() -> void:
@@ -217,6 +221,7 @@ func play_cinematic(clip: StringName, speed: float = 1.0) -> bool:
 	if _player == null or _combatant == null or not _player.has_animation(clip):
 		return false
 	_pending_clip = &""
+	_recovery_clip = &""
 	_cinematic_clip = clip
 	_cinematic_speed = speed
 	if _dead_blend != null:
@@ -230,6 +235,27 @@ func play_cinematic(clip: StringName, speed: float = 1.0) -> bool:
 
 func is_playing_cinematic() -> bool:
 	return _cinematic_clip != &""
+
+
+# Out of a special (S3.7e): leaves the cinematic clip and cuts into `clip`
+# (dead blending absorbs the jump). A clip that does not loop holds until it
+# ends, unless an action, a hit reaction or death comes first; a looping one
+# (locomotion) is only the cut. Unknown clips change nothing.
+func play_recovery(clip: StringName) -> void:
+	if _player == null or not _player.has_animation(clip):
+		return
+	_cinematic_clip = &""
+	_pending_clip = &""
+	var anim: Animation = _player.get_animation(clip)
+	_recovery_clip = clip if anim.loop_mode == Animation.LOOP_NONE else &""
+	if _player.current_animation == String(clip):
+		# play() on the clip already running carries on where it is.
+		_player.stop(true)
+	play_cut(clip)
+
+
+func recovery_clip() -> StringName:
+	return _recovery_clip
 
 
 func _on_action_started(action: ActionDefinition) -> void:
@@ -333,6 +359,11 @@ func update_frame(_delta: float) -> void:
 			play_cut(CLIP_FALL)
 		return
 	_death_played = false
+	if _recovery_clip != &"":
+		var holding: bool = _pending_clip == &"" and not ex.is_running() and _player != null and _player.is_playing() and _player.current_animation == String(_recovery_clip)
+		if holding:
+			return
+		_recovery_clip = &""
 	if _pending_clip != &"" and not _combatant.clock.is_frozen():
 		var clip: StringName = _pending_clip
 		_pending_clip = &""

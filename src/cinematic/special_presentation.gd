@@ -8,7 +8,9 @@ extends Node
 #   - clip requests go to each fighter's AnimationDriver, which also gives the
 #     director its clip lengths,
 #   - prompts go to the CombatHud; a clash shows the special button for as
-#     long as a press can still come first.
+#     long as a press can still come first,
+#   - a PairCoordinator child drives the pair's contacts, puts both on the
+#     floor at the exit and cuts them into recovery clips (S3.7e).
 # It registers the specials the fighters own. It only presents: the rules are
 # the SpecialRunner's.
 #
@@ -26,6 +28,8 @@ const LOOK_AHEAD: float = 4.0
 var director: SpecialDirector = null
 var camera_rig: CameraRig = null
 var hud: CombatHud = null
+# Contacts, floor snap and recovery clips for the locked pair (S3.7e).
+var pair: PairCoordinator = null
 
 var _presenter: EncounterPresenter = null
 # A prompt this node put on the HUD is up, and whether it is a clash's.
@@ -48,6 +52,11 @@ func bind(special_director: SpecialDirector, rig: CameraRig = null, combat_hud: 
 	director.lock_ended.connect(_on_lock_ended)
 	director.runner.clash_started.connect(_on_clash_started)
 	director.runner.clash_press_taken.connect(_on_clash_press_taken)
+	if pair == null:
+		pair = PairCoordinator.new()
+		pair.name = "PairCoordinator"
+		add_child(pair)
+		pair.bind(director)
 
 
 # Stages the specials of the presenter's fight: when it has loaded (call this

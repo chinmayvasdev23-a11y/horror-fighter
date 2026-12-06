@@ -1029,3 +1029,73 @@ func _capture_device(id: StringName, kind: ArenaDeviceDef.Kind, device_states: A
 	def.initial_state = StringName(device_states[0])
 	def.display_name_key = name_key
 	return def
+
+
+# The pair coordinator (S3.7e): a side view of the player's special with the
+# contacts on (the arm reaches for the dummy's torso, the heads turn to each
+# other), the same moment with the arm IK off, then an abort with the dummy
+# lifted 0.8 m by hand: both drop to the floor and cut into recovery clips.
+func _scenario_pair() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	_plain_arena(stage)
+	var world: CombatWorld = CombatWorld.new()
+	stage.add_child(world)
+	var player: CombatActor = _standing_actor(stage, Vector3(0.0, 0.0, 1.5), &"player", 0, PlaceholderMoves.player_stats())
+	var brain: PlayerBrain = PlayerBrain.new(PlaceholderMoves.player_moveset(), player.combatant().defense.config)
+	player.fighter.brain = brain
+	var theirs: SpecialDefinition = PlaceholderMoves.dummy_special()
+	var dummy: CombatActor = _casting_dummy(stage, Vector3(0.0, 0.0, -1.2), theirs.opener)
+	var director: SpecialDirector = SpecialDirector.new()
+	director.read_input = false
+	stage.add_child(director)
+	director.bind(world)
+	var view: SpecialPresentation = SpecialPresentation.new()
+	stage.add_child(view)
+	view.bind(director)
+	view.register_player(player)
+	var camera: Camera3D = look_from(stage, Vector3(4.2, 1.6, 0.4), Vector3(0.0, 1.1, 0.4))
+	var mine: SpecialDefinition = brain.moveset.special
+	await physics(30)
+	for run: int in 2:
+		player.teleport(Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 1.5)))
+		dummy.teleport(Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -1.2)))
+		await physics(20)
+		player.combatant().meter.add_flat(100.0)
+		player.combatant().start_action(mine.opener)
+		await _until_lock(director)
+		await physics(24)
+		camera.look_at_from_position(Vector3(4.2, 1.6, director.runner.stage.combat_anchor.origin.z - 0.8), director.runner.stage.combat_anchor.origin + Vector3(0.0, 1.1, -0.8), Vector3.UP)
+		await frames(2)
+		var torso: Vector3 = dummy.socket_world(&"torso")
+		var hand_on: float = player.sockets().bone_transform(&"hand_r").origin.distance_to(torso)
+		if run == 0:
+			await shot("contact")
+			var arm: SkeletonModifier3D = view.pair.modifiers_of(&"player")[0]
+			arm.active = false
+			await frames(2)
+			var hand_off: float = player.sockets().bone_transform(&"hand_r").origin.distance_to(dummy.socket_world(&"torso"))
+			print("capture: pair hand to torso %.2f m with the contact, %.2f m with the arm IK off, weight %.2f" % [hand_on, hand_off, view.pair.weight_of(&"player")])
+			await shot("contact_off")
+			arm.active = true
+			while director.runner.is_locked():
+				await physics(1)
+			await physics(4)
+			await frames(1)
+			await shot("normal_end")
+			await physics(40)
+		else:
+			var up: Transform3D = dummy.fighter.xform
+			up.origin += Vector3(0.0, 0.8, 0.0)
+			dummy.fighter.xform = up
+			await physics(1)
+			await frames(1)
+			await shot("lifted")
+			director.runner.abort()
+			await physics(3)
+			await frames(1)
+			var pd: AnimationDriver = player.body.get_node("AnimationDriver") as AnimationDriver
+			var dd: AnimationDriver = dummy.body.get_node("AnimationDriver") as AnimationDriver
+			print("capture: pair abort: dummy y %.2f, clips %s / %s, contacts left %d" % [dummy.fighter.xform.origin.y, pd.current_clip(), dd.current_clip(), view.pair.modifiers_of(&"player").size()])
+			await shot("aborted")
+	await close(stage)
