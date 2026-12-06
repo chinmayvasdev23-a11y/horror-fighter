@@ -284,15 +284,19 @@ func _scenario_pair() -> void:
 		else:
 			var up: Transform3D = dummy.fighter.xform
 			up.origin += Vector3(0.0, 0.8, 0.0)
-			dummy.fighter.xform = up
+			# Body and fighter both: before_step() copies the body into the
+			# fighter, so lifting only the fighter is undone on the next step.
+			dummy.teleport(up)
 			await physics(1)
 			await frames(1)
 			await shot("lifted")
+			var lifted_y: float = dummy.fighter.xform.origin.y
 			director.runner.abort()
 			await physics(3)
 			await frames(1)
 			var pd: AnimationDriver = player.body.get_node("AnimationDriver") as AnimationDriver
 			var dd: AnimationDriver = dummy.body.get_node("AnimationDriver") as AnimationDriver
+			print("capture: pair lifted: dummy y %.2f before the abort" % lifted_y)
 			print("capture: pair abort: dummy y %.2f, clips %s / %s, contacts left %d" % [dummy.fighter.xform.origin.y, pd.current_clip(), dd.current_clip(), view.pair.modifiers_of(&"player").size()])
 			await shot("aborted")
 	await close(stage)
