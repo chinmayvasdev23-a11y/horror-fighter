@@ -88,6 +88,8 @@ Evidence: the 45 boss reference images.
 
 **D-36 Leaving a mounted weapon (6 Dec 2026, builder; for review).** A mounted weapon is left by pressing interact again, not by releasing it; every other held use still ends on release. Reason: the player aims with the sticks (WASD) while mounted, and interact sits on D-pad up (E on keys), which cannot comfortably be held while aiming. Revisit: at M3.
 
+**D-37 Placeholder content is committed (6 Dec 2026, builder; for review).** The code-built bosses and encounters of S3.10 are exported by `tools/headless/export_placeholders.gd` to `content/placeholder/` and committed, together with the arena scenes they name (`scenes/arenas/placeholder_*.tscn`), so the content validator checks real boss data and real scene paths on a clean checkout. The code in `src/placeholder/` stays the source: rerun the export after changing it. `test_placeholder_bosses` fails when a committed arena scene differs from `PlaceholderArenas`; the `.tres` files are not compared. Scene paths are checked by `ContentChecks` in the validator, not by `validate()`. Revisit: when real bosses and arenas replace these.
+
 ## Presentation, feel and story
 
 **D-19 One sequencer.** One await-based `Sequencer` runs cutscenes and specials. A `CinematicLock` arbitrates between them, specials use transforms relative to a combat anchor, and aborts are idempotent.

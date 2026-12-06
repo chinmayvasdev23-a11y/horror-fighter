@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EncounterDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/encounter/encounter_actor_def.gd" id="1_fb32a"]
+[ext_resource type="Script" path="res://src/data/arena/arena_device_def.gd" id="2_8mv3p"]
+[ext_resource type="Script" path="res://src/data/arena/arena_definition.gd" id="3_jjnn5"]
+[ext_resource type="Script" path="res://src/data/encounter/encounter_definition.gd" id="4_yfr3i"]
+[ext_resource type="Script" path="res://src/data/encounter/encounter_trigger.gd" id="5_q0243"]
+
+[sub_resource type="Resource" id="Resource_62ad3"]
+script = ExtResource("1_fb32a")
+actor_key = &"boss"
+boss_id = &"placeholder_crawler"
+
+[sub_resource type="Resource" id="Resource_nsps6"]
+script = ExtResource("3_jjnn5")
+arena_id = &"placeholder_crawler_vault"
+scene = "res://scenes/arenas/placeholder_crawler_vault.tscn"
+
+[resource]
+script = ExtResource("4_yfr3i")
+encounter_id = &"placeholder_crawler_fight"
+actors = Array[ExtResource("1_fb32a")]([SubResource("Resource_62ad3")])
+arena = SubResource("Resource_nsps6")

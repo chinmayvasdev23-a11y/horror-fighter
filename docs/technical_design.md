@@ -309,7 +309,7 @@ Lock points and climbing (S3.7c, **Built**): a lock-point special on a giant loc
 - `BossMoveEntry`: action, distance band (min/max m), angle arc (degrees), base weight, cooldown, max consecutive, min tier, OnIf branch rules.
 - `BranchRule`: the marker index it applies to, a condition (distance band, angle, player behind, player state, player dodge direction; version 2: device state, broken part, downed actor, player climbing), the next action and a probability.
 
-Status: **Built** (schemas, including version 2).
+Status: **Built** (schemas, including version 2). The five placeholder bosses (S3.10: duelist, giant, robed sisters, colossus, crawler), their encounters and arena scenes are Built in `src/placeholder` (`PlaceholderBosses`, `PlaceholderArenas`); `ContentChecks` makes the content validator check the scene paths a boss or encounter names.
 
 ### 6.2 Brain
 

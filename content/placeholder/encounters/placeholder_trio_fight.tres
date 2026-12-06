@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="EncounterDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/encounter/encounter_actor_def.gd" id="1_o4rif"]
+[ext_resource type="Script" path="res://src/data/arena/arena_device_def.gd" id="2_sc5d2"]
+[ext_resource type="Script" path="res://src/data/arena/arena_definition.gd" id="3_cavmd"]
+[ext_resource type="Script" path="res://src/data/encounter/encounter_definition.gd" id="4_dah1v"]
+[ext_resource type="Script" path="res://src/data/encounter/encounter_trigger.gd" id="5_episf"]
+
+[sub_resource type="Resource" id="Resource_lnkjb"]
+script = ExtResource("1_o4rif")
+actor_key = &"sister_a"
+boss_id = &"placeholder_sister"
+spawn_offset = Vector3(-3.5, 0, -1)
+shared_bar = &"sisters"
+
+[sub_resource type="Resource" id="Resource_j6nel"]
+script = ExtResource("1_o4rif")
+actor_key = &"sister_b"
+boss_id = &"placeholder_sister"
+spawn_offset = Vector3(0, 0, -3.5)
+shared_bar = &"sisters"
+
+[sub_resource type="Resource" id="Resource_dr45a"]
+script = ExtResource("1_o4rif")
+actor_key = &"sister_c"
+boss_id = &"placeholder_sister"
+spawn_offset = Vector3(3.5, 0, -1)
+shared_bar = &"sisters"
+
+[sub_resource type="Resource" id="Resource_xad1c"]
+script = ExtResource("3_cavmd")
+arena_id = &"placeholder_trio_chapel"
+scene = "res://scenes/arenas/placeholder_trio_chapel.tscn"
+
+[sub_resource type="Resource" id="Resource_ucwod"]
+script = ExtResource("5_episf")
+enrage = true
+
+[resource]
+script = ExtResource("4_dah1v")
+encounter_id = &"placeholder_trio_fight"
+actors = Array[ExtResource("1_o4rif")]([SubResource("Resource_lnkjb"), SubResource("Resource_j6nel"), SubResource("Resource_dr45a")])
+end_condition = 1
+arena = SubResource("Resource_xad1c")
+triggers = Array[ExtResource("5_episf")]([SubResource("Resource_ucwod")])

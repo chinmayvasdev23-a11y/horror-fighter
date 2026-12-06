@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="ActionDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/combat/active_window.gd" id="1_hxpm8"]
+[ext_resource type="Script" path="res://src/data/combat/armor_window.gd" id="2_xrclj"]
+[ext_resource type="Script" path="res://src/data/combat/cancel_window.gd" id="3_8xmq5"]
+[ext_resource type="Script" path="res://src/data/combat/defense_window.gd" id="4_38b1c"]
+[ext_resource type="Script" path="res://src/data/combat/fx_cue.gd" id="5_4t385"]
+[ext_resource type="Script" path="res://src/data/combat/invuln_window.gd" id="6_i3ff6"]
+[ext_resource type="Script" path="res://src/data/combat/hit_payload.gd" id="7_yge18"]
+[ext_resource type="Script" path="res://src/data/combat/rotation_track.gd" id="8_egvck"]
+[ext_resource type="Script" path="res://src/data/combat/action_definition.gd" id="9_fu5k8"]
+[ext_resource type="Script" path="res://src/data/combat/swept_volume.gd" id="10_6qmfn"]
+[ext_resource type="Script" path="res://src/data/combat/telegraph_cue.gd" id="11_oxb76"]
+[ext_resource type="Script" path="res://src/data/combat/warp_window.gd" id="12_w6dia"]
+
+[sub_resource type="Resource" id="Resource_k3vtj"]
+script = ExtResource("1_hxpm8")
+start = 0.5
+end = 0.62
+
+[sub_resource type="Resource" id="Resource_m2mmd"]
+script = ExtResource("7_yge18")
+hp_damage = 12.0
+posture_damage = 15.0
+guard_stamina_cost = 20.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_g5vou"]
+script = ExtResource("8_egvck")
+max_turn_rate_deg = 180.0
+end = 0.35
+
+[sub_resource type="Resource" id="Resource_8heo4"]
+script = ExtResource("10_6qmfn")
+radius = 0.3
+start_angle_deg = -80.0
+end_angle_deg = 80.0
+inner_radius = 0.35
+outer_radius = 2.6
+height = 1.1
+end_height = 1.1
+
+[sub_resource type="Resource" id="Resource_p50yl"]
+script = ExtResource("11_oxb76")
+lead_time = 0.5
+
+[resource]
+script = ExtResource("9_fu5k8")
+action_id = &"dummy_sweep"
+tags = PackedStringArray("attack")
+total_duration = 1.3
+whiff_recovery_add = 0.2
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("1_hxpm8")]([SubResource("Resource_k3vtj")])
+rotation_tracks = Array[ExtResource("8_egvck")]([SubResource("Resource_g5vou")])
+sweeps = Array[ExtResource("10_6qmfn")]([SubResource("Resource_8heo4")])
+payload = SubResource("Resource_m2mmd")
+telegraph = SubResource("Resource_p50yl")

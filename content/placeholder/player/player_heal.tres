@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ActionDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/combat/active_window.gd" id="1_pe8tx"]
+[ext_resource type="Script" path="res://src/data/combat/armor_window.gd" id="2_e2pc5"]
+[ext_resource type="Script" path="res://src/data/combat/cancel_window.gd" id="3_2wx45"]
+[ext_resource type="Script" path="res://src/data/combat/defense_window.gd" id="4_xmsie"]
+[ext_resource type="Script" path="res://src/data/combat/fx_cue.gd" id="5_o7rog"]
+[ext_resource type="Script" path="res://src/data/combat/invuln_window.gd" id="6_k8cgf"]
+[ext_resource type="Script" path="res://src/data/combat/rotation_track.gd" id="7_y1mg2"]
+[ext_resource type="Script" path="res://src/data/combat/action_definition.gd" id="8_5oylm"]
+[ext_resource type="Script" path="res://src/data/combat/swept_volume.gd" id="9_bdauf"]
+[ext_resource type="Script" path="res://src/data/combat/warp_window.gd" id="10_cw4mx"]
+
+[sub_resource type="Resource" id="Resource_0e416"]
+script = ExtResource("3_2wx45")
+into_tags = PackedStringArray("dodge", "deflect")
+start = 1.0
+end = 1.3
+
+[resource]
+script = ExtResource("8_5oylm")
+action_id = &"player_heal"
+category = 7
+tags = PackedStringArray("heal")
+total_duration = 1.3
+branch_markers = PackedFloat32Array()
+cancel_windows = Array[ExtResource("3_2wx45")]([SubResource("Resource_0e416")])
+effect_time = 0.7
+effect_id = &"heal"

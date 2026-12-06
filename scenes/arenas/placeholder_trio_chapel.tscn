@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[sub_resource type="Environment" id="Environment_hiuol"]
+background_mode = 1
+background_color = Color(0.04, 0.05, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.3, 0.3, 0.36, 1)
+ambient_light_energy = 0.7
+fog_enabled = true
+fog_light_color = Color(0.04, 0.05, 0.08, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_28pil"]
+size = Vector3(34, 1, 34)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x5tup"]
+albedo_color = Color(0.2128, 0.221, 0.24560001, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_wkixd"]
+material = SubResource("StandardMaterial3D_x5tup")
+size = Vector3(34, 1, 34)
+
+[node name="PlaceholderTrioChapel" type="Node3D" unique_id=182573844]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=319490426]
+environment = SubResource("Environment_hiuol")
+
+[node name="Moon" type="DirectionalLight3D" parent="." unique_id=130725449]
+transform = Transform3D(0.8660254, -0.38302222, 0.32139382, 0, 0.64278764, 0.76604444, -0.5, -0.66341394, 0.5566704, 0, 0, 0)
+light_energy = 0.8
+shadow_enabled = true
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=1662921285]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Floor" unique_id=2129779582]
+shape = SubResource("BoxShape3D_28pil")
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor" unique_id=932548074]
+mesh = SubResource("BoxMesh_wkixd")
+
+[node name="PlayerSpawn" type="Marker3D" parent="." unique_id=1583766146]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8)
+
+[node name="BossAnchor" type="Marker3D" parent="." unique_id=1146614093]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)

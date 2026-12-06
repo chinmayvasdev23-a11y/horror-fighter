@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="EncounterDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/encounter/encounter_actor_def.gd" id="1_vmr4e"]
+[ext_resource type="Script" path="res://src/data/arena/arena_device_def.gd" id="2_2ephn"]
+[ext_resource type="Script" path="res://src/data/arena/device_effect_def.gd" id="3_vw8ev"]
+[ext_resource type="Script" path="res://src/data/arena/mounted_weapon_def.gd" id="4_8hk3s"]
+[ext_resource type="Script" path="res://src/data/arena/arena_definition.gd" id="5_go31t"]
+[ext_resource type="Script" path="res://src/data/encounter/encounter_definition.gd" id="6_4r3bq"]
+[ext_resource type="Script" path="res://src/data/encounter/encounter_trigger.gd" id="7_6ncrh"]
+
+[sub_resource type="Resource" id="Resource_0yb0e"]
+script = ExtResource("1_vmr4e")
+actor_key = &"boss"
+boss_id = &"placeholder_colossus"
+
+[sub_resource type="Resource" id="Resource_xwufu"]
+script = ExtResource("4_8hk3s")
+max_range = 120.0
+
+[sub_resource type="Resource" id="Resource_s4ifj"]
+script = ExtResource("2_2ephn")
+device_id = &"ballista"
+kind = 5
+display_name_key = "DEVICE_BALLISTA"
+states = PackedStringArray("ready", "spent")
+initial_state = &"ready"
+requires_devices = PackedStringArray()
+requires_items = PackedStringArray()
+weapon = SubResource("Resource_xwufu")
+
+[sub_resource type="Resource" id="Resource_qemw4"]
+script = ExtResource("3_vw8ev")
+on_state = &"drawn"
+phase_index = 1
+
+[sub_resource type="Resource" id="Resource_lgx3h"]
+script = ExtResource("2_2ephn")
+device_id = &"sword_stone"
+kind = 1
+display_name_key = "DEVICE_SWORD"
+states = PackedStringArray("stuck", "drawn")
+initial_state = &"stuck"
+contestable = true
+hold_time = 4.0
+requires_devices = PackedStringArray()
+requires_items = PackedStringArray()
+effects = Array[ExtResource("3_vw8ev")]([SubResource("Resource_qemw4")])
+
+[sub_resource type="Resource" id="Resource_wr2p5"]
+script = ExtResource("5_go31t")
+arena_id = &"placeholder_colossus_plain"
+scene = "res://scenes/arenas/placeholder_colossus_plain.tscn"
+devices = Array[ExtResource("2_2ephn")]([SubResource("Resource_s4ifj"), SubResource("Resource_lgx3h")])
+
+[resource]
+script = ExtResource("6_4r3bq")
+encounter_id = &"placeholder_colossus_fight"
+actors = Array[ExtResource("1_vmr4e")]([SubResource("Resource_0yb0e")])
+arena = SubResource("Resource_wr2p5")
