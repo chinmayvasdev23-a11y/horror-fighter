@@ -1099,4 +1099,3 @@ func _capture_device(id: StringName, kind: ArenaDeviceDef.Kind, device_states: A
 	def.initial_state = StringName(device_states[0])
 	def.display_name_key = name_key
 	return def
-
