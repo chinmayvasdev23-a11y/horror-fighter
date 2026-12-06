@@ -34,6 +34,11 @@ const TIER_HEIGHTS := [[1.3, 1.5], [2.0, 4.0], [5.0, 12.0], [15.0, 1000.0]]
 @export var climb_zones: Array[ClimbZoneDef] = []
 @export var arm_groups: Array[ArmGroupDef] = []
 @export var motion_tracks: Array[MotionTrackDef] = []
+# The track the boss walks whenever it is free (S3.F3), from the start of the
+# fight; after a move, a stagger, a cinematic or a phase change it walks on
+# from where it stopped. Its root path is in arena space, so place the boss's
+# spawn at the path's first point. Empty = none (the move pool only).
+@export var idle_track: StringName = &""
 @export_file("*.tscn") var actor_scene: String = ""
 @export_file("*.tscn") var arena_scene: String = ""
 @export var dread_profile_id: StringName = &""
@@ -157,6 +162,12 @@ func validate() -> PackedStringArray:
 			errors.append("motion track %d is empty" % i)
 		else:
 			DataValidation.merge(errors, "motion track %d" % i, motion_tracks[i].validate())
+	if idle_track != &"":
+		var found: bool = false
+		for t: MotionTrackDef in motion_tracks:
+			if t != null and t.track_id == idle_track:
+				found = true
+		DataValidation.check(errors, found, "idle_track %s is not one of the motion tracks" % idle_track)
 	DataValidation.check(errors, override_fixed_tier >= -1 and override_fixed_tier <= 3, "override_fixed_tier must be -1 (off) or 0-3")
 	return errors
 

@@ -12,6 +12,10 @@ extends Resource
 # Root path in arena space; empty = the body stays where it is.
 @export var root_path: Curve3D
 @export var windows: Array[MotionWindowDef] = []
+# Armour while the track plays (S3.F3), in track time: a hit inside one is
+# resolved against it as against an action's armour window, so a stab does
+# not stagger a walking colossus off its track. Posture still counts.
+@export var armor_windows: Array[ArmorWindow] = []
 
 
 func windows_at(time: float) -> Array[MotionWindowDef]:
@@ -34,4 +38,21 @@ func validate() -> PackedStringArray:
 			continue
 		DataValidation.check(errors, w.end <= length + 0.0001, "window %d ends after the track (%.2f s)" % [i, length])
 		DataValidation.merge(errors, "window %d" % i, w.validate())
+	for i: int in armor_windows.size():
+		var a: ArmorWindow = armor_windows[i]
+		if a == null:
+			errors.append("armor window %d is empty" % i)
+			continue
+		errors.append_array(a.validate_window("armor window %d" % i, length))
+		DataValidation.check(errors, a.poise_bonus >= 0.0, "armor window %d has a negative poise_bonus" % i)
 	return errors
+
+
+# The armour window at `time` (track time, wrapped when the track loops), or
+# null.
+func armor_at(time: float) -> ArmorWindow:
+	var t: float = fposmod(time, length) if loop and length > 0.0 else time
+	for a: ArmorWindow in armor_windows:
+		if a != null and t >= a.start and t < a.end:
+			return a
+	return null

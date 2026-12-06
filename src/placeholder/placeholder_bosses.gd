@@ -23,6 +23,9 @@ const DUELIST_HEIGHT: float = 2.5
 const GIANT_HEIGHT: float = 10.0
 const SISTER_HEIGHT: float = 2.4
 const COLOSSUS_HEIGHT: float = 30.0
+# How far a climber's origin sits off the colossus's surface (its capsule's
+# radius).
+const CLIMBER_CLEARANCE: float = 0.35
 const CRAWLER_HEIGHT: float = 4.0
 
 const SWORD: StringName = &"sword_stone"
@@ -500,13 +503,30 @@ static func colossus() -> BossDefinition:
 	# the head, where the stab at the weak point is.
 	var rig: Node3D = MannequinFactory.colossus(COLOSSUS_HEIGHT)
 	boss.climb_zones = MannequinFactory.climb_zone_defs(rig)
-	rig.free()
 	for zone: ClimbZoneDef in boss.climb_zones:
 		zone.grip_cost = 8.0
 		zone.rest_spot = zone.zone_id == &"back" or zone.zone_id == &"head"
+		_fit_zone_to_box(zone, rig)
+	rig.free()
 	var tracks: Array[MotionTrackDef] = [_colossus_track(stomp, sweep, slam)]
 	boss.motion_tracks = tracks
+	# It walks its patrol whenever it is free (S3.F3).
+	boss.idle_track = &"colossus_patrol"
 	return boss
+
+
+# A zone on the bone's visible box (S3.F3): centred on the box, as long as it,
+# with its +Z face CLIMBER_CLEARANCE outside the box's surface, where the
+# climber's origin sits. The rig's own zones sit around the joint and inside
+# the box, so a climber hid inside the limb and the shins were out of reach
+# from the floor.
+static func _fit_zone_to_box(zone: ClimbZoneDef, rig: Node3D) -> void:
+	var box_node: MeshInstance3D = rig.get_node_or_null("Skeleton/Attach_%s/Box" % zone.bone) as MeshInstance3D
+	if box_node == null or not (box_node.mesh is BoxMesh):
+		return
+	var size: Vector3 = (box_node.mesh as BoxMesh).size
+	zone.offset = box_node.position
+	zone.half_extents = Vector3(minf(zone.half_extents.x, size.x * 0.5), maxf(zone.half_extents.y, size.y * 0.5 * 0.95), size.z * 0.5 + CLIMBER_CLEARANCE)
 
 
 # Twenty seconds on a loop: a walk with three attack windows (each as long as
@@ -523,7 +543,17 @@ static func _colossus_track(stomp: ActionDefinition, sweep: ActionDefinition, sl
 	path.add_point(Vector3(8.0, 0.0, 12.0))
 	path.add_point(Vector3(4.0, 0.0, 18.0))
 	path.add_point(Vector3(0.0, 0.0, 12.0))
+	# Back to the start, so the loop does not jump (S3.F3).
+	path.add_point(Vector3(0.0, 0.0, 0.0))
 	track.root_path = path
+	# No player attack staggers it off its walk (the heaviest has 40 poise);
+	# a posture break still stops it, as an opening (S3.F3).
+	var armor: ArmorWindow = ArmorWindow.new()
+	armor.start = 0.0
+	armor.end = 20.0
+	armor.poise_bonus = 60.0
+	var armors: Array[ArmorWindow] = [armor]
+	track.armor_windows = armors
 	var windows: Array[MotionWindowDef] = [
 		_window(MotionWindowDef.Kind.VULNERABLE, 0.0, 1.5),
 		_window(MotionWindowDef.Kind.VULNERABLE, 2.0, 5.0),
