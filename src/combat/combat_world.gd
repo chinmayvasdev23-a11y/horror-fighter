@@ -100,20 +100,26 @@ func _physics_process(delta: float) -> void:
 			a.place_climber()
 	_release_landed_climbers()
 	for r: HitResult in results:
-		hit_resolved.emit(r)
-		EventBus.hit_resolved.emit(r)
-		EventBus.post(&"hit", r.to_event())
-		var attacker: CombatActor = actor_by_id(r.attacker_id)
-		if attacker != null:
-			attacker.hit_dealt.emit(r)
-		var victim: CombatActor = actor_by_id(r.defender_id)
-		if victim != null:
-			victim.hit_taken.emit(r)
-		if r.part_broken:
-			EventBus.part_broken.emit(r.defender_id, r.part_id)
-			EventBus.post(&"part_broken", {"actor": r.defender_id, "part": r.part_id, "attacker": r.attacker_id})
-		if r.killed:
-			EventBus.actor_died.emit(r.defender_id)
+		report_hit(r)
+
+
+# Broadcasts one result on EventBus and on the actors involved: the step's own,
+# and those resolved outside it (a mounted weapon's shot, S3.15d).
+func report_hit(r: HitResult) -> void:
+	hit_resolved.emit(r)
+	EventBus.hit_resolved.emit(r)
+	EventBus.post(&"hit", r.to_event())
+	var attacker: CombatActor = actor_by_id(r.attacker_id)
+	if attacker != null:
+		attacker.hit_dealt.emit(r)
+	var victim: CombatActor = actor_by_id(r.defender_id)
+	if victim != null:
+		victim.hit_taken.emit(r)
+	if r.part_broken:
+		EventBus.part_broken.emit(r.defender_id, r.part_id)
+		EventBus.post(&"part_broken", {"actor": r.defender_id, "part": r.part_id, "attacker": r.attacker_id})
+	if r.killed:
+		EventBus.actor_died.emit(r.defender_id)
 
 
 func _line_of_sight(from: Vector3, to: Vector3) -> bool:

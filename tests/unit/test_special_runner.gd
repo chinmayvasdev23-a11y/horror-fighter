@@ -288,6 +288,7 @@ func test_bystanders_slow_and_invulnerability_outlasts_the_lock() -> void:
 	run_until_lock()
 	assert_almost(bc.clock.current_scale(), special.bystander_time_scale)
 	assert_almost(player.combatant.clock.lock_scale, 1.0, 0.0001, "the locked fighters are not slowed")
+	assert_almost(sim.lock_scale, special.bystander_time_scale, 0.0001, "projectiles and hazards too (S3.15d)")
 	# Something else speeds the bystander up during the lock (a trio member
 	# falls): the exit must keep that.
 	bc.clock.base_scale = 1.3
@@ -297,6 +298,7 @@ func test_bystanders_slow_and_invulnerability_outlasts_the_lock() -> void:
 			break
 	assert_false(runner.is_locked())
 	assert_almost(bc.clock.lock_scale, 1.0, 0.0001, "bystander clock restored")
+	assert_almost(sim.lock_scale, 1.0, 0.0001)
 	assert_almost(bc.clock.base_scale, 1.3, 0.0001, "a change made during the lock survives the exit")
 	assert_false(player.combatant.in_cinematic)
 	assert_true(player.combatant.cinematic_invulnerable, "invulnerable just after the exit")

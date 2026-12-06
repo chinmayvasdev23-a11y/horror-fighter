@@ -42,3 +42,9 @@ msgstr "Set the piece"
 
 msgid "DEVICE_BALLISTA"
 msgstr "Man the ballista"
+
+msgid "HUD_WEAPON_HINT"
+msgstr "%s: fire    %s: let go"
+
+msgid "HUD_WEAPON_RELOADING"
+msgstr "Reloading"

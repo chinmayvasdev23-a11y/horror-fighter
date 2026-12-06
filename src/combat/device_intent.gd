@@ -8,8 +8,14 @@ extends RefCounted
 # Requests, written by the brain.
 # Interact was pressed this step: start using the device in reach.
 var press: bool = false
-# Interact is held: keep working a hold device. Letting go ends the use.
+# Interact is held: keep working a hold device. Letting go ends the use. A
+# mounted weapon does not need it: a second press leaves the weapon (S3.15d).
 var hold: bool = false
+# On a mounted weapon: the aim stick (x = right, y = up, at most length 1),
+# read every step.
+var aim: Vector2 = Vector2.ZERO
+# On a mounted weapon: attack was pressed this step.
+var fire: bool = false
 
 # State, written by ArenaDevices.
 # The usable device within reach, empty when none (the brain lets a climb grab
@@ -23,3 +29,4 @@ var progress: float = 0.0
 
 func clear_requests() -> void:
 	press = false
+	fire = false

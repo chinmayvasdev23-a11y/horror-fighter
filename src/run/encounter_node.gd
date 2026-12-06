@@ -27,6 +27,8 @@ func bind(fight: Encounter, combat_world: CombatWorld) -> void:
 	encounter.actor_downed.connect(_on_actor_downed)
 	encounter.ended.connect(_on_ended)
 	encounter.arena_swap_started.connect(_on_arena_swap_started)
+	# A mounted weapon's hits go out like the combat step's own (S3.15d).
+	encounter.devices.weapons.shot_hit.connect(world.report_hit)
 
 
 func _physics_process(delta: float) -> void:
