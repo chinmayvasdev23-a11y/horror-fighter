@@ -235,7 +235,7 @@ Reach at the feet: in the S3.11 simulator (75 fights) the giant and the colossus
   - Not done from the card: no new feet move and no `vs_underfoot` tag (the stomp, kick and sweep already reach the ankle once they are not interrupted), so there is nothing new to see in `bosses_live_b`.
   - Searches: none. The step uses only project code (armour windows and the simulator's body radius), checked by the tests and the simulator.
 
-**S3.F3e Crawler on its path** · Opus · Fix (split from S3.F3c on 6 Dec 2026) · Needs: S3.F3 · Built, waiting for review
+**S3.F3e Crawler on its path** · Opus · Fix (split from S3.F3c on 6 Dec 2026) · Needs: S3.F3 · Done (6 Dec 2026, reviewed)
 The crawler crawls: a `SurfaceCrawlerDriver` on the vault's `CrawlPath` in the fight, so `vs_overhead` moves come up when it is above the player, and the drop lands where the telegraph showed. Tests: integration, the crawler reaches the ceiling and drops. Add the crawler on the ceiling to `bosses_live_b`; the reviewer looks at it.
 - As built (by Opus, the reviewer, 6 Dec 2026):
   - Data: `BossDefinition.crawl_path` names the arena `Path3D` the boss crawls (validated: long-limbed only, no hover band, no idle track). `BossDefinition.EFFECT_LET_GO` (`&"let_go"`) is the `effect_id` of an action that lets a crawling body fall. The placeholder crawler crawls `CrawlPath`.
