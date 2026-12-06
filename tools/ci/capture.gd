@@ -1479,6 +1479,70 @@ func _scenario_bosses_live_b() -> void:
 	await shot("hit_side")
 	side.queue_free()
 	await close(stage)
+	await _crawler_live()
+
+
+# S3.F3e: the crawler crawls its vault path in a fight, up the west wall and
+# onto the ceiling, and drops on a player standing under its run.
+func _crawler_live() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	var world: CombatWorld = CombatWorld.new()
+	stage.add_child(world)
+	var player: CombatActor = _standing_player(stage, Vector3(-3.0, 0.0, -4.5))
+	var brain: PlayerBrain = PlayerBrain.new(PlaceholderMoves.player_moveset(), player.combatant().defense.config)
+	player.fighter.brain = brain
+	player.combatant().health.set_max(100000.0, true)
+	var rig: CameraRig = CameraRig.new()
+	rig.target_path = NodePath("../Player")
+	stage.add_child(rig)
+	var presenter: EncounterPresenter = EncounterPresenter.new()
+	stage.add_child(presenter)
+	await frames(2)
+	var problems: PackedStringArray = await presenter.load_encounter(PlaceholderBosses.crawler_encounter(), PlaceholderBosses.roster(), world, player)
+	print("capture: bosses_live_b crawler loaded, problems %s" % str(problems))
+	var crawler: CombatActor = presenter.actors[&"boss"]
+	var driver: SurfaceCrawlerDriver = presenter.crawler_of(&"boss")
+	# From the south-east corner, low: the west wall, the ceiling and the player.
+	var side: Camera3D = look_from(stage, Vector3(7.0, 2.0, 7.0), Vector3(-4.0, 4.0, -5.5))
+	side.fov = 70.0
+	await physics(2 * 60)
+	await frames(4)
+	print("capture: bosses_live_b crawler on the wall at %s" % str(crawler.body.global_position))
+	await shot("crawler_wall_side")
+	var t: int = 0
+	while not (crawler.fighter.clinging and driver.crawler.up.y < -0.95) and t < 600:
+		await physics(1)
+		t += 1
+	await physics(10)
+	await frames(4)
+	print("capture: bosses_live_b crawler on the ceiling at %s, clinging %s" % [str(crawler.body.global_position), str(crawler.fighter.clinging)])
+	await shot("crawler_ceiling_side")
+	rig.camera.make_current()
+	await frames(6)
+	await shot("crawler_ceiling_game")
+	side.make_current()
+	t = 0
+	while not driver.is_dropping() and t < 900:
+		await physics(1)
+		t += 1
+	await physics(18)
+	await frames(2)
+	print("capture: bosses_live_b crawler falling at %s after %.1f s" % [str(crawler.body.global_position), float(t) / 60.0])
+	await shot("crawler_falling_side")
+	var hp: float = player.combatant().health.hp
+	t = 0
+	while player.combatant().health.hp >= hp and t < 120:
+		await physics(1)
+		t += 1
+	await frames(2)
+	print("capture: bosses_live_b crawler landed at %s, ring hit after %.2f s, player hp %.0f -> %.0f" % [str(crawler.body.global_position), float(t) / 60.0, hp, player.combatant().health.hp])
+	await shot("crawler_ring_side")
+	rig.camera.make_current()
+	await frames(6)
+	await shot("crawler_landed_game")
+	side.queue_free()
+	await close(stage)
 
 
 # The standing height of an encounter actor's boss.

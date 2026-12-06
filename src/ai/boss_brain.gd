@@ -74,6 +74,12 @@ const OVERHEAD_ELEVATION_DEG: float = 45.0
 # Strafes when nothing can be picked, in seconds.
 const STRAFE_MIN: float = 0.6
 const STRAFE_MAX: float = 1.4
+# A clinging boss with no overhead move to make waits this long, in seconds,
+# before it looks again (S3.F3e).
+const CLING_WAIT: float = 0.3
+# A clinging boss whose up axis has a world-up part below this hangs from a
+# ceiling, past the bend from the wall (about 25° from straight down).
+const CEILING_DOT: float = -0.9
 # Without an attack token the boss closes to this far outside the move's band.
 const HOLD_BACK_MARGIN: float = 1.5
 # How far outside its hover band a floating boss may drift before it rises or
@@ -158,6 +164,7 @@ var _base_posture_max: float = -1.0
 var _base_posture_regen: float = 1.0
 var _bound_executor: int = 0
 var _was_climbing: bool = false
+var _was_clinging: bool = false
 var _seen_device: StringName = &""
 var _seen_exposure: StringName = &""
 
@@ -372,6 +379,12 @@ func _decide(fighter: SimFighter, sim: CombatSimulation) -> void:
 	_handle_markers(fighter, target, exposed)
 	_run_arms(fighter, target, sdt)
 	_replan_on_change(c, target, exposed)
+	# Taking hold of a surface or letting go drops a plan made for the other
+	# (only while the body is free: a running drop plays out).
+	if fighter.clinging != _was_clinging:
+		_was_clinging = fighter.clinging
+		if not c.executor.is_running():
+			stack.clear()
 	if stack.is_empty():
 		_choose(fighter, target, exposed)
 	stack.tick(_goal_context(fighter, target))
@@ -459,6 +472,9 @@ func _choose(fighter: SimFighter, target: SimFighter, exposed: StringName) -> vo
 	if hover_max > 0.0 and not in_hover_band(fighter):
 		stack.push(HoverGoal.new(hover_min, hover_max, 0.0, 4.0))
 		return
+	if fighter.clinging:
+		_choose_clinging(fighter, target, exposed)
+		return
 	var context: MoveContext = move_context(fighter, target, exposed)
 	var pool: Array[BossMoveEntry] = _pool()
 	var entry: BossMoveEntry = MoveScorer.pick(pool, context, rng)
@@ -481,6 +497,29 @@ func _choose(fighter: SimFighter, target: SimFighter, exposed: StringName) -> vo
 			plan.append(ApproachGoal.new(entry.min_distance, entry.max_distance, 3.0))
 		plan.append(AttackGoal.new(entry.action))
 	plan.append(RecoverGoal.new(gap))
+	stack.push_sequence(plan)
+
+
+# On a wall or ceiling (S3.F3e) the crawler places the body: only vs_overhead
+# moves, started where it hangs, and no walking or circling while none fits.
+# They come only from a ceiling (its up axis pointing down): from a wall or a
+# bend a player in front is "overhead" in its own frame, but a drop from
+# there would land early and short of them.
+func _choose_clinging(fighter: SimFighter, target: SimFighter, exposed: StringName) -> void:
+	if fighter.xform.basis.y.normalized().y > CEILING_DOT:
+		stack.push(WaitGoal.new(CLING_WAIT))
+		return
+	var context: MoveContext = move_context(fighter, target, exposed)
+	var pool: Array[BossMoveEntry] = []
+	for e: BossMoveEntry in _pool():
+		if e != null and e.tags.has(MoveScorer.TAG_VS_OVERHEAD):
+			pool.append(e)
+	var entry: BossMoveEntry = MoveScorer.pick(pool, context, rng)
+	if entry == null or not _take_token(fighter):
+		stack.push(WaitGoal.new(CLING_WAIT))
+		return
+	move_chosen.emit(entry)
+	var plan: Array = [AttackGoal.new(entry.action), RecoverGoal.new(_idle_gap())]
 	stack.push_sequence(plan)
 
 

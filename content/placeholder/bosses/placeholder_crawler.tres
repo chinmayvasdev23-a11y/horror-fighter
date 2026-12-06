@@ -387,11 +387,13 @@ sweeps = Array[ExtResource("20_cw2h7")]([SubResource("Resource_m2sbu")])
 payload = SubResource("Resource_qknhj")
 freeze = SubResource("Resource_arb4f")
 telegraph = SubResource("Resource_lxwqs")
+effect_time = 0.2799999999999999
+effect_id = &"let_go"
 
 [sub_resource type="Resource" id="Resource_65lva"]
 script = ExtResource("9_5hj80")
 action = SubResource("Resource_m6nta")
-max_distance = 6.0
+max_distance = 4.5
 max_angle_deg = 180.0
 weight = 1.2
 cooldown = 5.0
@@ -420,13 +422,13 @@ end = 0.5
 
 [sub_resource type="Resource" id="Resource_qycge"]
 script = ExtResource("20_cw2h7")
-radius = 0.3
+radius = 0.4
 start_angle_deg = -60.0
 end_angle_deg = 60.0
 inner_radius = 0.35
 outer_radius = 5.0
-height = 1.0
-end_height = 1.0
+height = 6.8
+end_height = 6.8
 
 [sub_resource type="Resource" id="Resource_gic6w"]
 script = ExtResource("21_574x0")
@@ -490,3 +492,4 @@ lock_on_sockets = Array[ExtResource("4_gm2tq")]([SubResource("Resource_owoa5"), 
 hurt_capsules = Array[ExtResource("3_ptwuf")]([SubResource("Resource_l8k8b"), SubResource("Resource_th1p2"), SubResource("Resource_5c8w3")])
 walk_speed = 2.4
 strafe_speed = 2.0
+crawl_path = &"CrawlPath"
