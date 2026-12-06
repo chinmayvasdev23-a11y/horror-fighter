@@ -15,6 +15,9 @@ extends Node3D
 # - Climb camera (set_climb_frame): orbit in the tilt of the climbed zone,
 #   smoothed by ClimbFrame so the body can move hard without throwing the view.
 # - Device camera (set_device_view): blends to a mounted weapon's eye.
+# Cinematic shots (set_cinematic_shot, S3.7d): a fixed eye that keeps looking
+# at its target, laid over the orbit; end_cinematic() blends back. The orbit
+# goes on underneath (it follows the player), but ignores look input.
 
 const GROUP: StringName = &"camera_rig"
 
@@ -65,6 +68,17 @@ var _climb_up: Callable = Callable()
 var _device_eye: Callable = Callable()
 var _device_blend: float = 0.0
 var _last_eye: Transform3D = Transform3D.IDENTITY
+# The cinematic shot: its eye, look() -> Vector3 and FOV, and the pose the
+# blend started from. _shot_releasing blends back to the orbit.
+var _shot_active: bool = false
+var _shot_releasing: bool = false
+var _shot_eye: Vector3 = Vector3.ZERO
+var _shot_look: Callable = Callable()
+var _shot_fov: float = 60.0
+var _shot_from: Transform3D = Transform3D.IDENTITY
+var _shot_from_fov: float = 70.0
+var _shot_time: float = 0.0
+var _shot_blend: float = 0.0
 
 
 func _ready() -> void:
@@ -144,6 +158,46 @@ func device_blend() -> float:
 	return _device_blend
 
 
+# A cinematic shot: the camera goes to `eye` and looks at look() (re-read
+# every frame), blending over blend_time from what it shows now (0 = a cut).
+func set_cinematic_shot(eye: Vector3, look: Callable, fov: float, blend_time: float) -> void:
+	_start_blend(blend_time)
+	_shot_eye = eye
+	_shot_look = look
+	_shot_fov = fov
+	_shot_active = true
+	_shot_releasing = false
+
+
+# Blends back to the orbit over blend_time; nothing happens without a shot.
+func end_cinematic(blend_time: float = 0.25) -> void:
+	if not _shot_active or _shot_releasing:
+		return
+	_start_blend(blend_time)
+	_shot_releasing = true
+	if blend_time <= 0.0:
+		_shot_active = false
+
+
+# True while a shot (or its blend back) is on screen.
+func is_cinematic() -> bool:
+	return _shot_active
+
+
+# Where a shot's eye may be: pulled toward `from` when the world (the rig's
+# collision mask) is in the way. Call it from a physics step.
+func clear_eye(from: Vector3, eye: Vector3) -> Vector3:
+	if not is_inside_tree():
+		return eye
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, eye, collision_mask)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return eye
+	var at: Vector3 = hit["position"]
+	var back: Vector3 = from - at
+	return at + back.limit_length(0.35)
+
+
 func add_trauma(amount: float) -> void:
 	shake.add(amount)
 
@@ -210,6 +264,41 @@ func advance(delta: float) -> void:
 	var fov_scale: float = SettingsService.get_float("comfort/fov_effects")
 	camera.fov = SettingsService.get_float("display/fov") + (_fov_bonus + _fov_punch) * fov_scale
 	_apply_device_view(delta)
+	_apply_cinematic(delta, offset)
+
+
+func _start_blend(blend_time: float) -> void:
+	var live: bool = camera != null and camera.is_inside_tree()
+	_shot_from = camera.global_transform if live else Transform3D.IDENTITY
+	_shot_from_fov = camera.fov if live else base_fov
+	_shot_time = 0.0
+	_shot_blend = maxf(blend_time, 0.0)
+
+
+# Lays the shot (or the blend back to the orbit computed above) over the
+# camera. `shake_offset` keeps trauma shake on the shot.
+func _apply_cinematic(delta: float, shake_offset: Vector3) -> void:
+	if not _shot_active:
+		return
+	_shot_time += delta
+	var w: float = 1.0 if _shot_blend <= 0.0 else smoothstep(0.0, 1.0, clampf(_shot_time / _shot_blend, 0.0, 1.0))
+	var goal: Transform3D = camera.global_transform
+	var goal_fov: float = camera.fov
+	if not _shot_releasing:
+		goal = Transform3D(Basis.IDENTITY, _shot_eye)
+		var got: Variant = _shot_look.call() if _shot_look.is_valid() else null
+		var look: Vector3 = got if got is Vector3 else _shot_eye + Vector3.FORWARD
+		var toward: Vector3 = look - _shot_eye
+		if toward.length_squared() > 0.0001:
+			var up: Vector3 = Vector3.UP if absf(toward.normalized().y) < 0.99 else Vector3.FORWARD
+			goal.basis = Basis.looking_at(toward, up)
+		goal.basis = goal.basis * Basis.from_euler(shake_offset)
+		goal_fov = _shot_fov
+	camera.global_transform = _shot_from.interpolate_with(goal, w)
+	camera.fov = lerpf(_shot_from_fov, goal_fov, w)
+	if _shot_releasing and w >= 1.0:
+		_shot_active = false
+		_shot_releasing = false
 
 
 func _frame(delta: float) -> Basis:
@@ -245,6 +334,9 @@ func _apply_device_view(delta: float) -> void:
 
 
 func _free_look(delta: float) -> void:
+	if _shot_active and not _shot_releasing:
+		_mouse_delta = Vector2.ZERO
+		return
 	var look: Vector2 = Input.get_vector(InputActions.CAMERA_LEFT, InputActions.CAMERA_RIGHT, InputActions.CAMERA_DOWN, InputActions.CAMERA_UP)
 	var stick: float = SettingsService.get_float("gameplay/camera_sensitivity")
 	var mouse: float = SettingsService.get_float("gameplay/mouse_sensitivity")

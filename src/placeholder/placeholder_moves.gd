@@ -171,22 +171,187 @@ static func player_special() -> SpecialDefinition:
 	s.display_name_key = "SPECIAL_PLACEHOLDER"
 	s.owner_kind = SpecialDefinition.Owner.PLAYER
 	s.opener = a
-	s.full_sequence = _empty_sequence(&"player_special_full", 3.0)
-	s.snap_sequence = _empty_sequence(&"player_special_snap", 2.0)
 	var resonance: PromptWindow = PromptWindow.new()
 	resonance.kind = PromptWindow.Kind.RESONANCE
 	resonance.time = 1.2
 	resonance.action = InputActions.ATTACK_LIGHT
 	resonance.effect = 0.10
 	s.prompts.append(resonance)
+	s.full_sequence = _player_special_full(resonance)
+	s.snap_sequence = _player_special_snap()
 	return s
 
 
-static func _empty_sequence(id: StringName, length: float) -> CinematicSequence:
+# --- Special sequences (S3.7d) -----------------------------------------------
+# Shots are offsets from the combat anchor: the attacker's feet at the confirm,
+# facing -Z, so the victim stands near (0, 0, -1.6). Beats are WaitSteps, so
+# the timing stays in data and does not follow the clips' lengths (D-12). The
+# damage steps add up to 1.0: the whole climax (SpecialStage). Camera, clip and
+# prompt steps do not hold the chain up. `attacker`, `victim` and `resonance`
+# are the names SpecialStage and SpecialRunner resolve.
+
+static func _player_special_full(resonance: PromptWindow) -> CinematicSequence:
+	var q: CinematicSequence = _sequence_of(&"player_special_full", 3.0)
+	q.steps.append(_slow(&"impact", 0.35, 0.15))
+	q.steps.append(_shot(Vector3(4.0, 1.5, -0.4), &"victim", 52.0, 0.2))
+	q.steps.append(_clip(&"attacker", &"player_heavy"))
+	q.steps.append(_clip(&"victim", &"stagger"))
+	q.steps.append(_wait(0.55))
+	q.steps.append(_shot(Vector3(-3.0, 1.2, -3.4), &"attacker", 50.0, 0.0))
+	q.steps.append(_clip(&"attacker", &"player_special_opener"))
+	# The prompt opens at the resonance window's own time.
+	q.steps.append(_wait(resonance.time - 0.55))
+	q.steps.append(_ask(resonance.action, resonance.length, "PROMPT_RESONANCE", &"resonance"))
+	q.steps.append(_clip(&"attacker", &"player_light_3"))
+	q.steps.append(_wait(0.55))
+	q.steps.append(_climax(1.0))
+	q.steps.append(_shot(Vector3(3.8, 2.2, 1.4), &"victim", 55.0, 0.15))
+	q.steps.append(_clip(&"victim", &"hit_heavy"))
+	q.steps.append(_wait(1.0))
+	return q
+
+
+static func _player_special_snap() -> CinematicSequence:
+	var q: CinematicSequence = _sequence_of(&"player_special_snap", 2.0)
+	q.steps.append(_shot(Vector3(4.0, 1.5, -0.4), &"victim", 52.0, 0.1))
+	q.steps.append(_clip(&"attacker", &"player_light_3"))
+	q.steps.append(_clip(&"victim", &"stagger"))
+	q.steps.append(_wait(1.0))
+	q.steps.append(_climax(1.0))
+	q.steps.append(_clip(&"victim", &"hit_heavy"))
+	q.steps.append(_wait(1.0))
+	return q
+
+
+# The training dummy's special (S3.7d): a boss opener that winds up for 0.65 s
+# with armour (D-09), one brace prompt for the player, and a clash answer
+# (SpecialDefinition.clash_answer_time's default).
+static func dummy_special() -> SpecialDefinition:
+	var a: ActionDefinition = _attack(&"dummy_special_opener", ActionDefinition.Category.SPECIAL, PackedStringArray(["attack", "special"]), 1.5, 0.65, 0.77)
+	a.sweeps.append(_thrust(Vector3(0.0, 1.2, -0.4), Vector3(0.0, 1.2, -2.8), 1.2, 0.35))
+	a.payload.hp_damage = 18.0
+	a.payload.posture_damage = 30.0
+	a.payload.guard_stamina_cost = 35.0
+	a.payload.tier = HitPayload.Tier.HEAVY
+	a.freeze = FreezeConfig.heavy()
+	a.telegraph = _telegraph(TelegraphCue.Danger.PERILOUS, 0.65, 0.3, 0.15)
+	a.rotation_tracks.append(_turn(0.0, 0.5, 180.0))
+	a.block_recovery_add = 0.3
+	var armor: ArmorWindow = ArmorWindow.new()
+	armor.start = 0.133
+	armor.end = 0.77
+	armor.poise_bonus = 60.0
+	armor.damage_reduction = 0.25
+	a.armor_windows.append(armor)
+	a.move_speed = 2.5
+	a.move_start = 0.55
+	a.move_end = 0.77
+	var s: SpecialDefinition = SpecialDefinition.new()
+	s.special_id = &"dummy_special"
+	s.display_name_key = "SPECIAL_PLACEHOLDER"
+	s.owner_kind = SpecialDefinition.Owner.BOSS
+	s.opener = a
+	# The dummy builds no meter: its special is free to start.
+	s.meter_cost = 0.0
+	var brace: PromptWindow = PromptWindow.new()
+	brace.kind = PromptWindow.Kind.BRACE
+	brace.time = 0.8
+	brace.action = InputActions.GUARD
+	brace.effect = 0.28
+	s.prompts.append(brace)
+	s.full_sequence = _dummy_special_full(brace)
+	s.snap_sequence = _dummy_special_snap(brace)
+	return s
+
+
+static func _dummy_special_full(brace: PromptWindow) -> CinematicSequence:
+	var q: CinematicSequence = _sequence_of(&"dummy_special_full", 3.0)
+	q.steps.append(_slow(&"impact", 0.35, 0.15))
+	q.steps.append(_shot(Vector3(4.0, 1.6, -0.6), &"victim", 52.0, 0.2))
+	q.steps.append(_clip(&"attacker", &"dummy_special_opener"))
+	q.steps.append(_clip(&"victim", &"stagger"))
+	q.steps.append(_wait(brace.time))
+	q.steps.append(_ask(brace.action, brace.length, "PROMPT_BRACE", &"brace"))
+	q.steps.append(_shot(Vector3(-3.2, 1.9, -3.4), &"attacker", 52.0, 0.0))
+	q.steps.append(_clip(&"attacker", &"dummy_special_opener"))
+	q.steps.append(_wait(0.95))
+	q.steps.append(_climax(1.0, &"brace", brace.effect))
+	q.steps.append(_clip(&"victim", &"hit_heavy"))
+	q.steps.append(_wait(1.0))
+	return q
+
+
+static func _dummy_special_snap(brace: PromptWindow) -> CinematicSequence:
+	var q: CinematicSequence = _sequence_of(&"dummy_special_snap", 2.0)
+	q.steps.append(_shot(Vector3(4.0, 1.6, -0.6), &"victim", 52.0, 0.1))
+	q.steps.append(_clip(&"attacker", &"dummy_special_opener"))
+	q.steps.append(_clip(&"victim", &"stagger"))
+	q.steps.append(_wait(0.45))
+	q.steps.append(_ask(brace.action, brace.length, "PROMPT_BRACE", &"brace"))
+	q.steps.append(_wait(0.4))
+	q.steps.append(_climax(1.0, &"brace", brace.effect))
+	q.steps.append(_clip(&"victim", &"hit_heavy"))
+	q.steps.append(_wait(0.9))
+	return q
+
+
+static func _sequence_of(id: StringName, length: float) -> CinematicSequence:
 	var q: CinematicSequence = CinematicSequence.new()
 	q.sequence_id = id
 	q.nominal_duration = length
 	return q
+
+
+static func _wait(seconds: float) -> WaitStep:
+	var w: WaitStep = WaitStep.new()
+	w.seconds = seconds
+	return w
+
+
+static func _shot(offset: Vector3, look_at_actor: StringName, fov: float, blend: float) -> CameraShotStep:
+	var s: CameraShotStep = CameraShotStep.new()
+	s.offset = offset
+	s.look_at_actor = look_at_actor
+	s.fov = fov
+	s.blend_time = blend
+	s.wait_for_completion = false
+	return s
+
+
+static func _clip(actor: StringName, clip: StringName) -> PlayAnimationStep:
+	var p: PlayAnimationStep = PlayAnimationStep.new()
+	p.actor = actor
+	p.clip = clip
+	p.wait_for_completion = false
+	return p
+
+
+static func _slow(id: StringName, scale: float, duration: float) -> TimeScaleStep:
+	var t: TimeScaleStep = TimeScaleStep.new()
+	t.request_id = id
+	t.scale = scale
+	t.duration = duration
+	t.wait_for_completion = false
+	return t
+
+
+static func _ask(action: StringName, window: float, caption_key: String, result_id: StringName) -> PromptStep:
+	var p: PromptStep = PromptStep.new()
+	p.action = action
+	p.window = window
+	p.caption_key = caption_key
+	p.result_id = result_id
+	return p
+
+
+static func _climax(share: float, brace_result: StringName = &"", brace_reduction: float = 0.0) -> DamageStep:
+	var d: DamageStep = DamageStep.new()
+	d.source = &"attacker"
+	d.target = &"victim"
+	d.max_hp_share = share
+	d.brace_result = brace_result
+	d.brace_reduction = brace_reduction
+	return d
 
 
 static func player_moveset() -> MovesetDefinition:
