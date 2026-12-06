@@ -189,7 +189,7 @@ func _build_player() -> void:
 
 func _on_attached(climber_id: StringName, _owner_id: StringName, _zone_id: StringName) -> void:
 	if climber_id == &"player":
-		rig.set_climb_frame(_climb_up)
+		rig.set_climb_frame(_climb_up, _climb_face)
 
 
 func _on_detached(climber_id: StringName, _owner_id: StringName, _reason: ClimbCoordinator.DetachReason) -> void:
@@ -199,6 +199,11 @@ func _on_detached(climber_id: StringName, _owner_id: StringName, _reason: ClimbC
 
 func _climb_up() -> Vector3:
 	return world.climbing.climbed_zone_world(&"player").basis.y
+
+
+# The climber faces into the zone's +Z face (S3.F3b: the rig turns behind them).
+func _climb_face() -> Vector3:
+	return -world.climbing.climbed_zone_world(&"player").basis.z
 
 
 func _build_environment() -> void:

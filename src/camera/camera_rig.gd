@@ -14,6 +14,10 @@ extends Node3D
 #   pull-back. Overhead targets widen the pitch range downward.
 # - Climb camera (set_climb_frame): orbit in the tilt of the climbed zone,
 #   smoothed by ClimbFrame so the body can move hard without throwing the view.
+#   With a face provider (S3.F3b) the rig also turns behind the climber, to
+#   look along the direction they face into the surface: eased on the grab,
+#   and again whenever the climbed body turns under them, after the player
+#   has left the look stick alone for climb_recenter_delay seconds.
 # - Device camera (set_device_view): blends to a mounted weapon's eye.
 # Cinematic shots (set_cinematic_shot, S3.7d): a fixed eye that keeps looking
 # at its target, laid over the orbit; end_cinematic() blends back. The orbit
@@ -37,6 +41,10 @@ const GROUP: StringName = &"camera_rig"
 # smoothed, so a slower solve does not show.
 @export var framing_interval: float = 0.05
 @export var device_blend_time: float = 0.25
+# Climbing: half-life of the turn behind the climber, and how long the look
+# input must rest before the rig turns back behind them.
+@export var climb_face_half_life: float = 0.3
+@export var climb_recenter_delay: float = 1.2
 @export_flags_3d_physics var collision_mask: int = 1 | (1 << 4)
 
 var yaw: float = 0.0
@@ -63,6 +71,11 @@ var _want_fov_bonus: float = 0.0
 var _framing_timer: float = 0.0
 # climb_frame() -> Vector3: the climbed zone's up direction in world space.
 var _climb_up: Callable = Callable()
+# climb_face() -> Vector3: the direction the climber faces (into the climbed
+# surface) in world space; empty = keep the player's yaw.
+var _climb_face: Callable = Callable()
+# Seconds since the last look input (stick or mouse).
+var _look_idle: float = 1000.0
 # device_eye() -> Transform3D: where the camera sits on a mounted weapon,
 # looking along -Z.
 var _device_eye: Callable = Callable()
@@ -129,14 +142,20 @@ func is_locked() -> bool:
 
 
 # While the player climbs: provider() returns the climbed zone's up vector
-# in world space (from CombatActor.climb_zone_world(zone).basis.y).
-func set_climb_frame(provider: Callable) -> void:
+# in world space (from CombatActor.climb_zone_world(zone).basis.y), and
+# face() the direction the climber faces into the surface (the zone's -Z,
+# whose +Z face is climbed). Without face() the rig keeps the player's yaw.
+func set_climb_frame(provider: Callable, face: Callable = Callable()) -> void:
 	_climb_up = provider
+	_climb_face = face
+	# The grab turns the camera behind the climber even mid-orbit.
+	_look_idle = climb_recenter_delay
 	climb.reset(global_basis * Basis(Vector3.UP, -yaw))
 
 
 func clear_climb_frame() -> void:
 	_climb_up = Callable()
+	_climb_face = Callable()
 
 
 func is_climbing() -> bool:
@@ -251,6 +270,7 @@ func advance(delta: float) -> void:
 		_want_raise = 0.0
 		_want_fov_bonus = 0.0
 		_free_look(delta)
+		_face_climb(frame, delta)
 	else:
 		_lock_look(lock, frame, target, delta)
 	_arm.spring_length = lerpf(_arm.spring_length, _want_arm, _blend(0.15, delta))
@@ -342,6 +362,10 @@ func _free_look(delta: float) -> void:
 	var mouse: float = SettingsService.get_float("gameplay/mouse_sensitivity")
 	var invert_x: float = -1.0 if SettingsService.get_bool("gameplay/camera_invert_x") else 1.0
 	var invert_y: float = -1.0 if SettingsService.get_bool("gameplay/camera_invert_y") else 1.0
+	if look.length_squared() > 0.0001 or _mouse_delta.length_squared() > 0.0:
+		_look_idle = 0.0
+	else:
+		_look_idle += delta
 	yaw -= deg_to_rad(look.x * stick_speed_deg * stick * delta + _mouse_delta.x * mouse_degrees_per_pixel * mouse) * invert_x
 	pitch -= deg_to_rad(look.y * stick_speed_deg * stick * delta) * invert_y
 	pitch += deg_to_rad(_mouse_delta.y * mouse_degrees_per_pixel * mouse) * invert_y
@@ -353,6 +377,33 @@ func _free_look(delta: float) -> void:
 			pitch = low
 	pitch = clampf(pitch, minf(pitch, low), deg_to_rad(pitch_max_deg))
 	_mouse_delta = Vector2.ZERO
+
+
+# The yaw (in the rig's frame) that puts the camera behind the climber, or
+# NAN when there is none: not climbing, no face provider, or a face that
+# points along the frame's up (a ceiling seen from below).
+func climb_face_yaw(frame: Basis) -> float:
+	if not _climb_up.is_valid() or not _climb_face.is_valid():
+		return NAN
+	var got: Variant = _climb_face.call()
+	if not got is Vector3:
+		return NAN
+	var world_face: Vector3 = got
+	var f: Vector3 = frame.transposed() * world_face
+	if Vector2(f.x, f.z).length() < 0.2 * maxf(f.length(), 0.0001):
+		return NAN
+	return atan2(-f.x, -f.z)
+
+
+# Free look while climbing: eases the yaw behind the climber unless the
+# player is orbiting (look input in the last climb_recenter_delay seconds).
+func _face_climb(frame: Basis, delta: float) -> void:
+	if _look_idle < climb_recenter_delay:
+		return
+	var want: float = climb_face_yaw(frame)
+	if is_nan(want):
+		return
+	yaw = lerp_angle(yaw, want, _blend(climb_face_half_life, delta))
 
 
 func _lock_look(lock: Dictionary, frame: Basis, target: Node3D, delta: float) -> void:

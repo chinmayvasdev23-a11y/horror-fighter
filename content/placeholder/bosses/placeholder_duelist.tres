@@ -1106,3 +1106,5 @@ scale_tier = 0
 height = 2.5
 lock_on_sockets = Array[ExtResource("4_3gahb")]([SubResource("Resource_mm32v"), SubResource("Resource_is0lb")])
 hurt_capsules = Array[ExtResource("3_57cor")]([SubResource("Resource_kluew"), SubResource("Resource_q2pja"), SubResource("Resource_rt472")])
+walk_speed = 2.6
+strafe_speed = 1.8

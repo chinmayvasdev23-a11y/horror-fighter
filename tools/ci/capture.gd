@@ -1400,8 +1400,9 @@ func _scenario_bosses_live() -> void:
 	var face: Vector3 = zw * Vector3(0.0, -shin.half_extents.y, shin.half_extents.z)
 	var out: Vector3 = zw.basis.z.normalized() * 0.3
 	player.teleport(Transform3D(Basis.IDENTITY, Vector3(face.x + out.x, 0.0, face.z + out.z)))
-	# The camera behind the climber, as a player would turn it.
-	rig.yaw = atan2(out.x, out.z)
+	# The camera side-on to the shin: the rig turns behind the climber on the
+	# grab by itself (S3.F3b).
+	rig.yaw = atan2(out.x, out.z) + PI * 0.5
 	brain.intent.press(InputActions.INTERACT)
 	await physics(2)
 	brain.intent.move = Vector2(0.0, 1.0)
@@ -1427,6 +1428,56 @@ func _scenario_bosses_live() -> void:
 	await frames(6)
 	await shot("riding_game")
 	wide.queue_free()
+	await close(stage)
+
+
+# S3.F3b: the robed sisters float in their band (0.4-0.7 m) in a live fight,
+# and one of them attacks a standing player.
+func _scenario_bosses_live_b() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	var world: CombatWorld = CombatWorld.new()
+	stage.add_child(world)
+	var player: CombatActor = _standing_player(stage, Vector3(0.0, 0.0, 3.0))
+	var brain: PlayerBrain = PlayerBrain.new(PlaceholderMoves.player_moveset(), player.combatant().defense.config)
+	player.fighter.brain = brain
+	var rig: CameraRig = CameraRig.new()
+	rig.target_path = NodePath("../Player")
+	stage.add_child(rig)
+	var presenter: EncounterPresenter = EncounterPresenter.new()
+	stage.add_child(presenter)
+	await frames(2)
+	var problems: PackedStringArray = await presenter.load_encounter(PlaceholderBosses.trio_encounter(), PlaceholderBosses.roster(), world, player)
+	print("capture: bosses_live_b loaded, problems %s" % str(problems))
+	# Low and side-on, so the gap under the robes shows against the floor.
+	var side: Camera3D = look_from(stage, Vector3(9.0, 0.9, 1.0), Vector3(0.0, 0.9, -1.0))
+	await physics(4)
+	await frames(4)
+	await shot("start_side")
+	await physics(90)
+	await frames(4)
+	var keys: Array[StringName] = [&"sister_a", &"sister_b", &"sister_c"]
+	var heights: PackedStringArray = PackedStringArray()
+	for key: StringName in keys:
+		heights.append("%s %.2f" % [key, presenter.actors[key].body.global_position.y])
+	print("capture: bosses_live_b floating: %s" % ", ".join(heights))
+	await shot("floating_side")
+	rig.camera.make_current()
+	await frames(6)
+	await shot("floating_game")
+	# Wait for a sister's attack to land on the standing player.
+	var hp: float = player.combatant().health.hp
+	var t: int = 0
+	while player.combatant().health.hp >= hp and t < 900:
+		await physics(1)
+		t += 1
+	print("capture: bosses_live_b hit after %.1f s, player hp %.0f -> %.0f" % [float(t) / 60.0, hp, player.combatant().health.hp])
+	await frames(2)
+	await shot("hit_game")
+	side.make_current()
+	await frames(4)
+	await shot("hit_side")
+	side.queue_free()
 	await close(stage)
 
 
