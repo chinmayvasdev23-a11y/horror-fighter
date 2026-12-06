@@ -1029,3 +1029,99 @@ func _capture_device(id: StringName, kind: ArenaDeviceDef.Kind, device_states: A
 	def.initial_state = StringName(device_states[0])
 	def.display_name_key = name_key
 	return def
+
+
+# Arena cover (S3.15c): a breakable pillar and a low wall between the player and
+# the keeper. Its sweep stops at the pillar, the second one brings the pillar
+# down, the next lands; behind the wall it stops too. Last, the device prompt in
+# its default place, below the player.
+func _scenario_cover() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	var arena: Node3D = _plain_arena(stage)
+	var pillar: ArenaDeviceDef = _capture_device(&"pillar", ArenaDeviceDef.Kind.COVER, ["whole", "broken"], "")
+	pillar.max_hp = 24.0
+	var wall: ArenaDeviceDef = _capture_device(&"wall", ArenaDeviceDef.Kind.COVER, ["whole"], "")
+	var lever: ArenaDeviceDef = _capture_device(&"lever", ArenaDeviceDef.Kind.SWITCH, ["off", "on"], "DEVICE_LEVER")
+	var places: Dictionary = {&"pillar": Vector3(0.0, 0.0, 0.0), &"wall": Vector3(4.0, 0.0, 0.0), &"lever": Vector3(-4.0, 0.0, 1.0)}
+	var sizes: Dictionary = {&"pillar": Vector3(0.8, 2.8, 0.8), &"wall": Vector3(2.4, 1.25, 0.35)}
+	for key: Variant in places.keys():
+		var node: ArenaDevice = ArenaDevice.new()
+		node.device_id = key
+		node.position = places[key]
+		if sizes.has(key):
+			node.cover_size = sizes[key]
+		arena.add_child(node)
+	var definition: ArenaDefinition = ArenaDefinition.new()
+	definition.arena_id = &"capture_cover"
+	definition.devices = [pillar, wall, lever]
+	var actor: EncounterActorDef = EncounterActorDef.new()
+	actor.actor_key = &"keeper"
+	actor.boss_id = &"sister"
+	actor.spawn_offset = Vector3(0.0, 0.0, -9.0)
+	var fight: EncounterDefinition = EncounterDefinition.new()
+	fight.encounter_id = &"capture_cover"
+	fight.arena = definition
+	fight.actors = [actor]
+
+	var world: CombatWorld = CombatWorld.new()
+	stage.add_child(world)
+	var player: CombatActor = _standing_player(stage, Vector3(0.0, 0.0, 1.4))
+	player.fighter.brain = PlayerBrain.new(PlaceholderMoves.player_moveset(), player.combatant().defense.config)
+	var camera: Camera3D = look_from(stage, Vector3(6.2, 3.2, 3.6), Vector3(0.2, 1.0, -0.2))
+	var presenter: EncounterPresenter = EncounterPresenter.new()
+	stage.add_child(presenter)
+	await frames(2)
+	await presenter.load_encounter(fight, {&"sister": _sister()}, world, player, arena)
+	var encounter: Encounter = presenter.encounter
+	encounter.brain_of(&"keeper").held = true
+	var keeper: CombatActor = world.actor_by_id(&"keeper")
+	keeper.teleport(Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -1.4)))
+	await physics(20)
+	await frames(4)
+	_report_cover(encounter, world, player, "behind the pillar")
+	await shot("behind_pillar")
+	await _capture_sweep(keeper, "swing_at_pillar")
+	_report_cover(encounter, world, player, "after one sweep")
+	await _capture_sweep(keeper, "pillar_breaks")
+	_report_cover(encounter, world, player, "after two sweeps")
+	await shot("pillar_broken")
+	await _capture_sweep(keeper, "swing_with_it_gone")
+	_report_cover(encounter, world, player, "after three sweeps")
+
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(4.0, 0.0, 1.0)))
+	keeper.teleport(Transform3D(Basis(Vector3.UP, PI), Vector3(4.0, 0.0, -1.3)))
+	camera.look_at_from_position(Vector3(9.6, 2.8, 2.6), Vector3(4.0, 0.9, -0.2), Vector3.UP)
+	await physics(40)
+	await _capture_sweep(keeper, "swing_at_wall")
+	_report_cover(encounter, world, player, "behind the wall")
+
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(-4.0, 0.0, 2.2)))
+	keeper.teleport(Transform3D(Basis(Vector3.UP, PI), Vector3(-4.0, 0.0, -4.0)))
+	camera.look_at_from_position(Vector3(-4.0, 2.6, 6.0), Vector3(-4.0, 1.2, 0.0), Vector3.UP)
+	await physics(20)
+	await frames(4)
+	await shot("prompt_below_player")
+	await close(stage)
+
+
+# One sweep of the keeper's, with a shot in the middle of its active window.
+func _capture_sweep(keeper: CombatActor, label: String) -> void:
+	var combatant: Combatant = keeper.combatant()
+	combatant.start_action(PlaceholderMoves.dummy_sweep())
+	for i: int in 120:
+		await physics(1)
+		if combatant.executor.time >= 0.57:
+			break
+	await shot(label)
+	for i: int in 240:
+		await physics(1)
+		if not combatant.executor.is_running():
+			break
+	await physics(20)
+
+
+func _report_cover(encounter: Encounter, world: CombatWorld, player: CombatActor, when: String) -> void:
+	var boss: SimFighter = encounter.fighter(&"keeper")
+	var seen: bool = encounter.brain_of(&"keeper").fairness.can_see(boss, player.fighter, world.sim.los_check)
+	print("capture: cover %s: player hp %.0f, boss sees player %s, pillar %s hp %.0f" % [when, player.combatant().health.hp, str(seen), encounter.devices.state_of(&"pillar"), encounter.devices.hp(&"pillar")])

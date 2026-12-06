@@ -191,6 +191,8 @@ func start(player: SimFighter, snapshot: EncounterSnapshot = null) -> PackedStri
 	if not errors.is_empty():
 		return errors
 	_player = player
+	# Cover stops attacks for as long as this fight's devices live.
+	sim.cover_check = devices.cover_clear
 	_release_player()
 	if snapshot != null:
 		_restore(snapshot)

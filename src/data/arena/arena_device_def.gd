@@ -8,7 +8,9 @@ extends Resource
 # ignores it (S3.4) until it is revealed. requires_devices must be in their
 # required state ("device_id:state") and requires_items collected before the
 # device can be used (combined devices). contestable devices can be
-# interrupted by the boss while the player works them.
+# interrupted by the boss while the player works them. A COVER stops sight and
+# attacks until it is in its last state (one state: always); with max_hp above 0
+# it can be broken (S3.15c) and needs a second state to break to.
 
 enum Kind { SWITCH, PULL_HOLD, BREAKABLE, COVER, COMBINE_SLOT, MOUNTED_WEAPON }
 enum Reveal { NONE, ACTION, HIT, STORY_FLAG, ITEM }
@@ -53,6 +55,9 @@ func validate() -> PackedStringArray:
 		DataValidation.check(errors, hold_time > 0.0, "PULL_HOLD needs hold_time above 0")
 	if kind == Kind.BREAKABLE:
 		DataValidation.check(errors, max_hp > 0.0, "BREAKABLE needs max_hp above 0")
+	if kind == Kind.COVER:
+		DataValidation.check(errors, max_hp >= 0.0, "max_hp cannot be negative")
+		DataValidation.check(errors, max_hp <= 0.0 or states.size() >= 2, "a breakable COVER needs at least 2 states")
 	if kind == Kind.MOUNTED_WEAPON:
 		DataValidation.check(errors, weapon != null, "MOUNTED_WEAPON needs weapon")
 		if weapon != null:
