@@ -21,10 +21,20 @@ const _BASE_HEIGHT: float = 1.8
 # Share of a humanoid's height from the pelvis to the top of the head.
 const _UPPER_SHARE: float = 0.467
 const DEFAULT_COLOR: Color = Color(0.8, 0.78, 0.72)
+# The player's mannequin (S3.F3d): a darker slate blue, so the climber reads
+# against a bone-white boss. With the same albedo, a climber's back and the
+# climbed face share their normal and their shadow, so they drew in exactly
+# the same grey and the climber vanished into the limb.
+const PLAYER_COLOR: Color = Color(0.3, 0.4, 0.55)
 
 
 static func humanoid(height: float = 1.8) -> Node3D:
 	return build(height)
+
+
+# The player's body: a humanoid in PLAYER_COLOR.
+static func player(height: float = 1.8) -> Node3D:
+	return build(height, 1.0, 1.0, PLAYER_COLOR)
 
 
 static func giant(height: float = 9.0) -> Node3D:

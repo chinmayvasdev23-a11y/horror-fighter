@@ -68,7 +68,7 @@ func _ready() -> void:
 	player_body = _build_fighter_body("Player", PLAYER_START, Vector3(0.0, 0.0, -1.0), 0.35, 1.8, Color(0.85, 0.82, 0.76), LAYER_PLAYER, [LAYER_WORLD, LAYER_BOSS])
 	(player_body.get_node("Visual") as MeshInstance3D).visible = false
 	(player_body.get_node("Facing") as Node3D).visible = false
-	var player_rig: Dictionary = MannequinSetup.attach(player_body, MannequinFactory.humanoid(), ProceduralClips.default_actions(), false)
+	var player_rig: Dictionary = MannequinSetup.attach(player_body, MannequinFactory.player(), ProceduralClips.default_actions(), false)
 	player_actor = _attach_actor(player_body, &"player", 0, true, PlaceholderMoves.player_stats(), PlaceholderMoves.player_hurt_capsules())
 	_start_animation(player_actor, player_rig)
 	player_actor.socket_offsets = {&"torso": Vector3(0.0, 1.2, 0.0)}
