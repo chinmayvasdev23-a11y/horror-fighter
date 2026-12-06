@@ -1318,3 +1318,52 @@ func _scenario_ballista() -> void:
 	print("capture: ballista left, using '%s', body visible %s" % [brain.device.using, str(player.body.visible)])
 	await shot("left")
 	await close(stage)
+
+
+# The five placeholder bosses (S3.10), each loaded through the encounter
+# presenter into its own arena scene with its bosses held still: the game
+# camera's framing, then a wide fixed camera from the side. The duelist, giant
+# (and its second arena, shown as a second fixed shot), sisters, colossus
+# (with its ballista and sword) and crawler.
+func _scenario_bosses() -> void:
+	var roster: Dictionary = PlaceholderBosses.roster()
+	for definition: EncounterDefinition in PlaceholderBosses.all_encounters():
+		var label: String = String(definition.encounter_id).trim_prefix("placeholder_").trim_suffix("_fight")
+		var stage: Node3D = Node3D.new()
+		add_child(stage)
+		var world: CombatWorld = CombatWorld.new()
+		stage.add_child(world)
+		var player: CombatActor = _standing_player(stage, Vector3(0.0, 0.0, 4.0))
+		var brain: PlayerBrain = PlayerBrain.new(PlaceholderMoves.player_moveset(), player.combatant().defense.config)
+		player.fighter.brain = brain
+		var rig: CameraRig = CameraRig.new()
+		rig.target_path = NodePath("../Player")
+		stage.add_child(rig)
+		var presenter: EncounterPresenter = EncounterPresenter.new()
+		stage.add_child(presenter)
+		await frames(2)
+		var problems: PackedStringArray = await presenter.load_encounter(definition, roster, world, player)
+		print("capture: bosses %s loaded, problems %s" % [label, str(problems)])
+		var tallest: float = 0.0
+		var centre: Vector3 = Vector3.ZERO
+		for key: StringName in presenter.encounter.spawned_actors():
+			presenter.encounter.brain_of(key).held = true
+			var body_node: Node3D = presenter.actors[key].body
+			centre += body_node.global_position
+			tallest = maxf(tallest, roster_height(roster, definition, key))
+		centre /= float(presenter.encounter.spawned_actors().size())
+		await physics(20)
+		await frames(6)
+		await shot("%s_game" % label)
+		var reach: float = maxf(tallest * 1.4, 8.0)
+		var wide: Camera3D = look_from(stage, centre + Vector3(reach * 0.9, tallest * 0.35 + 1.5, reach * 1.1), centre + Vector3(0.0, tallest * 0.4, 0.0))
+		await frames(6)
+		await shot("%s_wide" % label)
+		wide.queue_free()
+		await close(stage)
+
+
+# The standing height of an encounter actor's boss.
+func roster_height(roster: Dictionary, definition: EncounterDefinition, key: StringName) -> float:
+	var boss: BossDefinition = roster[definition.actor(key).boss_id]
+	return boss.height

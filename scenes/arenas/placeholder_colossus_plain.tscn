@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/presentation/arena_device.gd" id="1_pe33w"]
+
+[sub_resource type="Environment" id="Environment_wdaps"]
+background_mode = 1
+background_color = Color(0.05, 0.05, 0.07, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.3, 0.3, 0.36, 1)
+ambient_light_energy = 0.7
+fog_enabled = true
+fog_light_color = Color(0.05, 0.05, 0.07, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_iq3gr"]
+size = Vector3(240, 1, 240)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pao7r"]
+albedo_color = Color(0.221, 0.221, 0.2374, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_dxrad"]
+material = SubResource("StandardMaterial3D_pao7r")
+size = Vector3(240, 1, 240)
+
+[node name="PlaceholderColossusPlain" type="Node3D" unique_id=1510365059]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1161859993]
+environment = SubResource("Environment_wdaps")
+
+[node name="Moon" type="DirectionalLight3D" parent="." unique_id=1062653954]
+transform = Transform3D(0.8660254, -0.38302222, 0.32139382, 0, 0.64278764, 0.76604444, -0.5, -0.66341394, 0.5566704, 0, 0, 0)
+light_energy = 0.8
+shadow_enabled = true
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=168424895]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Floor" unique_id=1556814045]
+shape = SubResource("BoxShape3D_iq3gr")
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor" unique_id=1636781138]
+mesh = SubResource("BoxMesh_dxrad")
+
+[node name="PlayerSpawn" type="Marker3D" parent="." unique_id=259654450]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 20)
+
+[node name="BossAnchor" type="Marker3D" parent="." unique_id=1866220313]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -20)
+
+[node name="Ballista" type="Node3D" parent="." unique_id=1973717972]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 10)
+script = ExtResource("1_pe33w")
+device_id = &"ballista"
+
+[node name="SwordStone" type="Node3D" parent="." unique_id=1896185310]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 0)
+script = ExtResource("1_pe33w")
+device_id = &"sword_stone"

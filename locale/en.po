@@ -48,3 +48,24 @@ msgstr "%s: fire    %s: let go"
 
 msgid "HUD_WEAPON_RELOADING"
 msgstr "Reloading"
+
+msgid "BOSS_PLACEHOLDER_DUELIST"
+msgstr "The Duelist"
+
+msgid "BOSS_PLACEHOLDER_GIANT"
+msgstr "The Giant"
+
+msgid "BOSS_PLACEHOLDER_SISTER"
+msgstr "The Veiled Sisters"
+
+msgid "BOSS_PLACEHOLDER_COLOSSUS"
+msgstr "The Colossus"
+
+msgid "BOSS_PLACEHOLDER_CRAWLER"
+msgstr "The Crawler"
+
+msgid "PART_PLACEHOLDER_CREST"
+msgstr "Crest"
+
+msgid "PART_PLACEHOLDER_PAULDRON"
+msgstr "Shoulder plate"

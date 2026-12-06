@@ -57,11 +57,21 @@ func _initialize() -> void:
 				print("  ERROR encounter %s: boss %s has no BossDefinition in content/" % [enc.encounter_id, id])
 				problems += 1
 		problems += _check_triggers(enc, boss_defs)
+		problems += _report(ContentChecks.encounter_scene_problems(enc))
+	for boss_key: Variant in boss_defs.keys():
+		problems += _report(ContentChecks.boss_scene_problems(boss_defs[boss_key] as BossDefinition))
 	for rc: RunConfig in run_configs:
 		if bosses > 0 and bosses < rc.minimum_roster():
 			print("  WARN  roster has %d bosses; the longest run needs at least %d" % [bosses, rc.minimum_roster()])
 	print("validate_content: %d files, %d problem(s)" % [files.size(), problems])
 	quit(1 if problems > 0 else 0)
+
+
+# Prints each problem and returns how many there were.
+func _report(found: PackedStringArray) -> int:
+	for line: String in found:
+		print("  ERROR %s" % line)
+	return found.size()
 
 
 # A trigger's phase must exist on every actor it can reach.
