@@ -184,3 +184,29 @@ func test_the_climb_camera_turns_behind_the_climber_and_lets_the_player_orbit() 
 		waited += tree.root.get_process_delta_time()
 	assert_true(brain.climb.climbing, "still on after the orbit")
 	assert_lt(heading_error_deg(), 15.0, "then turns back behind the climber")
+
+
+# S3.F3d: the drawn shin is where the climb reads it, and the climber is
+# outside its face. (The climber vanished in the bosses_live capture because
+# both bodies shared one albedo, not because the pose differed; the player's
+# mannequin now has its own colour, see test_mannequin.)
+func test_the_drawn_shin_matches_the_climb_zone_while_it_walks() -> void:
+	await open()
+	await physics(30)
+	await grab_shin()
+	assert_true(brain.climb.climbing, "grabbed the shin")
+	var box: MeshInstance3D = colossus().body.find_child("Attach_shin_l", true, false).get_node("Box") as MeshInstance3D
+	assert_not_null(box, "the shin has a drawn box")
+	var size: Vector3 = (box.mesh as BoxMesh).size
+	var start: Vector3 = colossus().body.global_position
+	for i: int in 6:
+		await physics(10)
+		await frames(1)
+		var drawn: Transform3D = box.global_transform
+		var zone: Transform3D = colossus().climb_zone_world(&"left_shin")
+		assert_lt(drawn.origin.distance_to(zone.origin), 0.05, "drawn centre on the zone (%d)" % i)
+		assert_gt(drawn.basis.z.normalized().dot(zone.basis.z.normalized()), 0.999, "drawn face on the zone's face (%d)" % i)
+		var local: Vector3 = drawn.affine_inverse() * player.body.global_position
+		assert_gt(local.z, size.z * 0.5 + 0.25, "the climber is outside the drawn face (%d)" % i)
+		assert_lt(absf(local.x), size.x * 0.5 + 0.05, "and in front of it (%d)" % i)
+	assert_gt(colossus().body.global_position.distance_to(start), 0.5, "while it walked")
