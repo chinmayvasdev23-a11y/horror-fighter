@@ -10,11 +10,20 @@ extends Node3D
 # or a ballista frame, and moves it with the state and the hold progress. Real
 # art turns the placeholder off, adds its meshes as children and listens to
 # state_shown. All Node3D children are hidden while the device is unrevealed.
+#
+# A COVER device (S3.15c) is a block of cover_size standing on the origin. The
+# node builds a StaticBody3D for it, with or without the placeholder, on the
+# world, camera-block and sight-block layers: solid, and in the way of the
+# line-of-sight ray, while set_blocking(true). Attacks are stopped in the
+# simulation by the capsules of cover_capsules(). Do not scale the node.
 
 # The state shown changed (and once when first shown).
 signal state_shown(device_state: StringName)
 
 const LOOK: String = "Look"
+const COVER_BODY: String = "CoverBody"
+const LAYER_CAMERA_BLOCK: int = 5
+const COVER_LAYERS: int = (1 << (CombatWorld.LAYER_WORLD - 1)) | (1 << (LAYER_CAMERA_BLOCK - 1)) | (1 << (CombatWorld.LAYER_SIGHT_BLOCK - 1))
 const SWORD_LIFT: float = 0.5
 const LEVER_TILT: float = deg_to_rad(40.0)
 const CHAIN_LINKS: int = 8
@@ -38,6 +47,9 @@ const COLOR_PART: Color = Color(0.2, 0.85, 0.75)
 @export var hit_point_a: Vector3 = Vector3(0.0, 0.3, 0.0)
 @export var hit_point_b: Vector3 = Vector3(0.0, 1.4, 0.0)
 @export var hit_radius: float = 0.4
+# A COVER device's block, standing on the origin: width, height and depth in
+# metres. The hit_ values above are not used for cover.
+@export var cover_size: Vector3 = Vector3(1.6, 1.2, 0.35)
 @export var build_placeholder: bool = true
 
 var def: ArenaDeviceDef = null
@@ -49,6 +61,8 @@ var _shown_state: StringName = &""
 var _shown_revealed: bool = true
 # Node3D child -> visible as authored.
 var _authored: Dictionary = {}
+# COVER only. On no layer until set_blocking(true).
+var _cover_body: StaticBody3D = null
 
 
 # Called by the DeviceStage. Safe to call again (a retry on the same arena).
@@ -61,6 +75,7 @@ func setup(device: ArenaDeviceDef) -> void:
 		_shown_state = &""
 		if build_placeholder:
 			_build_look()
+		_build_cover_body()
 	for child: Node in get_children():
 		var spatial: Node3D = child as Node3D
 		if spatial != null and not _authored.has(spatial):
@@ -87,6 +102,50 @@ func show_device(device_state: StringName, revealed: bool, progress: float) -> v
 
 func is_shown() -> bool:
 	return _shown_revealed
+
+
+# Whether a COVER's body is solid and stops rays. Nothing for other kinds.
+func set_blocking(on: bool) -> void:
+	if _cover_body != null:
+		_cover_body.collision_layer = COVER_LAYERS if on else 0
+
+
+# A COVER's body, or null.
+func cover_body() -> StaticBody3D:
+	return _cover_body
+
+
+# The upright capsules that fill a block of `size` standing on the origin, as
+# [bottom, top, radius] in local space: as thick as the block's thinner side, in
+# a row along the wider one, close enough to leave no gap.
+static func cover_segments(size: Vector3) -> Array[Array]:
+	var out: Array[Array] = []
+	var thickness: float = minf(size.x, size.z)
+	var width: float = maxf(size.x, size.z)
+	if thickness <= 0.0 or size.y <= 0.0:
+		return out
+	var radius: float = thickness * 0.5
+	var span: float = width - thickness
+	var count: int = 1 if span <= 0.001 else int(ceil(span / radius - 0.001)) + 1
+	var along: Vector3 = Vector3.RIGHT if size.x >= size.z else Vector3.BACK
+	var top: float = maxf(size.y - radius, 0.0)
+	for i: int in count:
+		var offset: float = 0.0 if count == 1 else lerpf(-span * 0.5, span * 0.5, float(i) / float(count - 1))
+		var foot: Vector3 = along * offset
+		out.append([foot, foot + Vector3.UP * top, radius])
+	return out
+
+
+# The COVER's capsules in world space, where the node stands now.
+func cover_capsules() -> Array[WorldCapsule]:
+	var out: Array[WorldCapsule] = []
+	var at: Transform3D = global_transform
+	for segment: Array in cover_segments(cover_size):
+		var bottom: Vector3 = segment[0]
+		var top: Vector3 = segment[1]
+		var radius: float = segment[2]
+		out.append(WorldCapsule.new(null, at * bottom, at * top, radius))
+	return out
 
 
 # The placeholder's moving part, for tests and captures.
@@ -160,7 +219,7 @@ func _build_look() -> void:
 				_link(_moving, Vector3(0.0, 0.28 + 0.21 * i, 0.0), i % 2 == 1)
 		ArenaDeviceDef.Kind.COVER:
 			_moving = _pivot(look, Vector3.ZERO)
-			_box(_moving, Vector3(0.0, 0.6, 0.0), Vector3(1.6, 1.2, 0.35), COLOR_STONE)
+			_box(_moving, Vector3(0.0, cover_size.y * 0.5, 0.0), cover_size, COLOR_STONE)
 		ArenaDeviceDef.Kind.COMBINE_SLOT:
 			_box(look, Vector3(0.0, 0.4, 0.0), Vector3(0.45, 0.8, 0.45), COLOR_STONE)
 			_box(look, Vector3(0.0, 0.84, 0.0), Vector3(0.6, 0.08, 0.6), COLOR_IRON)
@@ -173,6 +232,27 @@ func _build_look() -> void:
 			_box(look, Vector3(0.0, 0.99, -0.3), Vector3(0.05, 0.05, 1.4), COLOR_STEEL)
 	_authored[look] = true
 	look.visible = _shown_revealed
+
+
+func _build_cover_body() -> void:
+	if _cover_body != null:
+		_authored.erase(_cover_body)
+		remove_child(_cover_body)
+		_cover_body.queue_free()
+		_cover_body = null
+	if def.kind != ArenaDeviceDef.Kind.COVER:
+		return
+	_cover_body = StaticBody3D.new()
+	_cover_body.name = COVER_BODY
+	_cover_body.collision_layer = 0
+	_cover_body.collision_mask = 0
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = cover_size
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = box
+	shape.position = Vector3(0.0, cover_size.y * 0.5, 0.0)
+	_cover_body.add_child(shape)
+	add_child(_cover_body)
 
 
 func _pivot(parent: Node3D, at: Vector3) -> Node3D:

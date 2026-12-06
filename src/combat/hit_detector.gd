@@ -12,9 +12,14 @@ extends RefCounted
 # socket_lookup(socket: StringName, alpha: float) -> Vector3 supplies world
 # positions for SOCKETS sweeps, interpolated between the previous (alpha 0)
 # and current (alpha 1) tick. los_check(from: Vector3, to: Vector3) -> bool
-# returns true when nothing blocks the line; both are optional.
+# returns true when nothing blocks the line. cover_check(from: Vector3,
+# to: Vector3, target_id: StringName) -> bool returns true when no arena cover
+# lies on the segment (S3.15c): unlike los_check it applies to every sweep, and
+# a hurt capsule reached only through cover is not touched. All are optional.
 
 const MAX_SUBSTEPS: int = 8
+# Longer than any fighter is tall, so the attacker's axis reaches every sweep.
+const AXIS_HALF_HEIGHT: float = 100.0
 
 
 static func substep_count(prev_a: Vector3, prev_b: Vector3, cur_a: Vector3, cur_b: Vector3, radius: float) -> int:
@@ -32,7 +37,8 @@ static func detect(
 		xform_now: Transform3D,
 		targets: Array[HurtTarget],
 		socket_lookup: Callable = Callable(),
-		los_check: Callable = Callable()) -> Array[HitContact]:
+		los_check: Callable = Callable(),
+		cover_check: Callable = Callable()) -> Array[HitContact]:
 	var contacts: Array[HitContact] = []
 	var action: ActionDefinition = executor.action
 	if action == null:
@@ -51,7 +57,7 @@ static func detect(
 		for sweep: SweptVolume in action.sweeps_for_group(group):
 			if sweep == null:
 				continue
-			_detect_sweep(attacker_id, attacker_team, executor, window, sweep, span_start, span_end, t0, t1, xform_prev, xform_now, targets, socket_lookup, los_check, contacts)
+			_detect_sweep(attacker_id, attacker_team, executor, window, sweep, span_start, span_end, t0, t1, xform_prev, xform_now, targets, socket_lookup, los_check, cover_check, contacts)
 	return contacts
 
 
@@ -90,6 +96,7 @@ static func _detect_sweep(
 		targets: Array[HurtTarget],
 		socket_lookup: Callable,
 		los_check: Callable,
+		cover_check: Callable,
 		contacts: Array[HitContact]) -> void:
 	var first: PackedVector3Array = _capsule_at(sweep, window, span_start, _alpha_for(span_start, t0, t1), xform_prev, xform_now, socket_lookup)
 	var last: PackedVector3Array = _capsule_at(sweep, window, span_end, _alpha_for(span_end, t0, t1), xform_prev, xform_now, socket_lookup)
@@ -126,6 +133,8 @@ static func _detect_sweep(
 				var result: Array = _touch(sweep, capsule, xform, hc)
 				if result.is_empty():
 					continue
+				if cover_check.is_valid() and _behind_cover(cover_check, target.actor_id, xform, capsule, result[0]):
+					continue
 				var dist: float = result[1]
 				var better: bool = best == null
 				if not better:
@@ -157,6 +166,20 @@ static func _detect_sweep(
 			executor.hit_history.record(sweep.hit_group, target.actor_id, time)
 			hit_this_call[target.actor_id] = true
 		previous_capsule = capsule
+
+
+# Whether cover lies between the attacker and the point touched. The path runs
+# from the attacker's upright axis to the nearest part of the attack capsule (so
+# a thrust whose tail reaches behind the attacker is not stopped by a wall back
+# there), and on from there to the point.
+static func _behind_cover(cover_check: Callable, target_id: StringName, xform: Transform3D, capsule: PackedVector3Array, point: Vector3) -> bool:
+	var up: Vector3 = Vector3.UP * AXIS_HALF_HEIGHT
+	var path: PackedVector3Array = CombatGeometry.closest_points_on_segments(xform.origin - up, xform.origin + up, capsule[0], capsule[1])
+	var near_side: bool = cover_check.call(path[0], path[1], target_id)
+	if not near_side:
+		return true
+	var far_side: bool = cover_check.call(path[1], point, target_id)
+	return not far_side
 
 
 static func _touch(sweep: SweptVolume, capsule: PackedVector3Array, _xform: Transform3D, hc: WorldCapsule) -> Array:

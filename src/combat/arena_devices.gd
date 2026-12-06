@@ -27,8 +27,9 @@ extends RefCounted
 #                 every other kind stops at its last state and can then no
 #                 longer be used. A MOUNTED_WEAPON is mounted (progress 1) until
 #                 the user lets go; aiming and firing are its kind's step
-#                 (S3.15d). BREAKABLE and COVER are never used: a breakable
-#                 takes damage() and goes to its last state at 0 HP.
+#                 (S3.15d). BREAKABLE and COVER are never used: a breakable, or
+#                 a cover with max_hp above 0, takes damage() and goes to its
+#                 last state at 0 HP.
 #   interruption  a use ends without completing when the user lets go, moves
 #                 out of reach, dies, is stunned or enters a cinematic. For an
 #                 interruptible device the progress drops back to 0. For one
@@ -47,8 +48,16 @@ extends RefCounted
 #   hits          a user's own attack that sweeps through a device's hit volume
 #                 (set_hit_volume) is a notify_hit() with the attack's HP
 #                 damage. Only devices that need hits take them: an unbroken
-#                 BREAKABLE and a device still hidden until HIT. A device hit
-#                 gives no meter, hit-stop or hit-confirm.
+#                 BREAKABLE or breakable cover, and a device still hidden until
+#                 HIT. A device hit gives no meter, hit-stop or hit-confirm.
+#   cover         a COVER device's volume is a set of capsules
+#                 (set_cover_volume). While it stands (revealed and not in its
+#                 last state) no attack reaches a target through it:
+#                 cover_clear() is CombatSimulation.cover_check. A breakable
+#                 cover is hit on those same capsules, by every fighter's
+#                 attacks, not only the users' (a boss can bring a pillar
+#                 down). Sight is the scene's side: the ArenaDevice has a
+#                 StaticBody3D for the line-of-sight ray.
 #   scene flips   OPEN_PATH and LIGHTING toggle the node group named by their
 #                 target each time they fire. Which groups are flipped is kept
 #                 here (is_flipped) so a restored fight shows them again.
@@ -82,6 +91,8 @@ var positions: Dictionary = {}
 var reach: Dictionary = {}
 # device_id -> WorldCapsule in world space, for devices that can be hit.
 var _volumes: Dictionary = {}
+# device_id -> Array[WorldCapsule] in world space, for COVER devices.
+var _cover: Dictionary = {}
 # Node groups the effects have toggled (group name -> true).
 var _flipped: Dictionary = {}
 # Collected item keys and set story flags (key -> true).
@@ -204,7 +215,51 @@ func set_hit_volume(device_id: StringName, a: Vector3, b: Vector3, radius: float
 
 
 func has_hit_volume(device_id: StringName) -> bool:
-	return _volumes.has(device_id)
+	return _volumes.has(device_id) or _cover.has(device_id)
+
+
+# The capsules (WorldCapsule, world space) a cover stops attacks with, and that
+# take hits when it can break. An empty list removes them.
+func set_cover_volume(device_id: StringName, capsules: Array) -> void:
+	var def: ArenaDeviceDef = def_of(device_id)
+	if def == null or def.kind != ArenaDeviceDef.Kind.COVER:
+		return
+	var list: Array[WorldCapsule] = []
+	for entry: Variant in capsules:
+		var capsule: WorldCapsule = entry as WorldCapsule
+		if capsule == null:
+			continue
+		if capsule.def == null:
+			capsule.def = HurtCapsuleDef.new()
+			capsule.def.region_id = device_id
+		list.append(capsule)
+	if list.is_empty():
+		_cover.erase(device_id)
+	else:
+		_cover[device_id] = list
+
+
+# Whether the device is a cover that stops sight and attacks now: revealed, and
+# not in its last state (a cover with one state always stands).
+func is_blocking(device_id: StringName) -> bool:
+	var def: ArenaDeviceDef = def_of(device_id)
+	if def == null or def.kind != ArenaDeviceDef.Kind.COVER or not is_revealed(device_id):
+		return false
+	return def.states.size() < 2 or state_of(device_id) != _last_state(def)
+
+
+# True when no standing cover lies on the segment (CombatSimulation.cover_check).
+# target_id is the HurtTarget being reached: a cover never shields itself.
+func cover_clear(from: Vector3, to: Vector3, target_id: StringName = &"") -> bool:
+	for key: Variant in _cover.keys():
+		var id: StringName = StringName(key)
+		if not is_blocking(id) or target_id == StringName(HIT_PREFIX + String(id)):
+			continue
+		var list: Array[WorldCapsule] = _cover[key]
+		for capsule: WorldCapsule in list:
+			if CombatGeometry.segment_distance_squared(from, to, capsule.a, capsule.b) <= capsule.radius * capsule.radius:
+				return false
+	return true
 
 
 # Whether an attack on the device would do anything now.
@@ -214,7 +269,14 @@ func takes_hits(device_id: StringName) -> bool:
 		return false
 	if def.hidden and def.reveal == ArenaDeviceDef.Reveal.HIT and not is_revealed(device_id):
 		return true
-	return def.kind == ArenaDeviceDef.Kind.BREAKABLE and is_revealed(device_id) and state_of(device_id) != _last_state(def)
+	return _breaks(def) and is_revealed(device_id) and state_of(device_id) != _last_state(def)
+
+
+# Whether the device has HP to lose: a BREAKABLE, or a cover given max_hp.
+func _breaks(def: ArenaDeviceDef) -> bool:
+	if def.kind == ArenaDeviceDef.Kind.BREAKABLE:
+		return true
+	return def.kind == ArenaDeviceDef.Kind.COVER and def.max_hp > 0.0 and def.states.size() >= 2
 
 
 # The device left the scene: it cannot be reached or hit until placed again,
@@ -225,6 +287,7 @@ func clear_position(device_id: StringName) -> void:
 	positions.erase(device_id)
 	reach.erase(device_id)
 	_volumes.erase(device_id)
+	_cover.erase(device_id)
 	for key: Variant in _users.keys():
 		var intent: DeviceIntent = _users[key]
 		if intent.in_reach == device_id:
@@ -304,8 +367,8 @@ func notify_action(key: StringName) -> void:
 	_reveal_by(ArenaDeviceDef.Reveal.ACTION, key)
 
 
-# A hit landed on a device: it reveals a device hidden by HIT. A breakable
-# device also takes the damage.
+# A hit landed on a device: it reveals a device hidden by HIT. A device with HP
+# also takes the damage.
 func notify_hit(device_id: StringName, amount: float = 0.0) -> void:
 	var def: ArenaDeviceDef = def_of(device_id)
 	if def == null:
@@ -342,11 +405,11 @@ func _reveal_by(rule: ArenaDeviceDef.Reveal, key: StringName) -> void:
 
 # --- Damage ----------------------------------------------------------------------
 
-# Damages a revealed BREAKABLE device; at 0 HP it goes to its last state.
-# True when this hit broke it.
+# Damages a revealed BREAKABLE device or breakable cover; at 0 HP it goes to its
+# last state. True when this hit broke it.
 func damage(device_id: StringName, amount: float) -> bool:
 	var def: ArenaDeviceDef = def_of(device_id)
-	if def == null or def.kind != ArenaDeviceDef.Kind.BREAKABLE or amount <= 0.0 or not is_revealed(device_id):
+	if def == null or not _breaks(def) or amount <= 0.0 or not is_revealed(device_id):
 		return false
 	var broken_state: StringName = _last_state(def)
 	if state_of(device_id) == broken_state:
@@ -530,44 +593,71 @@ func step(sim: CombatSimulation) -> void:
 		intent.clear_requests()
 
 
-# The users' live attack volumes against the devices that take hits, with the
-# same sweeps, substeps, hit history and line of sight as hits on fighters.
+# Live attack volumes against the devices that take hits, with the same sweeps,
+# substeps, hit history, line of sight and cover as hits on fighters. Users hit
+# every such device; other fighters only a standing breakable cover.
 func _resolve_hits(sim: CombatSimulation) -> void:
-	if sim == null or _volumes.is_empty():
+	if sim == null or (_volumes.is_empty() and _cover.is_empty()):
 		return
-	for key: Variant in _users.keys():
-		var f: SimFighter = sim.get_fighter(StringName(key))
+	for f: SimFighter in sim.fighters:
 		# A frozen fighter did not advance (see CombatSimulation).
-		if f == null or f.scaled_dt <= 0.0 or f.combatant.is_dead():
+		if f.scaled_dt <= 0.0 or f.combatant.is_dead():
 			continue
-		var ex: ActionExecutor = f.combatant.executor
-		if not ex.is_running() or ex.live_hit_groups().is_empty():
-			continue
-		var targets: Array[HurtTarget] = _hit_targets()
-		if targets.is_empty():
-			return
-		var action: ActionDefinition = ex.action
-		var payload: HitPayload = action.payload if action.payload != null else HitPayload.new()
-		var contacts: Array[HitContact] = HitDetector.detect(f.id, f.team, ex, f.xform_prev, f.xform, targets, f.socket_lookup, sim.los_check)
-		for contact: HitContact in contacts:
-			var id: StringName = StringName(String(contact.target_id).trim_prefix(HIT_PREFIX))
-			var amount: float = payload.hp_damage * f.combatant.damage_scale
-			hit_landed.emit(id, f.id, amount, contact.point)
-			notify_hit(id, amount)
+		var by_user: bool = _users.has(f.id)
+		_resolve_executor_hits(sim, f, f.combatant.executor, by_user)
+		for key: Variant in f.combatant.arm_executors.keys():
+			var arm: ActionExecutor = f.combatant.arm_executors[key]
+			_resolve_executor_hits(sim, f, arm, by_user)
 
 
-func _hit_targets() -> Array[HurtTarget]:
-	var out: Array[HurtTarget] = []
-	for key: Variant in _volumes.keys():
-		var id: StringName = StringName(key)
+func _resolve_executor_hits(sim: CombatSimulation, f: SimFighter, ex: ActionExecutor, by_user: bool) -> void:
+	if not ex.is_running() or ex.live_hit_groups().is_empty():
+		return
+	var posts: Array[HurtTarget] = []
+	# Covers are kept apart: their own body would stop the line-of-sight ray.
+	var walls: Array[HurtTarget] = []
+	for id: StringName in ids():
 		if not takes_hits(id):
 			continue
-		var capsule: WorldCapsule = _volumes[key]
-		var target: HurtTarget = HurtTarget.new(StringName(HIT_PREFIX + String(id)), HIT_TEAM)
-		target.position = (capsule.a + capsule.b) * 0.5
-		target.capsules = [capsule]
-		out.append(target)
-	return out
+		var cover: bool = def_of(id).kind == ArenaDeviceDef.Kind.COVER
+		# is_blocking() is only true of covers.
+		if not by_user and not is_blocking(id):
+			continue
+		var capsules: Array[WorldCapsule] = []
+		if cover:
+			if _cover.has(id):
+				capsules.assign(_cover[id])
+		elif _volumes.has(id):
+			capsules.append(_volumes[id])
+		if capsules.is_empty():
+			continue
+		var target: HurtTarget = _hit_target(id, capsules)
+		if cover:
+			walls.append(target)
+		else:
+			posts.append(target)
+	var contacts: Array[HitContact] = []
+	if not posts.is_empty():
+		contacts.append_array(HitDetector.detect(f.id, f.team, ex, f.xform_prev, f.xform, posts, f.socket_lookup, sim.los_check, cover_clear))
+	if not walls.is_empty():
+		contacts.append_array(HitDetector.detect(f.id, f.team, ex, f.xform_prev, f.xform, walls, f.socket_lookup, Callable(), cover_clear))
+	var action: ActionDefinition = ex.action
+	var payload: HitPayload = action.payload if action.payload != null else HitPayload.new()
+	for contact: HitContact in contacts:
+		var id: StringName = StringName(String(contact.target_id).trim_prefix(HIT_PREFIX))
+		var amount: float = payload.hp_damage * f.combatant.damage_scale
+		hit_landed.emit(id, f.id, amount, contact.point)
+		notify_hit(id, amount)
+
+
+func _hit_target(device_id: StringName, capsules: Array[WorldCapsule]) -> HurtTarget:
+	var target: HurtTarget = HurtTarget.new(StringName(HIT_PREFIX + String(device_id)), HIT_TEAM)
+	var middle: Vector3 = Vector3.ZERO
+	for capsule: WorldCapsule in capsules:
+		middle += (capsule.a + capsule.b) * 0.5
+	target.position = middle / float(capsules.size())
+	target.capsules = capsules
+	return target
 
 
 func _step_user(user_id: StringName, intent: DeviceIntent, f: SimFighter) -> void:

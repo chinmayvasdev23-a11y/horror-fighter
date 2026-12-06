@@ -14,6 +14,10 @@ signal hit_resolved(result: HitResult)
 var fighters: Array[SimFighter] = []
 # los_check(from: Vector3, to: Vector3) -> bool, true when the line is clear.
 var los_check: Callable = Callable()
+# cover_check(from: Vector3, to: Vector3, target_id: StringName) -> bool, true
+# when no arena cover lies on the segment (ArenaDevices.cover_clear, set by the
+# encounter). No attack reaches a fighter through cover.
+var cover_check: Callable = Callable()
 var time: float = 0.0
 var tick_index: int = 0
 
@@ -181,7 +185,7 @@ func _resolve_executor(f: SimFighter, ex: ActionExecutor, arm_group: StringName,
 	for other: SimFighter in fighters:
 		if other != f and not other.combatant.is_dead():
 			targets.append(other.hurt_target())
-	var contacts: Array[HitContact] = HitDetector.detect(f.id, f.team, ex, f.xform_prev, f.xform, targets, f.socket_lookup, los_check)
+	var contacts: Array[HitContact] = HitDetector.detect(f.id, f.team, ex, f.xform_prev, f.xform, targets, f.socket_lookup, los_check, cover_check)
 	for contact: HitContact in contacts:
 		var victim: SimFighter = get_fighter(contact.target_id)
 		if victim == null:

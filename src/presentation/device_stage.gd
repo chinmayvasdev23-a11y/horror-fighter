@@ -9,6 +9,8 @@ extends Node
 #             that left the scene lose their position.
 #   user      the player's PlayerBrain.device is registered as the device user.
 #   look      each node shows its state, reveal and hold progress.
+#   cover     a COVER node's capsules go to ArenaDevices (they stop attacks and
+#             take hits), and its body stops the sight ray while it stands.
 #   effects   OPEN_PATH and LIGHTING toggle the node group named by the effect's
 #             target; SEQUENCE goes on EventBus for the story layer.
 #   prompt    the HUD shows the bound button and the device's name while one is
@@ -75,6 +77,8 @@ func refresh() -> void:
 	for node: ArenaDevice in _live():
 		var id: StringName = node.device_id
 		node.show_device(devices.state_of(id), devices.is_revealed(id), devices.progress(id))
+		# Only the node placed in the fight stops sight, like its capsules.
+		node.set_blocking(node_of(id) == node and devices.is_blocking(id))
 
 
 func _physics_process(_delta: float) -> void:
@@ -147,7 +151,11 @@ func _place() -> void:
 		var node: ArenaDevice = present[key]
 		var at: Transform3D = node.global_transform
 		encounter.devices.set_position(id, at.origin, node.reach)
-		encounter.devices.set_hit_volume(id, at * node.hit_point_a, at * node.hit_point_b, node.hit_radius)
+		if encounter.devices.def_of(id).kind == ArenaDeviceDef.Kind.COVER:
+			# Cover is hit on the capsules that fill its block.
+			encounter.devices.set_cover_volume(id, node.cover_capsules())
+		else:
+			encounter.devices.set_hit_volume(id, at * node.hit_point_a, at * node.hit_point_b, node.hit_radius)
 	_placed = present
 
 
