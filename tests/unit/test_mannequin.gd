@@ -201,3 +201,28 @@ func test_serpent_colossus_spine_chain() -> void:
 			on_spine += 1
 	assert_gt(float(on_spine), 2.0, "the spine is climbable")
 	rig.free()
+
+
+static func _luminance(c: Color) -> float:
+	return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+
+
+func _albedo(rig: Node3D, bone_name: String) -> Color:
+	var box: MeshInstance3D = MannequinFactory.skeleton_of(rig).get_node("Attach_%s/Box" % bone_name) as MeshInstance3D
+	return ((box.mesh as BoxMesh).material as StandardMaterial3D).albedo_color
+
+
+# S3.F3d: the player's mannequin reads against a boss's in the same light. A
+# climber's back and the climbed face share a normal and a shadow, so only
+# the albedo can tell them apart.
+func test_the_player_mannequin_contrasts_with_the_bosses() -> void:
+	var player: Node3D = MannequinFactory.player()
+	var boss: Node3D = MannequinFactory.humanoid()
+	assert_eq(MannequinFactory.skeleton_of(player).get_bone_count(), MannequinFactory.skeleton_of(boss).get_bone_count(), "same rig")
+	var p: Color = _albedo(player, "chest")
+	var b: Color = _albedo(boss, "chest")
+	assert_lt(_luminance(p), _luminance(b) * 0.6, "the player is clearly darker than a boss")
+	assert_gt(_luminance(p), 0.2, "but not lost in a dark arena")
+	assert_gt(absf(p.b - p.r) - absf(b.b - b.r), 0.15, "and of another hue")
+	player.free()
+	boss.free()

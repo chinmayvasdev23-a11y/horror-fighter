@@ -670,7 +670,7 @@ func _standing_player(parent: Node3D, at: Vector3) -> CombatActor:
 	shape.position = Vector3(0.0, 0.9, 0.0)
 	body.add_child(shape)
 	parent.add_child(body)
-	var rig_parts: Dictionary = MannequinSetup.attach(body, MannequinFactory.humanoid(), ProceduralClips.default_actions(), false)
+	var rig_parts: Dictionary = MannequinSetup.attach(body, MannequinFactory.player(), ProceduralClips.default_actions(), false)
 	var actor: CombatActor = CombatActor.new()
 	actor.actor_id = &"player"
 	actor.is_player = true
@@ -975,7 +975,7 @@ func _standing_actor(parent: Node3D, at: Vector3, id: StringName, team: int, sta
 	shape.position = Vector3(0.0, 0.9, 0.0)
 	body.add_child(shape)
 	parent.add_child(body)
-	var rig_parts: Dictionary = MannequinSetup.attach(body, MannequinFactory.humanoid(), ProceduralClips.default_actions(), false)
+	var rig_parts: Dictionary = MannequinSetup.attach(body, (MannequinFactory.player() if id == &"player" else MannequinFactory.humanoid()), ProceduralClips.default_actions(), false)
 	var actor: CombatActor = CombatActor.new()
 	actor.actor_id = id
 	actor.team = team
