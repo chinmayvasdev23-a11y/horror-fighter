@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CombatantStats" format=3]
+
+[ext_resource type="Script" path="res://src/data/combat/defense_config.gd" id="1_r1o8w"]
+[ext_resource type="Script" path="res://src/data/combat/meter_config.gd" id="2_gpqx3"]
+[ext_resource type="Script" path="res://src/data/combat/posture_config.gd" id="3_c5jc0"]
+[ext_resource type="Script" path="res://src/data/combat/combatant_stats.gd" id="4_2x4c6"]
+
+[sub_resource type="Resource" id="Resource_d0kb5"]
+script = ExtResource("1_r1o8w")
+
+[sub_resource type="Resource" id="Resource_a0imn"]
+script = ExtResource("2_gpqx3")
+
+[sub_resource type="Resource" id="Resource_eg8ot"]
+script = ExtResource("3_c5jc0")
+max_posture = 120.0
+
+[resource]
+script = ExtResource("4_2x4c6")
+max_hp = 600.0
+mass_class = 2
+posture = SubResource("Resource_eg8ot")
+meter = SubResource("Resource_a0imn")
+defense = SubResource("Resource_d0kb5")

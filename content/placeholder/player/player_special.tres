@@ -1,0 +1,236 @@
+[gd_resource type="Resource" script_class="SpecialDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/cinematic/cinematic_sequence.gd" id="1_r6g5s"]
+[ext_resource type="Script" path="res://src/data/cinematic/sequence_step.gd" id="2_86875"]
+[ext_resource type="Script" path="res://src/data/cinematic/steps/time_scale_step.gd" id="3_5ccto"]
+[ext_resource type="Script" path="res://src/data/cinematic/steps/camera_shot_step.gd" id="4_2byea"]
+[ext_resource type="Script" path="res://src/data/cinematic/steps/play_animation_step.gd" id="5_gvweu"]
+[ext_resource type="Script" path="res://src/data/cinematic/steps/wait_step.gd" id="6_at264"]
+[ext_resource type="Script" path="res://src/data/cinematic/steps/prompt_step.gd" id="7_4u3ag"]
+[ext_resource type="Script" path="res://src/data/cinematic/steps/damage_step.gd" id="8_ts3d1"]
+[ext_resource type="Script" path="res://src/data/combat/active_window.gd" id="9_olmj5"]
+[ext_resource type="Script" path="res://src/data/combat/armor_window.gd" id="10_sqg7n"]
+[ext_resource type="Script" path="res://src/data/combat/cancel_window.gd" id="11_ey1cw"]
+[ext_resource type="Script" path="res://src/data/combat/defense_window.gd" id="12_fl8sx"]
+[ext_resource type="Script" path="res://src/data/combat/freeze_config.gd" id="13_yv3jq"]
+[ext_resource type="Script" path="res://src/data/combat/fx_cue.gd" id="14_qfwul"]
+[ext_resource type="Script" path="res://src/data/combat/invuln_window.gd" id="15_x6n8g"]
+[ext_resource type="Script" path="res://src/data/combat/hit_payload.gd" id="16_uc4n4"]
+[ext_resource type="Script" path="res://src/data/combat/rotation_track.gd" id="17_w76fd"]
+[ext_resource type="Script" path="res://src/data/combat/action_definition.gd" id="18_vr2f0"]
+[ext_resource type="Script" path="res://src/data/combat/swept_volume.gd" id="19_qs1gq"]
+[ext_resource type="Script" path="res://src/data/combat/warp_window.gd" id="20_iv8eh"]
+[ext_resource type="Script" path="res://src/data/combat/prompt_window.gd" id="21_nhdbb"]
+[ext_resource type="Script" path="res://src/data/combat/special_definition.gd" id="22_mcux8"]
+
+[sub_resource type="Resource" id="Resource_frrmf"]
+script = ExtResource("3_5ccto")
+request_id = &"impact"
+scale = 0.35
+duration = 0.15
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_fbgus"]
+script = ExtResource("4_2byea")
+offset = Vector3(4, 1.5, -0.4)
+look_at_actor = &"victim"
+fov = 52.0
+blend_time = 0.2
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_bokb1"]
+script = ExtResource("5_gvweu")
+actor = &"attacker"
+clip = &"player_heavy"
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_0ubct"]
+script = ExtResource("5_gvweu")
+actor = &"victim"
+clip = &"stagger"
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_d2yqr"]
+script = ExtResource("6_at264")
+seconds = 0.55
+
+[sub_resource type="Resource" id="Resource_yve1i"]
+script = ExtResource("4_2byea")
+offset = Vector3(-3, 1.2, -3.4)
+look_at_actor = &"attacker"
+fov = 50.0
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_sykw1"]
+script = ExtResource("5_gvweu")
+actor = &"attacker"
+clip = &"player_special_opener"
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_8bq8f"]
+script = ExtResource("6_at264")
+seconds = 0.6499999999999999
+
+[sub_resource type="Resource" id="Resource_gffsw"]
+script = ExtResource("7_4u3ag")
+action = &"attack_light"
+window = 0.25
+caption_key = "PROMPT_RESONANCE"
+result_id = &"resonance"
+skippable = false
+
+[sub_resource type="Resource" id="Resource_oedsa"]
+script = ExtResource("5_gvweu")
+actor = &"attacker"
+clip = &"player_light_3"
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_vbcqt"]
+script = ExtResource("6_at264")
+seconds = 0.55
+
+[sub_resource type="Resource" id="Resource_hcw7j"]
+script = ExtResource("8_ts3d1")
+source = &"attacker"
+target = &"victim"
+max_hp_share = 1.0
+brace_reduction = 0.0
+
+[sub_resource type="Resource" id="Resource_0t58x"]
+script = ExtResource("4_2byea")
+offset = Vector3(3.8, 2.2, 1.4)
+look_at_actor = &"victim"
+fov = 55.0
+blend_time = 0.15
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_6jjbg"]
+script = ExtResource("5_gvweu")
+actor = &"victim"
+clip = &"hit_heavy"
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_x8kps"]
+script = ExtResource("6_at264")
+seconds = 1.0
+
+[sub_resource type="Resource" id="Resource_cyvgv"]
+script = ExtResource("1_r6g5s")
+sequence_id = &"player_special_full"
+steps = Array[ExtResource("2_86875")]([SubResource("Resource_frrmf"), SubResource("Resource_fbgus"), SubResource("Resource_bokb1"), SubResource("Resource_0ubct"), SubResource("Resource_d2yqr"), SubResource("Resource_yve1i"), SubResource("Resource_sykw1"), SubResource("Resource_8bq8f"), SubResource("Resource_gffsw"), SubResource("Resource_oedsa"), SubResource("Resource_vbcqt"), SubResource("Resource_hcw7j"), SubResource("Resource_0t58x"), SubResource("Resource_6jjbg"), SubResource("Resource_x8kps")])
+nominal_duration = 3.0
+
+[sub_resource type="Resource" id="Resource_7qmtu"]
+script = ExtResource("9_olmj5")
+start = 0.3
+end = 0.4
+
+[sub_resource type="Resource" id="Resource_gbdob"]
+script = ExtResource("10_sqg7n")
+poise_bonus = 60.0
+damage_reduction = 0.25
+start = 0.133
+end = 0.4
+
+[sub_resource type="Resource" id="Resource_hx6kv"]
+script = ExtResource("13_yv3jq")
+hitstop = 0.1
+blockstop = 0.083
+hitstun = 0.55
+
+[sub_resource type="Resource" id="Resource_vhqqj"]
+script = ExtResource("16_uc4n4")
+hp_damage = 20.0
+posture_damage = 30.0
+poise_damage = 40.0
+tier = 1
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_8bhdo"]
+script = ExtResource("19_qs1gq")
+mode = 2
+radius = 0.3
+start_offset = Vector3(0, 1.1, -0.4)
+end_offset = Vector3(0, 1.1, -2.6)
+blade_length = 1.2
+
+[sub_resource type="Resource" id="Resource_8o3dh"]
+script = ExtResource("18_vr2f0")
+action_id = &"player_special_opener"
+category = 5
+tags = PackedStringArray("special")
+total_duration = 1.0
+block_recovery_add = 0.3
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("9_olmj5")]([SubResource("Resource_7qmtu")])
+armor_windows = Array[ExtResource("10_sqg7n")]([SubResource("Resource_gbdob")])
+sweeps = Array[ExtResource("19_qs1gq")]([SubResource("Resource_8bhdo")])
+payload = SubResource("Resource_vhqqj")
+freeze = SubResource("Resource_hx6kv")
+meter_cost = 100.0
+move_speed = 3.5
+move_start = 0.2
+move_end = 0.4
+
+[sub_resource type="Resource" id="Resource_r0mko"]
+script = ExtResource("21_nhdbb")
+kind = 1
+time = 1.2
+action = &"attack_light"
+effect = 0.1
+
+[sub_resource type="Resource" id="Resource_si06d"]
+script = ExtResource("4_2byea")
+offset = Vector3(4, 1.5, -0.4)
+look_at_actor = &"victim"
+fov = 52.0
+blend_time = 0.1
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_l0wss"]
+script = ExtResource("5_gvweu")
+actor = &"attacker"
+clip = &"player_light_3"
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_v1f43"]
+script = ExtResource("5_gvweu")
+actor = &"victim"
+clip = &"stagger"
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_wnhk4"]
+script = ExtResource("6_at264")
+seconds = 1.0
+
+[sub_resource type="Resource" id="Resource_8b8ve"]
+script = ExtResource("8_ts3d1")
+source = &"attacker"
+target = &"victim"
+max_hp_share = 1.0
+brace_reduction = 0.0
+
+[sub_resource type="Resource" id="Resource_5drdq"]
+script = ExtResource("5_gvweu")
+actor = &"victim"
+clip = &"hit_heavy"
+wait_for_completion = false
+
+[sub_resource type="Resource" id="Resource_73yam"]
+script = ExtResource("6_at264")
+seconds = 1.0
+
+[sub_resource type="Resource" id="Resource_1rmym"]
+script = ExtResource("1_r6g5s")
+sequence_id = &"player_special_snap"
+steps = Array[ExtResource("2_86875")]([SubResource("Resource_si06d"), SubResource("Resource_l0wss"), SubResource("Resource_v1f43"), SubResource("Resource_wnhk4"), SubResource("Resource_8b8ve"), SubResource("Resource_5drdq"), SubResource("Resource_73yam")])
+nominal_duration = 2.0
+
+[resource]
+script = ExtResource("22_mcux8")
+special_id = &"player_special"
+display_name_key = "SPECIAL_PLACEHOLDER"
+opener = SubResource("Resource_8o3dh")
+full_sequence = SubResource("Resource_cyvgv")
+snap_sequence = SubResource("Resource_1rmym")
+prompts = Array[ExtResource("21_nhdbb")]([SubResource("Resource_r0mko")])

@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="ActionDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/combat/active_window.gd" id="1_b31sl"]
+[ext_resource type="Script" path="res://src/data/combat/armor_window.gd" id="2_g0pdt"]
+[ext_resource type="Script" path="res://src/data/combat/cancel_window.gd" id="3_52lhh"]
+[ext_resource type="Script" path="res://src/data/combat/defense_window.gd" id="4_qedj2"]
+[ext_resource type="Script" path="res://src/data/combat/freeze_config.gd" id="5_5qxc6"]
+[ext_resource type="Script" path="res://src/data/combat/fx_cue.gd" id="6_88dba"]
+[ext_resource type="Script" path="res://src/data/combat/invuln_window.gd" id="7_m718c"]
+[ext_resource type="Script" path="res://src/data/combat/hit_payload.gd" id="8_so5hs"]
+[ext_resource type="Script" path="res://src/data/combat/rotation_track.gd" id="9_my5t6"]
+[ext_resource type="Script" path="res://src/data/combat/action_definition.gd" id="10_t53po"]
+[ext_resource type="Script" path="res://src/data/combat/swept_volume.gd" id="11_82bwa"]
+[ext_resource type="Script" path="res://src/data/combat/telegraph_cue.gd" id="12_nks2x"]
+[ext_resource type="Script" path="res://src/data/combat/warp_window.gd" id="13_t20xp"]
+
+[sub_resource type="Resource" id="Resource_ck5eu"]
+script = ExtResource("1_b31sl")
+start = 0.7
+end = 0.82
+
+[sub_resource type="Resource" id="Resource_yeeqe"]
+script = ExtResource("5_5qxc6")
+hitstop = 0.1
+blockstop = 0.083
+hitstun = 0.55
+
+[sub_resource type="Resource" id="Resource_hahmk"]
+script = ExtResource("8_so5hs")
+hp_damage = 20.0
+posture_damage = 25.0
+guard_stamina_cost = 35.0
+tier = 1
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_c6755"]
+script = ExtResource("9_my5t6")
+max_turn_rate_deg = 120.0
+end = 0.5
+
+[sub_resource type="Resource" id="Resource_uivku"]
+script = ExtResource("11_82bwa")
+mode = 3
+radius = 0.35
+start_angle_deg = 85.0
+end_angle_deg = -8.0
+outer_radius = 2.8
+height = 1.8
+
+[sub_resource type="Resource" id="Resource_s4xxs"]
+script = ExtResource("12_nks2x")
+danger = 1
+lead_time = 0.7
+static_hold = 0.3
+forward_swing = 0.18
+
+[resource]
+script = ExtResource("10_t53po")
+action_id = &"dummy_slam"
+category = 1
+tags = PackedStringArray("attack")
+total_duration = 1.6
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("1_b31sl")]([SubResource("Resource_ck5eu")])
+rotation_tracks = Array[ExtResource("9_my5t6")]([SubResource("Resource_c6755")])
+sweeps = Array[ExtResource("11_82bwa")]([SubResource("Resource_uivku")])
+payload = SubResource("Resource_hahmk")
+freeze = SubResource("Resource_yeeqe")
+telegraph = SubResource("Resource_s4xxs")

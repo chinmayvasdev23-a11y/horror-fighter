@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CombatantStats" format=3]
+
+[ext_resource type="Script" path="res://src/data/combat/defense_config.gd" id="1_7hrbv"]
+[ext_resource type="Script" path="res://src/data/combat/meter_config.gd" id="2_eyqus"]
+[ext_resource type="Script" path="res://src/data/combat/posture_config.gd" id="3_hfko1"]
+[ext_resource type="Script" path="res://src/data/combat/combatant_stats.gd" id="4_u362v"]
+
+[sub_resource type="Resource" id="Resource_qxo3q"]
+script = ExtResource("1_7hrbv")
+
+[sub_resource type="Resource" id="Resource_j2i1x"]
+script = ExtResource("2_eyqus")
+
+[sub_resource type="Resource" id="Resource_m844p"]
+script = ExtResource("3_hfko1")
+regen_delay = 1.0
+regen_rate = 30.0
+break_duration = 1.2
+can_break_from_deflect = false
+
+[resource]
+script = ExtResource("4_u362v")
+posture = SubResource("Resource_m844p")
+meter = SubResource("Resource_j2i1x")
+defense = SubResource("Resource_qxo3q")

@@ -1,0 +1,490 @@
+[gd_resource type="Resource" script_class="BossDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/boss/arm_group_def.gd" id="1_6s6eg"]
+[ext_resource type="Script" path="res://src/data/boss/climb_zone_def.gd" id="2_22w7p"]
+[ext_resource type="Script" path="res://src/data/combat/hurt_capsule_def.gd" id="3_ptwuf"]
+[ext_resource type="Script" path="res://src/data/boss/lock_on_socket.gd" id="4_gm2tq"]
+[ext_resource type="Script" path="res://src/data/boss/motion_track_def.gd" id="5_vgvle"]
+[ext_resource type="Script" path="res://src/data/boss/body_part_def.gd" id="6_xmpm3"]
+[ext_resource type="Script" path="res://src/data/boss/boss_phase_definition.gd" id="7_iupv5"]
+[ext_resource type="Script" path="res://src/data/boss/enrage_config.gd" id="8_58hg2"]
+[ext_resource type="Script" path="res://src/data/boss/boss_move_entry.gd" id="9_5hj80"]
+[ext_resource type="Script" path="res://src/data/combat/active_window.gd" id="10_qfcce"]
+[ext_resource type="Script" path="res://src/data/combat/armor_window.gd" id="11_j57qb"]
+[ext_resource type="Script" path="res://src/data/combat/cancel_window.gd" id="12_wqfyw"]
+[ext_resource type="Script" path="res://src/data/combat/defense_window.gd" id="13_08a7f"]
+[ext_resource type="Script" path="res://src/data/combat/freeze_config.gd" id="14_ms6jk"]
+[ext_resource type="Script" path="res://src/data/combat/fx_cue.gd" id="15_ddeo3"]
+[ext_resource type="Script" path="res://src/data/combat/invuln_window.gd" id="16_kutfk"]
+[ext_resource type="Script" path="res://src/data/combat/hit_payload.gd" id="17_t28be"]
+[ext_resource type="Script" path="res://src/data/combat/rotation_track.gd" id="18_luuo8"]
+[ext_resource type="Script" path="res://src/data/combat/action_definition.gd" id="19_sgprx"]
+[ext_resource type="Script" path="res://src/data/combat/swept_volume.gd" id="20_cw2h7"]
+[ext_resource type="Script" path="res://src/data/combat/telegraph_cue.gd" id="21_574x0"]
+[ext_resource type="Script" path="res://src/data/combat/warp_window.gd" id="22_fra5f"]
+[ext_resource type="Script" path="res://src/data/boss/branch_rule.gd" id="23_5gw0i"]
+[ext_resource type="Script" path="res://src/data/boss/boss_definition.gd" id="24_jqahs"]
+[ext_resource type="Script" path="res://src/data/combat/special_definition.gd" id="25_l3sqr"]
+[ext_resource type="Script" path="res://src/data/combat/defense_config.gd" id="26_2nio0"]
+[ext_resource type="Script" path="res://src/data/combat/meter_config.gd" id="27_ogot6"]
+[ext_resource type="Script" path="res://src/data/combat/posture_config.gd" id="28_pm427"]
+[ext_resource type="Script" path="res://src/data/combat/combatant_stats.gd" id="29_ud70y"]
+
+[sub_resource type="Resource" id="Resource_l8k8b"]
+script = ExtResource("3_ptwuf")
+region_id = &"legs"
+point_a = Vector3(0, 0.32, 0)
+point_b = Vector3(0, 1.52, 0)
+radius = 0.45
+height_class = 1
+
+[sub_resource type="Resource" id="Resource_th1p2"]
+script = ExtResource("3_ptwuf")
+region_id = &"torso"
+point_a = Vector3(0, 1.6, 0)
+point_b = Vector3(0, 3.12, 0)
+radius = 0.5
+
+[sub_resource type="Resource" id="Resource_5c8w3"]
+script = ExtResource("3_ptwuf")
+region_id = &"head"
+point_a = Vector3(0, 3.28, 0)
+point_b = Vector3(0, 3.8, 0)
+radius = 0.3
+damage_mult = 1.3
+posture_mult = 1.2
+priority = 5
+
+[sub_resource type="Resource" id="Resource_owoa5"]
+script = ExtResource("4_gm2tq")
+socket = &"chest"
+priority = 1
+enabled_phases = PackedInt32Array()
+
+[sub_resource type="Resource" id="Resource_nex1x"]
+script = ExtResource("4_gm2tq")
+socket = &"head"
+weight = 0.5
+enabled_phases = PackedInt32Array()
+
+[sub_resource type="Resource" id="Resource_wl7iv"]
+script = ExtResource("8_58hg2")
+
+[sub_resource type="Resource" id="Resource_wgp5q"]
+script = ExtResource("10_qfcce")
+start = 0.55
+end = 0.67
+
+[sub_resource type="Resource" id="Resource_gsc3c"]
+script = ExtResource("14_ms6jk")
+
+[sub_resource type="Resource" id="Resource_kqh02"]
+script = ExtResource("17_t28be")
+hp_damage = 11.0
+posture_damage = 12.0
+poise_damage = 12.0
+guard_stamina_cost = 16.5
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_aa0yk"]
+script = ExtResource("18_luuo8")
+max_turn_rate_deg = 260.0
+end = 0.4
+
+[sub_resource type="Resource" id="Resource_c5yh6"]
+script = ExtResource("20_cw2h7")
+radius = 0.3
+start_angle_deg = -75.0
+end_angle_deg = 75.0
+inner_radius = 0.35
+outer_radius = 4.0
+
+[sub_resource type="Resource" id="Resource_rtljv"]
+script = ExtResource("21_574x0")
+lead_time = 0.55
+static_hold = 0.1
+forward_swing = 0.2
+
+[sub_resource type="Resource" id="Resource_ddnq3"]
+script = ExtResource("19_sgprx")
+action_id = &"crawler_claw"
+tags = PackedStringArray("attack")
+total_duration = 1.2
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("10_qfcce")]([SubResource("Resource_wgp5q")])
+rotation_tracks = Array[ExtResource("18_luuo8")]([SubResource("Resource_aa0yk")])
+sweeps = Array[ExtResource("20_cw2h7")]([SubResource("Resource_c5yh6")])
+payload = SubResource("Resource_kqh02")
+freeze = SubResource("Resource_gsc3c")
+telegraph = SubResource("Resource_rtljv")
+
+[sub_resource type="Resource" id="Resource_r3r7q"]
+script = ExtResource("9_5hj80")
+action = SubResource("Resource_ddnq3")
+max_distance = 4.0
+max_angle_deg = 90.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_ajkqo"]
+script = ExtResource("10_qfcce")
+start = 0.6
+end = 0.72
+
+[sub_resource type="Resource" id="Resource_sg86w"]
+script = ExtResource("14_ms6jk")
+hitstop = 0.1
+blockstop = 0.083
+hitstun = 0.55
+
+[sub_resource type="Resource" id="Resource_kuqyv"]
+script = ExtResource("17_t28be")
+hp_damage = 14.0
+posture_damage = 18.0
+poise_damage = 18.0
+guard_stamina_cost = 21.0
+tier = 1
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_k1kkx"]
+script = ExtResource("18_luuo8")
+max_turn_rate_deg = 220.0
+end = 0.4
+
+[sub_resource type="Resource" id="Resource_i0ab7"]
+script = ExtResource("20_cw2h7")
+mode = 2
+radius = 0.3
+start_offset = Vector3(0, 1.5, -0.8)
+end_offset = Vector3(0, 1.5, -6)
+blade_length = 2.0
+
+[sub_resource type="Resource" id="Resource_7utfx"]
+script = ExtResource("21_574x0")
+danger = 2
+lead_time = 0.6
+static_hold = 0.2
+forward_swing = 0.2
+
+[sub_resource type="Resource" id="Resource_5d2v4"]
+script = ExtResource("22_fra5f")
+max_distance = 6.0
+start = 0.3
+end = 0.6
+
+[sub_resource type="Resource" id="Resource_a01xq"]
+script = ExtResource("19_sgprx")
+action_id = &"crawler_lunge"
+category = 2
+tags = PackedStringArray("attack")
+total_duration = 1.4
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("10_qfcce")]([SubResource("Resource_ajkqo")])
+rotation_tracks = Array[ExtResource("18_luuo8")]([SubResource("Resource_k1kkx")])
+warp_windows = Array[ExtResource("22_fra5f")]([SubResource("Resource_5d2v4")])
+sweeps = Array[ExtResource("20_cw2h7")]([SubResource("Resource_i0ab7")])
+payload = SubResource("Resource_kuqyv")
+freeze = SubResource("Resource_sg86w")
+telegraph = SubResource("Resource_7utfx")
+move_speed = 5.0
+move_start = 0.45
+move_end = 0.72
+
+[sub_resource type="Resource" id="Resource_20tgk"]
+script = ExtResource("9_5hj80")
+action = SubResource("Resource_a01xq")
+min_distance = 3.0
+max_distance = 8.0
+tags = PackedStringArray("gap_closer")
+
+[sub_resource type="Resource" id="Resource_qybdf"]
+script = ExtResource("10_qfcce")
+start = 0.45
+end = 0.55
+
+[sub_resource type="Resource" id="Resource_iwpa5"]
+script = ExtResource("10_qfcce")
+hit_group = 1
+start = 0.8
+end = 0.9
+
+[sub_resource type="Resource" id="Resource_84a3p"]
+script = ExtResource("14_ms6jk")
+
+[sub_resource type="Resource" id="Resource_3t1r5"]
+script = ExtResource("17_t28be")
+hp_damage = 9.0
+guard_stamina_cost = 13.5
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_otno5"]
+script = ExtResource("18_luuo8")
+max_turn_rate_deg = 240.0
+end = 0.3
+
+[sub_resource type="Resource" id="Resource_5des2"]
+script = ExtResource("20_cw2h7")
+radius = 0.3
+inner_radius = 0.35
+outer_radius = 4.0
+
+[sub_resource type="Resource" id="Resource_cscbl"]
+script = ExtResource("20_cw2h7")
+hit_group = 1
+radius = 0.3
+start_angle_deg = 70.0
+end_angle_deg = -70.0
+inner_radius = 0.35
+outer_radius = 4.0
+
+[sub_resource type="Resource" id="Resource_jrwkd"]
+script = ExtResource("21_574x0")
+static_hold = 0.1
+forward_swing = 0.18
+
+[sub_resource type="Resource" id="Resource_gebh8"]
+script = ExtResource("19_sgprx")
+action_id = &"crawler_skitter_cut"
+tags = PackedStringArray("attack")
+total_duration = 1.5
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("10_qfcce")]([SubResource("Resource_qybdf"), SubResource("Resource_iwpa5")])
+rotation_tracks = Array[ExtResource("18_luuo8")]([SubResource("Resource_otno5")])
+sweeps = Array[ExtResource("20_cw2h7")]([SubResource("Resource_5des2"), SubResource("Resource_cscbl")])
+payload = SubResource("Resource_3t1r5")
+freeze = SubResource("Resource_84a3p")
+telegraph = SubResource("Resource_jrwkd")
+
+[sub_resource type="Resource" id="Resource_t8oxp"]
+script = ExtResource("9_5hj80")
+action = SubResource("Resource_gebh8")
+max_distance = 4.0
+max_angle_deg = 90.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_ratqy"]
+script = ExtResource("10_qfcce")
+start = 0.9
+end = 1.02
+
+[sub_resource type="Resource" id="Resource_go133"]
+script = ExtResource("14_ms6jk")
+hitstop = 0.1
+blockstop = 0.083
+hitstun = 0.55
+
+[sub_resource type="Resource" id="Resource_ryanp"]
+script = ExtResource("17_t28be")
+hp_damage = 18.0
+posture_damage = 22.0
+poise_damage = 22.0
+guard_stamina_cost = 27.0
+tier = 1
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_3h8oi"]
+script = ExtResource("18_luuo8")
+max_turn_rate_deg = 200.0
+end = 0.5
+
+[sub_resource type="Resource" id="Resource_xkkc2"]
+script = ExtResource("20_cw2h7")
+mode = 3
+radius = 0.4
+start_angle_deg = 85.0
+end_angle_deg = -8.0
+outer_radius = 4.0
+height = 3.0
+
+[sub_resource type="Resource" id="Resource_30vo2"]
+script = ExtResource("21_574x0")
+danger = 1
+lead_time = 0.9
+static_hold = 0.4
+forward_swing = 0.2
+
+[sub_resource type="Resource" id="Resource_tghyl"]
+script = ExtResource("22_fra5f")
+max_distance = 9.0
+start = 0.4
+end = 0.85
+
+[sub_resource type="Resource" id="Resource_m8hiv"]
+script = ExtResource("19_sgprx")
+action_id = &"crawler_pounce"
+category = 2
+tags = PackedStringArray("attack")
+total_duration = 1.8
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("10_qfcce")]([SubResource("Resource_ratqy")])
+rotation_tracks = Array[ExtResource("18_luuo8")]([SubResource("Resource_3h8oi")])
+warp_windows = Array[ExtResource("22_fra5f")]([SubResource("Resource_tghyl")])
+sweeps = Array[ExtResource("20_cw2h7")]([SubResource("Resource_xkkc2")])
+payload = SubResource("Resource_ryanp")
+freeze = SubResource("Resource_go133")
+telegraph = SubResource("Resource_30vo2")
+move_speed = 7.0
+move_start = 0.5
+move_end = 0.85
+
+[sub_resource type="Resource" id="Resource_w4wpx"]
+script = ExtResource("9_5hj80")
+action = SubResource("Resource_m8hiv")
+min_distance = 5.0
+max_distance = 10.0
+tags = PackedStringArray("gap_closer")
+
+[sub_resource type="Resource" id="Resource_7a3l6"]
+script = ExtResource("10_qfcce")
+start = 1.2
+end = 1.5
+
+[sub_resource type="Resource" id="Resource_arb4f"]
+script = ExtResource("14_ms6jk")
+hitstop = 0.1
+blockstop = 0.083
+hitstun = 0.55
+
+[sub_resource type="Resource" id="Resource_qknhj"]
+script = ExtResource("17_t28be")
+hp_damage = 20.0
+posture_damage = 24.0
+poise_damage = 24.0
+guard_stamina_cost = 30.0
+height = 2
+tier = 1
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_13rev"]
+script = ExtResource("18_luuo8")
+max_turn_rate_deg = 150.0
+end = 0.5
+
+[sub_resource type="Resource" id="Resource_m2sbu"]
+script = ExtResource("20_cw2h7")
+mode = 4
+radius = 0.3
+inner_radius = 0.6
+outer_radius = 5.0
+height = 0.8
+
+[sub_resource type="Resource" id="Resource_lxwqs"]
+script = ExtResource("21_574x0")
+danger = 1
+lead_time = 1.2
+static_hold = 0.6
+forward_swing = 0.3
+
+[sub_resource type="Resource" id="Resource_m6nta"]
+script = ExtResource("19_sgprx")
+action_id = &"crawler_drop_slam"
+category = 1
+tags = PackedStringArray("attack")
+total_duration = 2.2
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("10_qfcce")]([SubResource("Resource_7a3l6")])
+rotation_tracks = Array[ExtResource("18_luuo8")]([SubResource("Resource_13rev")])
+sweeps = Array[ExtResource("20_cw2h7")]([SubResource("Resource_m2sbu")])
+payload = SubResource("Resource_qknhj")
+freeze = SubResource("Resource_arb4f")
+telegraph = SubResource("Resource_lxwqs")
+
+[sub_resource type="Resource" id="Resource_65lva"]
+script = ExtResource("9_5hj80")
+action = SubResource("Resource_m6nta")
+max_distance = 6.0
+max_angle_deg = 180.0
+weight = 1.2
+cooldown = 5.0
+tags = PackedStringArray("vs_overhead")
+
+[sub_resource type="Resource" id="Resource_1v3iq"]
+script = ExtResource("10_qfcce")
+start = 0.7
+end = 0.82
+
+[sub_resource type="Resource" id="Resource_2gi8x"]
+script = ExtResource("14_ms6jk")
+
+[sub_resource type="Resource" id="Resource_g4wdp"]
+script = ExtResource("17_t28be")
+hp_damage = 12.0
+posture_damage = 12.0
+poise_damage = 12.0
+guard_stamina_cost = 18.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_xe270"]
+script = ExtResource("18_luuo8")
+max_turn_rate_deg = 200.0
+end = 0.5
+
+[sub_resource type="Resource" id="Resource_qycge"]
+script = ExtResource("20_cw2h7")
+radius = 0.3
+start_angle_deg = -60.0
+end_angle_deg = 60.0
+inner_radius = 0.35
+outer_radius = 5.0
+height = 1.0
+end_height = 1.0
+
+[sub_resource type="Resource" id="Resource_gic6w"]
+script = ExtResource("21_574x0")
+lead_time = 0.7
+static_hold = 0.2
+forward_swing = 0.2
+
+[sub_resource type="Resource" id="Resource_plupt"]
+script = ExtResource("19_sgprx")
+action_id = &"crawler_ceiling_swipe"
+tags = PackedStringArray("attack")
+total_duration = 1.4
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("10_qfcce")]([SubResource("Resource_1v3iq")])
+rotation_tracks = Array[ExtResource("18_luuo8")]([SubResource("Resource_xe270")])
+sweeps = Array[ExtResource("20_cw2h7")]([SubResource("Resource_qycge")])
+payload = SubResource("Resource_g4wdp")
+freeze = SubResource("Resource_2gi8x")
+telegraph = SubResource("Resource_gic6w")
+
+[sub_resource type="Resource" id="Resource_8khe6"]
+script = ExtResource("9_5hj80")
+action = SubResource("Resource_plupt")
+max_distance = 5.0
+max_angle_deg = 90.0
+tags = PackedStringArray("vs_overhead")
+
+[sub_resource type="Resource" id="Resource_ts07n"]
+script = ExtResource("7_iupv5")
+enrage = SubResource("Resource_wl7iv")
+idle_gap_max = 1.0
+move_pool = Array[ExtResource("9_5hj80")]([SubResource("Resource_r3r7q"), SubResource("Resource_20tgk"), SubResource("Resource_t8oxp"), SubResource("Resource_w4wpx"), SubResource("Resource_65lva"), SubResource("Resource_8khe6")])
+
+[sub_resource type="Resource" id="Resource_e8wto"]
+script = ExtResource("26_2nio0")
+
+[sub_resource type="Resource" id="Resource_007pe"]
+script = ExtResource("27_ogot6")
+
+[sub_resource type="Resource" id="Resource_v2w6j"]
+script = ExtResource("28_pm427")
+max_posture = 150.0
+
+[sub_resource type="Resource" id="Resource_rdwsp"]
+script = ExtResource("29_ud70y")
+max_hp = 700.0
+mass_class = 2
+posture = SubResource("Resource_v2w6j")
+meter = SubResource("Resource_007pe")
+defense = SubResource("Resource_e8wto")
+
+[resource]
+script = ExtResource("24_jqahs")
+boss_id = &"placeholder_crawler"
+display_name_key = "BOSS_PLACEHOLDER_CRAWLER"
+tags = PackedStringArray("vermin", "dark")
+stats = SubResource("Resource_rdwsp")
+phases = Array[ExtResource("7_iupv5")]([SubResource("Resource_ts07n")])
+body_type = 1
+lock_on_sockets = Array[ExtResource("4_gm2tq")]([SubResource("Resource_owoa5"), SubResource("Resource_nex1x")])
+hurt_capsules = Array[ExtResource("3_ptwuf")]([SubResource("Resource_l8k8b"), SubResource("Resource_th1p2"), SubResource("Resource_5c8w3")])

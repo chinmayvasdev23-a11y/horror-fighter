@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="ActionDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/combat/active_window.gd" id="1_hfj3q"]
+[ext_resource type="Script" path="res://src/data/combat/armor_window.gd" id="2_g1cj7"]
+[ext_resource type="Script" path="res://src/data/combat/cancel_window.gd" id="3_x4nxd"]
+[ext_resource type="Script" path="res://src/data/combat/defense_window.gd" id="4_uh01h"]
+[ext_resource type="Script" path="res://src/data/combat/freeze_config.gd" id="5_i3j18"]
+[ext_resource type="Script" path="res://src/data/combat/fx_cue.gd" id="6_eqk87"]
+[ext_resource type="Script" path="res://src/data/combat/invuln_window.gd" id="7_71kas"]
+[ext_resource type="Script" path="res://src/data/combat/hit_payload.gd" id="8_6hco7"]
+[ext_resource type="Script" path="res://src/data/combat/rotation_track.gd" id="9_xiiv3"]
+[ext_resource type="Script" path="res://src/data/combat/action_definition.gd" id="10_5qt8x"]
+[ext_resource type="Script" path="res://src/data/combat/swept_volume.gd" id="11_84l63"]
+[ext_resource type="Script" path="res://src/data/combat/telegraph_cue.gd" id="12_r3orb"]
+[ext_resource type="Script" path="res://src/data/combat/warp_window.gd" id="13_vugiq"]
+
+[sub_resource type="Resource" id="Resource_sowk0"]
+script = ExtResource("1_hfj3q")
+start = 0.55
+end = 0.65
+
+[sub_resource type="Resource" id="Resource_fs8xk"]
+script = ExtResource("5_i3j18")
+hitstop = 0.183
+blockstop = 0.083
+hitstun = 0.9
+
+[sub_resource type="Resource" id="Resource_l8np4"]
+script = ExtResource("8_6hco7")
+hp_damage = 25.0
+posture_damage = 0.0
+tier = 2
+deflectable = false
+guardable = false
+is_grab = true
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_db2s7"]
+script = ExtResource("9_xiiv3")
+max_turn_rate_deg = 200.0
+end = 0.4
+
+[sub_resource type="Resource" id="Resource_8vfyj"]
+script = ExtResource("11_84l63")
+mode = 2
+radius = 0.35
+start_offset = Vector3(0, 1, -0.4)
+end_offset = Vector3(0, 1, -1.8)
+blade_length = 0.6
+
+[sub_resource type="Resource" id="Resource_3i32c"]
+script = ExtResource("12_r3orb")
+danger = 2
+lead_time = 0.55
+
+[resource]
+script = ExtResource("10_5qt8x")
+action_id = &"dummy_grab"
+category = 3
+tags = PackedStringArray("attack")
+total_duration = 1.5
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("1_hfj3q")]([SubResource("Resource_sowk0")])
+rotation_tracks = Array[ExtResource("9_xiiv3")]([SubResource("Resource_db2s7")])
+sweeps = Array[ExtResource("11_84l63")]([SubResource("Resource_8vfyj")])
+payload = SubResource("Resource_l8np4")
+freeze = SubResource("Resource_fs8xk")
+telegraph = SubResource("Resource_3i32c")

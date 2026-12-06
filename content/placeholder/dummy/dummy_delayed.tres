@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="ActionDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/combat/active_window.gd" id="1_uh8ti"]
+[ext_resource type="Script" path="res://src/data/combat/armor_window.gd" id="2_phsu4"]
+[ext_resource type="Script" path="res://src/data/combat/cancel_window.gd" id="3_6pt0j"]
+[ext_resource type="Script" path="res://src/data/combat/defense_window.gd" id="4_xuv5f"]
+[ext_resource type="Script" path="res://src/data/combat/fx_cue.gd" id="5_g74ae"]
+[ext_resource type="Script" path="res://src/data/combat/invuln_window.gd" id="6_fcr3g"]
+[ext_resource type="Script" path="res://src/data/combat/hit_payload.gd" id="7_4mt4a"]
+[ext_resource type="Script" path="res://src/data/combat/rotation_track.gd" id="8_gg6oe"]
+[ext_resource type="Script" path="res://src/data/combat/action_definition.gd" id="9_rjk2a"]
+[ext_resource type="Script" path="res://src/data/combat/swept_volume.gd" id="10_pu00b"]
+[ext_resource type="Script" path="res://src/data/combat/telegraph_cue.gd" id="11_eljvw"]
+[ext_resource type="Script" path="res://src/data/combat/warp_window.gd" id="12_7ugs7"]
+
+[sub_resource type="Resource" id="Resource_g48d1"]
+script = ExtResource("1_uh8ti")
+start = 0.9
+end = 1.0
+
+[sub_resource type="Resource" id="Resource_ybcsn"]
+script = ExtResource("7_4mt4a")
+hp_damage = 14.0
+posture_damage = 18.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_4rflg"]
+script = ExtResource("8_gg6oe")
+max_turn_rate_deg = 200.0
+end = 0.6
+
+[sub_resource type="Resource" id="Resource_6jgl7"]
+script = ExtResource("10_pu00b")
+radius = 0.3
+start_angle_deg = 80.0
+end_angle_deg = -80.0
+inner_radius = 0.35
+outer_radius = 2.6
+height = 1.0
+end_height = 1.0
+
+[sub_resource type="Resource" id="Resource_xj53s"]
+script = ExtResource("11_eljvw")
+lead_time = 0.9
+static_hold = 0.6
+
+[resource]
+script = ExtResource("9_rjk2a")
+action_id = &"dummy_delayed"
+tags = PackedStringArray("attack")
+total_duration = 1.8
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("1_uh8ti")]([SubResource("Resource_g48d1")])
+rotation_tracks = Array[ExtResource("8_gg6oe")]([SubResource("Resource_4rflg")])
+sweeps = Array[ExtResource("10_pu00b")]([SubResource("Resource_6jgl7")])
+payload = SubResource("Resource_ybcsn")
+telegraph = SubResource("Resource_xj53s")

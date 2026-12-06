@@ -1,0 +1,414 @@
+[gd_resource type="Resource" script_class="BossDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/boss/arm_group_def.gd" id="1_aai3k"]
+[ext_resource type="Script" path="res://src/data/boss/climb_zone_def.gd" id="2_1810j"]
+[ext_resource type="Script" path="res://src/data/combat/hurt_capsule_def.gd" id="3_fkej5"]
+[ext_resource type="Script" path="res://src/data/boss/lock_on_socket.gd" id="4_qysvn"]
+[ext_resource type="Script" path="res://src/data/boss/motion_track_def.gd" id="5_clbgq"]
+[ext_resource type="Script" path="res://src/data/boss/body_part_def.gd" id="6_pl7g7"]
+[ext_resource type="Script" path="res://src/data/boss/boss_phase_definition.gd" id="7_dcq35"]
+[ext_resource type="Script" path="res://src/data/boss/enrage_config.gd" id="8_h3pqw"]
+[ext_resource type="Script" path="res://src/data/boss/boss_move_entry.gd" id="9_kkk6m"]
+[ext_resource type="Script" path="res://src/data/combat/active_window.gd" id="10_kvqun"]
+[ext_resource type="Script" path="res://src/data/combat/armor_window.gd" id="11_2fk34"]
+[ext_resource type="Script" path="res://src/data/combat/cancel_window.gd" id="12_hhkca"]
+[ext_resource type="Script" path="res://src/data/combat/defense_window.gd" id="13_72c0q"]
+[ext_resource type="Script" path="res://src/data/combat/freeze_config.gd" id="14_oskw3"]
+[ext_resource type="Script" path="res://src/data/combat/fx_cue.gd" id="15_p3nqe"]
+[ext_resource type="Script" path="res://src/data/combat/invuln_window.gd" id="16_nts28"]
+[ext_resource type="Script" path="res://src/data/combat/hit_payload.gd" id="17_qq0v3"]
+[ext_resource type="Script" path="res://src/data/combat/rotation_track.gd" id="18_vb6or"]
+[ext_resource type="Script" path="res://src/data/combat/action_definition.gd" id="19_ehn68"]
+[ext_resource type="Script" path="res://src/data/combat/swept_volume.gd" id="20_tcfvr"]
+[ext_resource type="Script" path="res://src/data/combat/telegraph_cue.gd" id="21_obi62"]
+[ext_resource type="Script" path="res://src/data/combat/warp_window.gd" id="22_ouj1j"]
+[ext_resource type="Script" path="res://src/data/boss/branch_rule.gd" id="23_ml7hd"]
+[ext_resource type="Script" path="res://src/data/boss/boss_definition.gd" id="24_qaob1"]
+[ext_resource type="Script" path="res://src/data/combat/special_definition.gd" id="25_mjlve"]
+[ext_resource type="Script" path="res://src/data/combat/defense_config.gd" id="26_ao62o"]
+[ext_resource type="Script" path="res://src/data/combat/meter_config.gd" id="27_h4pno"]
+[ext_resource type="Script" path="res://src/data/combat/posture_config.gd" id="28_psv00"]
+[ext_resource type="Script" path="res://src/data/combat/combatant_stats.gd" id="29_e7bdy"]
+
+[sub_resource type="Resource" id="Resource_8genk"]
+script = ExtResource("3_fkej5")
+region_id = &"legs"
+point_a = Vector3(0, 0.192, 0)
+point_b = Vector3(0, 0.912, 0)
+radius = 0.36000000000000004
+height_class = 1
+
+[sub_resource type="Resource" id="Resource_dn3vf"]
+script = ExtResource("3_fkej5")
+region_id = &"torso"
+point_a = Vector3(0, 0.96, 0)
+point_b = Vector3(0, 1.872, 0)
+radius = 0.4
+
+[sub_resource type="Resource" id="Resource_onnce"]
+script = ExtResource("3_fkej5")
+region_id = &"head"
+point_a = Vector3(0, 1.968, 0)
+point_b = Vector3(0, 2.28, 0)
+radius = 0.24
+damage_mult = 1.3
+posture_mult = 1.2
+priority = 5
+
+[sub_resource type="Resource" id="Resource_qyop0"]
+script = ExtResource("4_qysvn")
+socket = &"chest"
+priority = 1
+enabled_phases = PackedInt32Array()
+
+[sub_resource type="Resource" id="Resource_8ytna"]
+script = ExtResource("4_qysvn")
+socket = &"head"
+weight = 0.5
+enabled_phases = PackedInt32Array()
+
+[sub_resource type="Resource" id="Resource_y0weo"]
+script = ExtResource("8_h3pqw")
+
+[sub_resource type="Resource" id="Resource_n1vvr"]
+script = ExtResource("10_kvqun")
+start = 0.5
+end = 0.62
+
+[sub_resource type="Resource" id="Resource_peldt"]
+script = ExtResource("14_oskw3")
+
+[sub_resource type="Resource" id="Resource_3na28"]
+script = ExtResource("17_qq0v3")
+hp_damage = 9.0
+guard_stamina_cost = 13.5
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_5uhvc"]
+script = ExtResource("18_vb6or")
+max_turn_rate_deg = 240.0
+end = 0.35
+
+[sub_resource type="Resource" id="Resource_6qp88"]
+script = ExtResource("20_tcfvr")
+radius = 0.3
+start_angle_deg = -80.0
+end_angle_deg = 80.0
+inner_radius = 0.35
+outer_radius = 2.8
+height = 1.4
+end_height = 1.4
+
+[sub_resource type="Resource" id="Resource_053xt"]
+script = ExtResource("21_obi62")
+lead_time = 0.5
+static_hold = 0.1
+forward_swing = 0.2
+
+[sub_resource type="Resource" id="Resource_hmfd6"]
+script = ExtResource("19_ehn68")
+action_id = &"sister_slash"
+tags = PackedStringArray("attack")
+total_duration = 1.1
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("10_kvqun")]([SubResource("Resource_n1vvr")])
+rotation_tracks = Array[ExtResource("18_vb6or")]([SubResource("Resource_5uhvc")])
+sweeps = Array[ExtResource("20_tcfvr")]([SubResource("Resource_6qp88")])
+payload = SubResource("Resource_3na28")
+freeze = SubResource("Resource_peldt")
+telegraph = SubResource("Resource_053xt")
+
+[sub_resource type="Resource" id="Resource_us16k"]
+script = ExtResource("9_kkk6m")
+action = SubResource("Resource_hmfd6")
+max_angle_deg = 90.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_3ole4"]
+script = ExtResource("10_kvqun")
+start = 0.8
+end = 0.95
+
+[sub_resource type="Resource" id="Resource_jx7dj"]
+script = ExtResource("14_oskw3")
+
+[sub_resource type="Resource" id="Resource_civvt"]
+script = ExtResource("17_qq0v3")
+posture_damage = 8.0
+poise_damage = 8.0
+is_projectile = true
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_pdrn2"]
+script = ExtResource("18_vb6or")
+max_turn_rate_deg = 150.0
+end = 0.7
+
+[sub_resource type="Resource" id="Resource_anmrw"]
+script = ExtResource("20_tcfvr")
+mode = 2
+start_offset = Vector3(0, 1.5, -0.8)
+end_offset = Vector3(0, 1.5, -12)
+
+[sub_resource type="Resource" id="Resource_lmpyn"]
+script = ExtResource("21_obi62")
+lead_time = 0.8
+static_hold = 0.4
+forward_swing = 0.2
+
+[sub_resource type="Resource" id="Resource_lmkas"]
+script = ExtResource("19_ehn68")
+action_id = &"sister_bolt"
+category = 4
+tags = PackedStringArray("attack")
+total_duration = 1.5
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("10_kvqun")]([SubResource("Resource_3ole4")])
+rotation_tracks = Array[ExtResource("18_vb6or")]([SubResource("Resource_pdrn2")])
+sweeps = Array[ExtResource("20_tcfvr")]([SubResource("Resource_anmrw")])
+payload = SubResource("Resource_civvt")
+freeze = SubResource("Resource_jx7dj")
+telegraph = SubResource("Resource_lmpyn")
+
+[sub_resource type="Resource" id="Resource_gyn2h"]
+script = ExtResource("9_kkk6m")
+action = SubResource("Resource_lmkas")
+min_distance = 4.0
+max_distance = 14.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_ywvx4"]
+script = ExtResource("10_kvqun")
+start = 0.45
+end = 0.55
+
+[sub_resource type="Resource" id="Resource_ubh25"]
+script = ExtResource("10_kvqun")
+hit_group = 1
+start = 0.8
+end = 0.9
+
+[sub_resource type="Resource" id="Resource_rgp8s"]
+script = ExtResource("14_oskw3")
+
+[sub_resource type="Resource" id="Resource_4dgbv"]
+script = ExtResource("17_qq0v3")
+hp_damage = 8.0
+posture_damage = 9.0
+poise_damage = 9.0
+guard_stamina_cost = 12.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_xn8fa"]
+script = ExtResource("18_vb6or")
+max_turn_rate_deg = 240.0
+end = 0.3
+
+[sub_resource type="Resource" id="Resource_rppky"]
+script = ExtResource("20_tcfvr")
+radius = 0.3
+inner_radius = 0.35
+outer_radius = 2.8
+height = 1.4
+end_height = 1.4
+
+[sub_resource type="Resource" id="Resource_y8h35"]
+script = ExtResource("20_tcfvr")
+hit_group = 1
+radius = 0.3
+start_angle_deg = 70.0
+end_angle_deg = -70.0
+inner_radius = 0.35
+outer_radius = 2.8
+height = 1.4
+end_height = 1.4
+
+[sub_resource type="Resource" id="Resource_6pg7y"]
+script = ExtResource("21_obi62")
+static_hold = 0.1
+forward_swing = 0.18
+
+[sub_resource type="Resource" id="Resource_26gi3"]
+script = ExtResource("19_ehn68")
+action_id = &"sister_twin_cut"
+tags = PackedStringArray("attack")
+total_duration = 1.5
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("10_kvqun")]([SubResource("Resource_ywvx4"), SubResource("Resource_ubh25")])
+rotation_tracks = Array[ExtResource("18_vb6or")]([SubResource("Resource_xn8fa")])
+sweeps = Array[ExtResource("20_tcfvr")]([SubResource("Resource_rppky"), SubResource("Resource_y8h35")])
+payload = SubResource("Resource_4dgbv")
+freeze = SubResource("Resource_rgp8s")
+telegraph = SubResource("Resource_6pg7y")
+
+[sub_resource type="Resource" id="Resource_mkmhi"]
+script = ExtResource("9_kkk6m")
+action = SubResource("Resource_26gi3")
+max_angle_deg = 90.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_y8igb"]
+script = ExtResource("10_kvqun")
+start = 0.9
+end = 1.05
+
+[sub_resource type="Resource" id="Resource_os46t"]
+script = ExtResource("14_oskw3")
+hitstop = 0.1
+blockstop = 0.083
+hitstun = 0.55
+
+[sub_resource type="Resource" id="Resource_ddlm8"]
+script = ExtResource("17_qq0v3")
+hp_damage = 12.0
+posture_damage = 14.0
+poise_damage = 14.0
+guard_stamina_cost = 18.0
+tier = 1
+deflectable = false
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_b6dy4"]
+script = ExtResource("20_tcfvr")
+radius = 0.4
+start_angle_deg = -180.0
+end_angle_deg = 180.0
+inner_radius = 0.35
+outer_radius = 3.6
+
+[sub_resource type="Resource" id="Resource_wfbjj"]
+script = ExtResource("21_obi62")
+danger = 2
+lead_time = 0.9
+static_hold = 0.5
+forward_swing = 0.3
+
+[sub_resource type="Resource" id="Resource_fegeb"]
+script = ExtResource("19_ehn68")
+action_id = &"sister_burst"
+category = 4
+tags = PackedStringArray("attack")
+total_duration = 1.8
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("10_kvqun")]([SubResource("Resource_y8igb")])
+sweeps = Array[ExtResource("20_tcfvr")]([SubResource("Resource_b6dy4")])
+payload = SubResource("Resource_ddlm8")
+freeze = SubResource("Resource_os46t")
+telegraph = SubResource("Resource_wfbjj")
+
+[sub_resource type="Resource" id="Resource_v1fcq"]
+script = ExtResource("9_kkk6m")
+action = SubResource("Resource_fegeb")
+max_distance = 3.4
+max_angle_deg = 180.0
+weight = 0.7
+cooldown = 5.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_0b7ns"]
+script = ExtResource("10_kvqun")
+start = 0.7
+end = 0.8
+
+[sub_resource type="Resource" id="Resource_1dl34"]
+script = ExtResource("14_oskw3")
+hitstop = 0.1
+blockstop = 0.083
+hitstun = 0.55
+
+[sub_resource type="Resource" id="Resource_p3eus"]
+script = ExtResource("17_qq0v3")
+hp_damage = 12.0
+posture_damage = 16.0
+poise_damage = 16.0
+guard_stamina_cost = 18.0
+tier = 1
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_dceij"]
+script = ExtResource("18_vb6or")
+max_turn_rate_deg = 200.0
+end = 0.5
+
+[sub_resource type="Resource" id="Resource_qevvj"]
+script = ExtResource("20_tcfvr")
+mode = 2
+radius = 0.3
+start_offset = Vector3(0, 1.4, -0.6)
+end_offset = Vector3(0, 1.4, -4.5)
+blade_length = 1.6
+
+[sub_resource type="Resource" id="Resource_wbplh"]
+script = ExtResource("21_obi62")
+danger = 2
+lead_time = 0.7
+static_hold = 0.3
+forward_swing = 0.2
+
+[sub_resource type="Resource" id="Resource_bg67c"]
+script = ExtResource("22_ouj1j")
+max_distance = 6.0
+start = 0.35
+end = 0.65
+
+[sub_resource type="Resource" id="Resource_mtass"]
+script = ExtResource("19_ehn68")
+action_id = &"sister_dive"
+category = 2
+tags = PackedStringArray("attack")
+total_duration = 1.6
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("10_kvqun")]([SubResource("Resource_0b7ns")])
+rotation_tracks = Array[ExtResource("18_vb6or")]([SubResource("Resource_dceij")])
+warp_windows = Array[ExtResource("22_ouj1j")]([SubResource("Resource_bg67c")])
+sweeps = Array[ExtResource("20_tcfvr")]([SubResource("Resource_qevvj")])
+payload = SubResource("Resource_p3eus")
+freeze = SubResource("Resource_1dl34")
+telegraph = SubResource("Resource_wbplh")
+move_speed = 5.0
+move_start = 0.55
+move_end = 0.8
+
+[sub_resource type="Resource" id="Resource_x2n8v"]
+script = ExtResource("9_kkk6m")
+action = SubResource("Resource_mtass")
+min_distance = 3.0
+max_distance = 9.0
+tags = PackedStringArray("gap_closer")
+
+[sub_resource type="Resource" id="Resource_oqjkv"]
+script = ExtResource("7_dcq35")
+enrage = SubResource("Resource_y0weo")
+idle_gap_min = 0.6
+idle_gap_max = 1.4
+move_pool = Array[ExtResource("9_kkk6m")]([SubResource("Resource_us16k"), SubResource("Resource_gyn2h"), SubResource("Resource_mkmhi"), SubResource("Resource_v1fcq"), SubResource("Resource_x2n8v")])
+
+[sub_resource type="Resource" id="Resource_3lxj6"]
+script = ExtResource("26_ao62o")
+
+[sub_resource type="Resource" id="Resource_nmu4r"]
+script = ExtResource("27_h4pno")
+
+[sub_resource type="Resource" id="Resource_e1yxr"]
+script = ExtResource("28_psv00")
+max_posture = 80.0
+
+[sub_resource type="Resource" id="Resource_57acl"]
+script = ExtResource("29_e7bdy")
+max_hp = 260.0
+posture = SubResource("Resource_e1yxr")
+meter = SubResource("Resource_nmu4r")
+defense = SubResource("Resource_3lxj6")
+
+[resource]
+script = ExtResource("24_qaob1")
+boss_id = &"placeholder_sister"
+display_name_key = "BOSS_PLACEHOLDER_SISTER"
+tags = PackedStringArray("grief", "veil")
+stats = SubResource("Resource_57acl")
+phases = Array[ExtResource("7_dcq35")]([SubResource("Resource_oqjkv")])
+scale_tier = 0
+body_type = 3
+height = 2.4
+lock_on_sockets = Array[ExtResource("4_qysvn")]([SubResource("Resource_qyop0"), SubResource("Resource_8ytna")])
+hurt_capsules = Array[ExtResource("3_fkej5")]([SubResource("Resource_8genk"), SubResource("Resource_dn3vf"), SubResource("Resource_onnce")])

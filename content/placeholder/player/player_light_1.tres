@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="ActionDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/combat/active_window.gd" id="1_fexd6"]
+[ext_resource type="Script" path="res://src/data/combat/armor_window.gd" id="2_2aiab"]
+[ext_resource type="Script" path="res://src/data/combat/cancel_window.gd" id="3_upudd"]
+[ext_resource type="Script" path="res://src/data/combat/defense_window.gd" id="4_5db7a"]
+[ext_resource type="Script" path="res://src/data/combat/freeze_config.gd" id="5_jvipa"]
+[ext_resource type="Script" path="res://src/data/combat/fx_cue.gd" id="6_ffmhh"]
+[ext_resource type="Script" path="res://src/data/combat/invuln_window.gd" id="7_4dxl0"]
+[ext_resource type="Script" path="res://src/data/combat/hit_payload.gd" id="8_ymokm"]
+[ext_resource type="Script" path="res://src/data/combat/rotation_track.gd" id="9_y5tje"]
+[ext_resource type="Script" path="res://src/data/combat/action_definition.gd" id="10_lkpr7"]
+[ext_resource type="Script" path="res://src/data/combat/swept_volume.gd" id="11_4unw7"]
+[ext_resource type="Script" path="res://src/data/combat/warp_window.gd" id="12_teawj"]
+
+[sub_resource type="Resource" id="Resource_kisgt"]
+script = ExtResource("1_fexd6")
+start = 0.18
+end = 0.28
+
+[sub_resource type="Resource" id="Resource_3e878"]
+script = ExtResource("3_upudd")
+into_tags = PackedStringArray("light", "heavy", "dodge", "deflect")
+start = 0.28
+end = 0.55
+
+[sub_resource type="Resource" id="Resource_thami"]
+script = ExtResource("3_upudd")
+into_tags = PackedStringArray("special")
+hit_confirm_only = true
+start = 0.18
+end = 0.55
+
+[sub_resource type="Resource" id="Resource_4l48v"]
+script = ExtResource("5_jvipa")
+
+[sub_resource type="Resource" id="Resource_sr4tb"]
+script = ExtResource("8_ymokm")
+hp_damage = 8.0
+posture_damage = 6.0
+poise_damage = 8.0
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_guc6s"]
+script = ExtResource("9_y5tje")
+max_turn_rate_deg = 540.0
+end = 0.144
+
+[sub_resource type="Resource" id="Resource_irf1p"]
+script = ExtResource("11_4unw7")
+inner_radius = 0.35
+outer_radius = 1.9
+height = 1.1
+end_height = 1.1
+
+[resource]
+script = ExtResource("10_lkpr7")
+action_id = &"player_light_1"
+tags = PackedStringArray("light")
+total_duration = 0.55
+whiff_recovery_add = 0.05
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("1_fexd6")]([SubResource("Resource_kisgt")])
+cancel_windows = Array[ExtResource("3_upudd")]([SubResource("Resource_3e878"), SubResource("Resource_thami")])
+rotation_tracks = Array[ExtResource("9_y5tje")]([SubResource("Resource_guc6s")])
+sweeps = Array[ExtResource("11_4unw7")]([SubResource("Resource_irf1p")])
+payload = SubResource("Resource_sr4tb")
+freeze = SubResource("Resource_4l48v")
+stamina_cost = 8.0
+move_speed = 1.6
+move_end = 0.18

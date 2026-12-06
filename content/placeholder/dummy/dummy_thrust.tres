@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="ActionDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/data/combat/active_window.gd" id="1_pmt5s"]
+[ext_resource type="Script" path="res://src/data/combat/armor_window.gd" id="2_7bmbo"]
+[ext_resource type="Script" path="res://src/data/combat/cancel_window.gd" id="3_7ai6d"]
+[ext_resource type="Script" path="res://src/data/combat/defense_window.gd" id="4_lfs5l"]
+[ext_resource type="Script" path="res://src/data/combat/fx_cue.gd" id="5_dldog"]
+[ext_resource type="Script" path="res://src/data/combat/invuln_window.gd" id="6_q4m83"]
+[ext_resource type="Script" path="res://src/data/combat/hit_payload.gd" id="7_xa6pn"]
+[ext_resource type="Script" path="res://src/data/combat/rotation_track.gd" id="8_yasi6"]
+[ext_resource type="Script" path="res://src/data/combat/action_definition.gd" id="9_su1bd"]
+[ext_resource type="Script" path="res://src/data/combat/swept_volume.gd" id="10_lgu4f"]
+[ext_resource type="Script" path="res://src/data/combat/telegraph_cue.gd" id="11_fxc55"]
+[ext_resource type="Script" path="res://src/data/combat/warp_window.gd" id="12_kyko3"]
+
+[sub_resource type="Resource" id="Resource_8iq7q"]
+script = ExtResource("1_pmt5s")
+start = 0.45
+end = 0.55
+
+[sub_resource type="Resource" id="Resource_x2gxw"]
+script = ExtResource("7_xa6pn")
+hp_damage = 14.0
+posture_damage = 20.0
+guard_stamina_cost = 25.0
+tier = 1
+tags = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_xxlud"]
+script = ExtResource("8_yasi6")
+max_turn_rate_deg = 240.0
+end = 0.3
+
+[sub_resource type="Resource" id="Resource_d84k1"]
+script = ExtResource("10_lgu4f")
+mode = 2
+end_offset = Vector3(0, 1.2, -3.2)
+blade_length = 1.4
+
+[sub_resource type="Resource" id="Resource_cpy3p"]
+script = ExtResource("11_fxc55")
+danger = 2
+
+[sub_resource type="Resource" id="Resource_chddh"]
+script = ExtResource("12_kyko3")
+start = 0.2
+end = 0.45
+
+[resource]
+script = ExtResource("9_su1bd")
+action_id = &"dummy_thrust"
+category = 2
+tags = PackedStringArray("attack")
+total_duration = 1.2
+branch_markers = PackedFloat32Array()
+active_windows = Array[ExtResource("1_pmt5s")]([SubResource("Resource_8iq7q")])
+rotation_tracks = Array[ExtResource("8_yasi6")]([SubResource("Resource_xxlud")])
+warp_windows = Array[ExtResource("12_kyko3")]([SubResource("Resource_chddh")])
+sweeps = Array[ExtResource("10_lgu4f")]([SubResource("Resource_d84k1")])
+payload = SubResource("Resource_x2gxw")
+telegraph = SubResource("Resource_cpy3p")
+move_speed = 3.0
+move_start = 0.35
+move_end = 0.55
