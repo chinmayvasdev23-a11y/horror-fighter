@@ -270,11 +270,11 @@ func test_streamer_loads_one_at_a_time_and_refuses_a_missing_scene() -> void:
 	assert_true(streamer.request(BELOW), "asking twice is fine")
 	assert_eq(streamer.loading(), BELOW)
 	assert_false(streamer.is_ready(PASSAGE))
-	var tries: int = 0
-	while not (streamer.is_ready(BELOW) and streamer.is_ready(PASSAGE)) and tries < 500:
+	# Wall time, not a poll count: a load right after a reimport can be slow.
+	var deadline: int = Time.get_ticks_msec() + 5000
+	while not (streamer.is_ready(BELOW) and streamer.is_ready(PASSAGE)) and Time.get_ticks_msec() < deadline:
 		OS.delay_msec(2)
 		streamer.poll()
-		tries += 1
 	assert_not_null(streamer.packed(BELOW))
 	assert_not_null(streamer.packed(PASSAGE))
 	assert_eq(streamer.loading(), "")

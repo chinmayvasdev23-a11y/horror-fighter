@@ -42,28 +42,48 @@ extends RefCounted
 #                 `effect_fired` for the encounter and the presentation.
 #   positions     device_id -> world position, set by the scene's device nodes
 #                 (S3.15b); a device without one cannot be reached. Shared with
-#                 the boss brains (BossBrain.device_positions).
+#                 the boss brains (BossBrain.device_positions). The owner drops
+#                 the positions of devices that left the scene (clear_position).
+#   hits          a user's own attack that sweeps through a device's hit volume
+#                 (set_hit_volume) is a notify_hit() with the attack's HP
+#                 damage. Only devices that need hits take them: an unbroken
+#                 BREAKABLE and a device still hidden until HIT. A device hit
+#                 gives no meter, hit-stop or hit-confirm.
+#   scene flips   OPEN_PATH and LIGHTING toggle the node group named by their
+#                 target each time they fire. Which groups are flipped is kept
+#                 here (is_flipped) so a restored fight shows them again.
 #
 # save_state() and load_state() keep reveals, breakable HP, kept hold progress,
-# weapon ammo, items and flags for the encounter snapshot; states are saved by
-# the encounter itself. Restoring fires no effects (they already happened).
+# weapon ammo, items, flags and flipped groups for the encounter snapshot;
+# states are saved by the encounter itself. Restoring fires no effects (they
+# already happened).
 
 signal state_changed(device_id: StringName, device_state: StringName)
 signal revealed(device_id: StringName)
 signal effect_fired(device_id: StringName, effect: DeviceEffectDef)
 signal use_started(device_id: StringName, user_id: StringName)
 signal use_ended(device_id: StringName, user_id: StringName, reason: EndReason)
+# A user's attack touched a device that takes hits (S3.15b).
+signal hit_landed(device_id: StringName, attacker_id: StringName, amount: float, point: Vector3)
 
 enum EndReason { COMPLETED, RELEASED, OUT_OF_REACH, INTERRUPTED, DIED, REMOVED }
 
 const DEFAULT_REACH: float = 1.5
 const EPSILON: float = 0.0001
+# Devices as hit targets: a team no fighter is on, and ids that cannot clash
+# with a fighter's in an action's HitHistory.
+const HIT_TEAM: int = -1000
+const HIT_PREFIX: String = "device:"
 
 # Shared: see the header.
 var states: Dictionary = {}
 var positions: Dictionary = {}
 # device_id -> reach in metres (DEFAULT_REACH when missing).
 var reach: Dictionary = {}
+# device_id -> WorldCapsule in world space, for devices that can be hit.
+var _volumes: Dictionary = {}
+# Node groups the effects have toggled (group name -> true).
+var _flipped: Dictionary = {}
 # Collected item keys and set story flags (key -> true).
 var items: Dictionary = {}
 var flags: Dictionary = {}
@@ -170,6 +190,52 @@ func set_position(device_id: StringName, at: Vector3, reach_metres: float = DEFA
 	reach[device_id] = maxf(reach_metres, 0.0)
 
 
+# The capsule (world space) an attack must touch to hit the device. A radius of
+# 0 or less removes it.
+func set_hit_volume(device_id: StringName, a: Vector3, b: Vector3, radius: float) -> void:
+	if not _defs.has(device_id):
+		return
+	if radius <= 0.0:
+		_volumes.erase(device_id)
+		return
+	var def: HurtCapsuleDef = HurtCapsuleDef.new()
+	def.region_id = device_id
+	_volumes[device_id] = WorldCapsule.new(def, a, b, radius)
+
+
+func has_hit_volume(device_id: StringName) -> bool:
+	return _volumes.has(device_id)
+
+
+# Whether an attack on the device would do anything now.
+func takes_hits(device_id: StringName) -> bool:
+	var def: ArenaDeviceDef = def_of(device_id)
+	if def == null:
+		return false
+	if def.hidden and def.reveal == ArenaDeviceDef.Reveal.HIT and not is_revealed(device_id):
+		return true
+	return def.kind == ArenaDeviceDef.Kind.BREAKABLE and is_revealed(device_id) and state_of(device_id) != _last_state(def)
+
+
+# The device left the scene: it cannot be reached or hit until placed again,
+# and a use of it ends.
+func clear_position(device_id: StringName) -> void:
+	if user_of(device_id) != &"":
+		_end_use(device_id, EndReason.REMOVED)
+	positions.erase(device_id)
+	reach.erase(device_id)
+	_volumes.erase(device_id)
+	for key: Variant in _users.keys():
+		var intent: DeviceIntent = _users[key]
+		if intent.in_reach == device_id:
+			intent.in_reach = &""
+
+
+# Whether OPEN_PATH and LIGHTING effects have left this group toggled.
+func is_flipped(group: StringName) -> bool:
+	return _flipped.has(group)
+
+
 # --- State ---------------------------------------------------------------------
 
 # Moves a device to a state and fires that state's effects. False for an
@@ -212,6 +278,11 @@ func _apply_effect(device_id: StringName, effect: DeviceEffectDef) -> void:
 			reveal(effect.target)
 		DeviceEffectDef.Kind.SET_FLAG:
 			set_flag(effect.target)
+		DeviceEffectDef.Kind.OPEN_PATH, DeviceEffectDef.Kind.LIGHTING:
+			if _flipped.has(effect.target):
+				_flipped.erase(effect.target)
+			elif effect.target != &"":
+				_flipped[effect.target] = true
 		_:
 			pass
 	effect_fired.emit(device_id, effect)
@@ -446,15 +517,57 @@ func _release_intent(user_id: StringName) -> void:
 
 # --- Step --------------------------------------------------------------------------
 
-# Call after every CombatSimulation.step(), with the same fixed dt. Answers
-# every user's DeviceIntent: starts, holds and ends uses.
+# Call after every CombatSimulation.step(), with the same fixed dt. Applies the
+# users' attacks to devices, then answers every user's DeviceIntent: starts,
+# holds and ends uses.
 func step(sim: CombatSimulation) -> void:
+	_resolve_hits(sim)
 	for key: Variant in _users.keys():
 		var user_id: StringName = StringName(key)
 		var intent: DeviceIntent = _users[key]
 		var f: SimFighter = sim.get_fighter(user_id) if sim != null else null
 		_step_user(user_id, intent, f)
 		intent.clear_requests()
+
+
+# The users' live attack volumes against the devices that take hits, with the
+# same sweeps, substeps, hit history and line of sight as hits on fighters.
+func _resolve_hits(sim: CombatSimulation) -> void:
+	if sim == null or _volumes.is_empty():
+		return
+	for key: Variant in _users.keys():
+		var f: SimFighter = sim.get_fighter(StringName(key))
+		# A frozen fighter did not advance (see CombatSimulation).
+		if f == null or f.scaled_dt <= 0.0 or f.combatant.is_dead():
+			continue
+		var ex: ActionExecutor = f.combatant.executor
+		if not ex.is_running() or ex.live_hit_groups().is_empty():
+			continue
+		var targets: Array[HurtTarget] = _hit_targets()
+		if targets.is_empty():
+			return
+		var action: ActionDefinition = ex.action
+		var payload: HitPayload = action.payload if action.payload != null else HitPayload.new()
+		var contacts: Array[HitContact] = HitDetector.detect(f.id, f.team, ex, f.xform_prev, f.xform, targets, f.socket_lookup, sim.los_check)
+		for contact: HitContact in contacts:
+			var id: StringName = StringName(String(contact.target_id).trim_prefix(HIT_PREFIX))
+			var amount: float = payload.hp_damage * f.combatant.damage_scale
+			hit_landed.emit(id, f.id, amount, contact.point)
+			notify_hit(id, amount)
+
+
+func _hit_targets() -> Array[HurtTarget]:
+	var out: Array[HurtTarget] = []
+	for key: Variant in _volumes.keys():
+		var id: StringName = StringName(key)
+		if not takes_hits(id):
+			continue
+		var capsule: WorldCapsule = _volumes[key]
+		var target: HurtTarget = HurtTarget.new(StringName(HIT_PREFIX + String(id)), HIT_TEAM)
+		target.position = (capsule.a + capsule.b) * 0.5
+		target.capsules = [capsule]
+		out.append(target)
+	return out
 
 
 func _step_user(user_id: StringName, intent: DeviceIntent, f: SimFighter) -> void:
@@ -520,7 +633,10 @@ func save_state() -> Dictionary:
 	var flag_keys: Array = []
 	for k: Variant in flags.keys():
 		flag_keys.append(str(k))
-	return {"devices": per, "items": item_keys, "flags": flag_keys}
+	var flipped_keys: Array = []
+	for k: Variant in _flipped.keys():
+		flipped_keys.append(str(k))
+	return {"devices": per, "items": item_keys, "flags": flag_keys, "flipped": flipped_keys}
 
 
 # Puts saved values back without firing effects or reveals. Uses in progress
@@ -554,3 +670,7 @@ func load_state(data: Dictionary) -> void:
 	flags.clear()
 	for k: Variant in saved_flags:
 		flags[StringName(str(k))] = true
+	var saved_flipped: Array = data.get("flipped", [])
+	_flipped.clear()
+	for k: Variant in saved_flipped:
+		_flipped[StringName(str(k))] = true

@@ -5,7 +5,9 @@ extends CanvasLayer
 # charges, special meter with a marker at the normal cap and four history pips
 # coloured by staleness tier. Boss panel top-centre: name, HP (hidden when
 # gameplay/boss_vitals is "diegetic" or "hidden") and posture. A prompt widget
-# in the centre shows the bound key for an action with a shrinking timer.
+# in the centre shows the bound key for an action with a shrinking timer, or,
+# held (hold_prompt, for arena devices), a bar the caller fills. A timed prompt
+# has priority over a held one.
 # The HUD only reads combatant state in _process; it never changes gameplay.
 # Several bosses (D-32): bind_bosses() stacks up to MAX_BOSS_ROWS rows. Actors
 # given the same shared-bar group share one row: HP is summed, posture shows
@@ -49,6 +51,9 @@ var _prompt_label: Label
 var _prompt_bar: Control
 var _prompt_left: float = 0.0
 var _prompt_total: float = 0.0
+var _prompt_held: bool = false
+# Where a held prompt was last put on screen; null = the centre.
+var _prompt_at: Variant = null
 var _snap: Dictionary = {}
 
 
@@ -101,23 +106,73 @@ func row_count() -> int:
 
 
 func show_prompt(action: StringName, seconds: float, caption_key: String = "") -> void:
+	_prompt_held = false
+	_place_prompt(null)
+	_fill_prompt(action, caption_key)
+	_prompt_total = maxf(seconds, 0.001)
+	_prompt_left = seconds
+	_prompt_bar.visible = true
+	_set_bar(_prompt_bar, 1.0)
+	_prompt_panel.visible = true
+
+
+# A prompt with no timer, for as long as the caller keeps calling (arena
+# devices). `progress` 0..1 fills the bar; below 0 there is no bar. `at` is a
+# screen position (Vector2) to float it over, or null for the centre. Ignored
+# while a timed prompt is up.
+func hold_prompt(action: StringName, progress: float, caption_key: String = "", at: Variant = null) -> void:
+	if _prompt_panel.visible and not _prompt_held:
+		return
+	_prompt_held = true
+	_fill_prompt(action, caption_key)
+	_prompt_bar.visible = progress >= 0.0
+	_set_bar(_prompt_bar, maxf(progress, 0.0))
+	_prompt_panel.visible = true
+	_place_prompt(at)
+
+
+# Takes down a held prompt; a timed one stays.
+func release_prompt() -> void:
+	if _prompt_held:
+		hide_prompt()
+
+
+func _fill_prompt(action: StringName, caption_key: String) -> void:
 	_prompt_caption.text = tr(caption_key) if not caption_key.is_empty() else ""
 	_prompt_caption.visible = not caption_key.is_empty()
 	var text: String = String(action)
 	if InputMap.has_action(action):
 		var events: Array[InputEvent] = InputMap.action_get_events(action)
 		if not events.is_empty():
-			text = events[0].as_text()
+			text = _key_text(events[0])
 	_prompt_label.text = text
-	_prompt_total = maxf(seconds, 0.001)
-	_prompt_left = seconds
-	_set_bar(_prompt_bar, 1.0)
-	_prompt_panel.visible = true
+
+
+# "E", not as_text()'s "E - Physical" for a binding by key position.
+static func _key_text(event: InputEvent) -> String:
+	var key: InputEventKey = event as InputEventKey
+	if key != null and key.keycode == KEY_NONE and key.physical_keycode != KEY_NONE:
+		return key.as_text_physical_keycode()
+	return event.as_text()
 
 
 func hide_prompt() -> void:
 	_prompt_left = 0.0
+	_prompt_held = false
 	_prompt_panel.visible = false
+
+
+func _place_prompt(at: Variant) -> void:
+	if at == null:
+		if _prompt_at != null:
+			_prompt_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+		_prompt_at = null
+		return
+	_prompt_at = at
+	var point: Vector2 = at
+	var panel_size: Vector2 = _prompt_panel.size
+	var room: Vector2 = _prompt_panel.get_viewport_rect().size - panel_size
+	_prompt_panel.position = (point - panel_size * 0.5).clamp(Vector2.ZERO, room.max(Vector2.ZERO))
 
 
 func snapshot() -> Dictionary:
@@ -137,6 +192,8 @@ func _process(delta: float) -> void:
 		"meter": 0.0, "heals": 0, "boss_hp": 0.0, "boss_hp_max": 0.0,
 		"boss_posture": 0.0, "boss_posture_max": 0.0,
 		"boss_hp_visible": hp_visible, "prompt_visible": _prompt_panel.visible,
+		"prompt_caption": _prompt_caption.text, "prompt_key": _prompt_label.text,
+		"prompt_progress": _prompt_fill_ratio(),
 		"pips": pips_now, "boss_rows": [],
 	}
 	if player != null:
@@ -223,8 +280,15 @@ func _combatant_for(id: StringName) -> Combatant:
 	return actor.combatant()
 
 
+# The prompt bar's fill, -1 when there is no bar.
+func _prompt_fill_ratio() -> float:
+	if not _prompt_bar.visible:
+		return -1.0
+	return _fill_of(_prompt_bar).size.x / maxf(_prompt_bar.size.x, 1.0)
+
+
 func _tick_prompt(delta: float) -> void:
-	if not _prompt_panel.visible:
+	if not _prompt_panel.visible or _prompt_held:
 		return
 	_prompt_left -= delta
 	if _prompt_left <= 0.0:

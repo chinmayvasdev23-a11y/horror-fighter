@@ -18,6 +18,10 @@ extends Node3D
 # reach its Exit marker (TRAVERSAL), and arrives behind the loading screen.
 # A scene that will not load leaves the fight where it was.
 #
+# Arena devices (S3.15b): a DeviceStage places the arena's ArenaDevice nodes in
+# the fight (again after every swap), registers the player's brain as the
+# device user, shows states and effects and drives the HUD's device prompt.
+#
 # Sequences: the story layer, above this one, plays intros and phase
 # transitions. Until it does (auto_finish_sequences), the presenter waits each
 # sequence's nominal duration and tells the encounter it has ended.
@@ -61,6 +65,7 @@ var actors: Dictionary = {}
 var prewarmed: int = 0
 var is_loading: bool = false
 var arena_stage: ArenaStage = null
+var device_stage: DeviceStage = null
 # The streamed swap under way, or null.
 var transit: ArenaSwapSpec = null
 
@@ -111,11 +116,15 @@ func load_encounter(fight: EncounterDefinition, bosses: Dictionary, combat_world
 	if errors.is_empty():
 		errors = await _stage_arena(fight, bosses, arena_root, snapshot)
 	if errors.is_empty():
+		# Before the prewarm, so the device meshes are drawn behind the cover.
+		_stage_devices()
 		await _prewarm(fight, bosses, arena_stage.current())
 		errors = encounter.start(player.fighter, snapshot)
 	if errors.is_empty():
 		arena_stage.apply_camera(arena_camera if arena_camera != null else get_viewport().get_camera_3d())
 		_bind_hud(fight, bosses)
+		device_stage.hud = hud
+		device_stage.sync_user()
 	else:
 		load_failed.emit(errors)
 	world.paused = was_paused
@@ -282,6 +291,14 @@ func _stage_arena(fight: EncounterDefinition, bosses: Dictionary, arena_root: No
 	return PackedStringArray()
 
 
+func _stage_devices() -> void:
+	device_stage = DeviceStage.new()
+	device_stage.name = "DeviceStage"
+	add_child(device_stage)
+	device_stage.bind(encounter, player)
+	device_stage.show_scene(arena_stage.current())
+
+
 func _on_arena_preload_wanted(swap: ArenaSwapSpec) -> void:
 	arena_stage.streamer.request(swap.target_scene)
 	if swap.transit == ArenaSwapSpec.Transit.TRAVERSAL:
@@ -292,6 +309,8 @@ func _on_arena_swap_started(_from_index: int, _to_index: int, streamed: ArenaSwa
 	if streamed == null:
 		if not arena_stage.show_plan(encounter.arena_plan()):
 			push_warning("arena swap in place skipped: its arena was never loaded")
+			return
+		device_stage.show_scene(arena_stage.current())
 		return
 	transit = streamed
 	_load_wait = 0.0
@@ -374,6 +393,8 @@ func _arrive() -> void:
 		var centre: Variant = arena_stage.marker(ArenaStage.BOSS_ANCHOR)
 		if centre != null:
 			anchor = centre
+		# The new arena's devices replace the old ones before they are drawn.
+		device_stage.show_scene(arena_stage.current())
 		var roots: Array[Node] = [arena_stage.current()]
 		var none: Array[Node3D] = []
 		await _draw_once(roots, none)
@@ -381,6 +402,7 @@ func _arrive() -> void:
 		push_error("arena scene %s could not be loaded; the fight stays where it is" % path)
 		arena_load_failed.emit(path)
 		arena_stage.leave_traversal()
+		device_stage.show_scene(arena_stage.current())
 	_unpark_bosses()
 	encounter.finish_arena_swap(player_at, anchor)
 	_hide_cover()
@@ -396,6 +418,7 @@ func _on_arena_swap_finished() -> void:
 	if transit != null and not _arriving:
 		transit = null
 		arena_stage.leave_traversal()
+		device_stage.show_scene(arena_stage.current())
 		_unpark_bosses()
 	_move_bodies()
 
