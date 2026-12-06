@@ -314,7 +314,10 @@ func test_mounted_weapon_is_mounted_until_let_go() -> void:
 	assert_eq(devices.state_of(&"ballista"), &"ready", "mounting changes no state")
 	assert_eq(devices.ammo(&"ballista"), 3)
 	steps(devices, 1, false)
-	assert_eq(intent.using, &"")
+	assert_eq(intent.using, &"ballista", "interact need not be held (S3.15d)")
+	intent.press = true
+	steps(devices, 1)
+	assert_eq(intent.using, &"", "a second press leaves it")
 
 
 # --- Snapshot ------------------------------------------------------------------------

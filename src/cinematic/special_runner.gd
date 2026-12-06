@@ -511,6 +511,8 @@ func _enter(f: SimFighter) -> void:
 # changes base_scale during the lock keeps its change after the exit.
 func _slow_bystanders() -> void:
 	var scale_by: float = _special.bystander_time_scale if _special != null else _clash_scale()
+	# Projectiles and hazards run with the bystanders (TD §5).
+	sim.lock_scale = scale_by
 	for f: SimFighter in sim.fighters:
 		if lock.involves(f.id) or _slowed.has(f.id):
 			continue
@@ -526,6 +528,7 @@ func _clash_scale() -> float:
 
 
 func _restore_bystanders() -> void:
+	sim.lock_scale = 1.0
 	for key: Variant in _slowed.keys():
 		var f: SimFighter = sim.get_fighter(key)
 		if f != null:

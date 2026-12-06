@@ -20,6 +20,12 @@ var los_check: Callable = Callable()
 var cover_check: Callable = Callable()
 var time: float = 0.0
 var tick_index: int = 0
+# The dt of the running step, for things that move outside the fighters'
+# clocks (a mounted weapon's shots, S3.15d).
+var step_dt: float = 0.0
+# How fast those things run: the special runner lowers it with the bystanders
+# during a cinematic lock (TD §5) and puts it back to 1 at the exit.
+var lock_scale: float = 1.0
 
 
 func add(fighter: SimFighter) -> void:
@@ -62,6 +68,7 @@ func nearest_enemy(fighter: SimFighter) -> SimFighter:
 func step(dt: float) -> Array[HitResult]:
 	tick_index += 1
 	time += dt
+	step_dt = dt
 	for f: SimFighter in fighters:
 		if f.brain != null:
 			f.brain.think(f, self, dt)

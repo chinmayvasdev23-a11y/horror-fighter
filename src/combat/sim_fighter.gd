@@ -48,6 +48,9 @@ var socket_lookup: Callable = Callable()
 # hurt_provider() -> Array[WorldCapsule]: bone-attached hurt capsules. Empty =
 # root-only capsules from hurt_defs.
 var hurt_provider: Callable = Callable()
+# aim_points() -> Array[Vector3]: the enabled lock points in world space, for a
+# mounted weapon's aim assist (S3.15d). Empty = no assist on this fighter.
+var aim_points: Callable = Callable()
 
 
 func _init(fighter_id: StringName = &"fighter", team_index: int = 0, logic: Combatant = null) -> void:

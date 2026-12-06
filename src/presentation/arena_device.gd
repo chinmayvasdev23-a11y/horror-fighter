@@ -11,6 +11,11 @@ extends Node3D
 # art turns the placeholder off, adds its meshes as children and listens to
 # state_shown. All Node3D children are hidden while the device is unrevealed.
 #
+# A mounted weapon (S3.15d) stands facing its rest direction along -Z. Shots
+# leave from muzzle_offset, where the weapon turns; the mounted camera sits at
+# eye_offset from there, turning with the aim. The placeholder's bow follows the
+# aim (show_aim); real art listens to aim_shown.
+#
 # A COVER device (S3.15c) is a block of cover_size standing on the origin. The
 # node builds a StaticBody3D for it, with or without the placeholder, on the
 # world, camera-block and sight-block layers: solid, and in the way of the
@@ -19,6 +24,8 @@ extends Node3D
 
 # The state shown changed (and once when first shown).
 signal state_shown(device_state: StringName)
+# A mounted weapon's aim: yaw right and pitch up from rest, in degrees.
+signal aim_shown(degrees: Vector2)
 
 const LOOK: String = "Look"
 const COVER_BODY: String = "CoverBody"
@@ -51,6 +58,10 @@ const COLOR_PART: Color = Color(0.2, 0.85, 0.75)
 # metres. The hit_ values above are not used for cover.
 @export var cover_size: Vector3 = Vector3(1.6, 1.2, 0.35)
 @export var build_placeholder: bool = true
+# Mounted weapons only, local to this node: where shots leave (and the weapon
+# pivots), and the camera from there in the aimed frame (+Z is behind).
+@export var muzzle_offset: Vector3 = Vector3(0.0, 1.0, 0.0)
+@export var eye_offset: Vector3 = Vector3(0.0, 0.45, 1.15)
 
 var def: ArenaDeviceDef = null
 
@@ -102,6 +113,20 @@ func show_device(device_state: StringName, revealed: bool, progress: float) -> v
 
 func is_shown() -> bool:
 	return _shown_revealed
+
+
+# A mounted weapon's muzzle at rest, in world space.
+func muzzle_transform() -> Transform3D:
+	var at: Transform3D = global_transform.orthonormalized()
+	return Transform3D(at.basis, global_transform * muzzle_offset)
+
+
+func show_aim(degrees: Vector2) -> void:
+	if def == null or def.kind != ArenaDeviceDef.Kind.MOUNTED_WEAPON:
+		return
+	if _moving != null:
+		_moving.basis = MountedWeapons.aim_basis(Basis.IDENTITY, degrees)
+	aim_shown.emit(degrees)
 
 
 # Whether a COVER's body is solid and stops rays. Nothing for other kinds.
@@ -227,9 +252,11 @@ func _build_look() -> void:
 			_box(_moving, Vector3(0.0, 0.14, 0.0), Vector3(0.24, 0.28, 0.24), COLOR_PART)
 		ArenaDeviceDef.Kind.MOUNTED_WEAPON:
 			_box(look, Vector3(0.0, 0.35, 0.0), Vector3(0.5, 0.7, 0.5), COLOR_WOOD)
-			_box(look, Vector3(0.0, 0.85, -0.2), Vector3(0.22, 0.2, 1.5), COLOR_WOOD)
-			_box(look, Vector3(0.0, 0.92, -0.75), Vector3(1.5, 0.08, 0.1), COLOR_IRON)
-			_box(look, Vector3(0.0, 0.99, -0.3), Vector3(0.05, 0.05, 1.4), COLOR_STEEL)
+			# The bow turns about the muzzle point, the bolt lying along it.
+			_moving = _pivot(look, muzzle_offset)
+			_box(_moving, Vector3(0.0, -0.14, -0.2), Vector3(0.22, 0.2, 1.5), COLOR_WOOD)
+			_box(_moving, Vector3(0.0, -0.07, -0.75), Vector3(1.5, 0.08, 0.1), COLOR_IRON)
+			_box(_moving, Vector3(0.0, 0.0, -0.3), Vector3(0.05, 0.05, 1.4), COLOR_STEEL)
 	_authored[look] = true
 	look.visible = _shown_revealed
 

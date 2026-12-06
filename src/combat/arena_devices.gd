@@ -26,11 +26,19 @@ extends RefCounted
 #                 to its next state: SWITCH wraps round to its first state,
 #                 every other kind stops at its last state and can then no
 #                 longer be used. A MOUNTED_WEAPON is mounted (progress 1) until
-#                 the user lets go; aiming and firing are its kind's step
-#                 (S3.15d). BREAKABLE and COVER are never used: a breakable, or
-#                 a cover with max_hp above 0, takes damage() and goes to its
-#                 last state at 0 HP.
-#   interruption  a use ends without completing when the user lets go, moves
+#                 the user presses interact again (see weapons). BREAKABLE
+#                 and COVER are never used: a breakable, or a cover with
+#                 max_hp above 0, takes damage() and goes to its last state at
+#                 0 HP.
+#   weapons       a mounted user aims with DeviceIntent.aim and fires with
+#                 DeviceIntent.fire. Each shot takes one of ammo(); after the
+#                 last the weapon reloads for reload_time on the shooter's
+#                 clock, mounted or not, and refills. Aim, reload and the shots
+#                 in the air are in `weapons` (MountedWeapons, S3.15d), which
+#                 needs the scene's muzzle (weapons.set_mount) to fire.
+#                 Shots are removed when every use ends (end_all_uses).
+#   interruption  a use ends without completing when the user lets go (a
+#                 mounted weapon: presses interact again), moves
 #                 out of reach, dies, is stunned or enters a cinematic. For an
 #                 interruptible device the progress drops back to 0. For one
 #                 that is not, a stun or cinematic only pauses the hold (the
@@ -98,6 +106,8 @@ var _flipped: Dictionary = {}
 # Collected item keys and set story flags (key -> true).
 var items: Dictionary = {}
 var flags: Dictionary = {}
+# Aim, reloads and shots of the mounted weapons (S3.15d).
+var weapons: MountedWeapons = MountedWeapons.new()
 
 # device_id -> ArenaDeviceDef, in the order added.
 var _defs: Dictionary = {}
@@ -188,6 +198,8 @@ func ammo(device_id: StringName) -> int:
 func set_ammo(device_id: StringName, value: int) -> void:
 	if _ammo.has(device_id):
 		_ammo[device_id] = maxi(value, 0)
+		if value > 0:
+			weapons.stop_reload(device_id)
 
 
 func user_of(device_id: StringName) -> StringName:
@@ -287,6 +299,7 @@ func clear_position(device_id: StringName) -> void:
 	positions.erase(device_id)
 	reach.erase(device_id)
 	_volumes.erase(device_id)
+	weapons.clear_mount(device_id)
 	_cover.erase(device_id)
 	for key: Variant in _users.keys():
 		var intent: DeviceIntent = _users[key]
@@ -535,6 +548,7 @@ func end_all_uses() -> void:
 	for key: Variant in _users.keys():
 		var intent: DeviceIntent = _users[key]
 		intent.in_reach = &""
+	weapons.clear_shots()
 
 
 # Ends a use from outside (a boss's contest, a cinematic, a script). An
@@ -585,12 +599,49 @@ func _release_intent(user_id: StringName) -> void:
 # holds and ends uses.
 func step(sim: CombatSimulation) -> void:
 	_resolve_hits(sim)
+	_step_weapons(sim)
 	for key: Variant in _users.keys():
 		var user_id: StringName = StringName(key)
 		var intent: DeviceIntent = _users[key]
 		var f: SimFighter = sim.get_fighter(user_id) if sim != null else null
-		_step_user(user_id, intent, f)
+		_step_user(user_id, intent, f, sim)
 		intent.clear_requests()
+
+
+# Shots in the air and reloads; the mounted users' aim and fire follow in
+# _step_user.
+func _step_weapons(sim: CombatSimulation) -> void:
+	weapons.begin_step()
+	if sim == null:
+		return
+	for key: Variant in _ammo.keys():
+		var id: StringName = StringName(key)
+		if ammo(id) > 0:
+			continue
+		var weapon: MountedWeaponDef = def_of(id).weapon
+		# Emptied by a script: the reload still starts.
+		if not weapons.is_reloading(id):
+			weapons.start_reload(id, weapon.reload_time, user_of(id))
+		if weapons.step_reload(sim, id):
+			_ammo[id] = weapon.ammo
+	weapons.step_shots(sim)
+
+
+func _work_weapon(sim: CombatSimulation, device_id: StringName, intent: DeviceIntent, f: SimFighter) -> void:
+	var weapon: MountedWeaponDef = def_of(device_id).weapon
+	if weapon == null or not weapons.has_mount(device_id):
+		return
+	weapons.turn(device_id, weapon, intent.aim, f.scaled_dt)
+	if not intent.fire or ammo(device_id) <= 0:
+		return
+	if weapons.fire(sim, device_id, weapon, f) == null:
+		return
+	_ammo[device_id] = ammo(device_id) - 1
+	if ammo(device_id) <= 0:
+		if weapon.reload_time <= EPSILON:
+			_ammo[device_id] = weapon.ammo
+		else:
+			weapons.start_reload(device_id, weapon.reload_time, f.id)
 
 
 # Live attack volumes against the devices that take hits, with the same sweeps,
@@ -660,7 +711,7 @@ func _hit_target(device_id: StringName, capsules: Array[WorldCapsule]) -> HurtTa
 	return target
 
 
-func _step_user(user_id: StringName, intent: DeviceIntent, f: SimFighter) -> void:
+func _step_user(user_id: StringName, intent: DeviceIntent, f: SimFighter, sim: CombatSimulation) -> void:
 	var device: StringName = using_of(user_id)
 	if f == null:
 		if device != &"":
@@ -671,14 +722,19 @@ func _step_user(user_id: StringName, intent: DeviceIntent, f: SimFighter) -> voi
 	if device != &"":
 		var def: ArenaDeviceDef = def_of(device)
 		var blocked: bool = c.is_stunned() or c.in_cinematic
+		var mounted: bool = def.kind == ArenaDeviceDef.Kind.MOUNTED_WEAPON
+		# A weapon is left by a second press; anything else by letting go.
+		var left: bool = intent.press if mounted else not intent.hold
 		if c.is_dead():
 			_end_use(device, EndReason.DIED)
-		elif blocked and (def.interruptible or def.kind == ArenaDeviceDef.Kind.MOUNTED_WEAPON):
+		elif blocked and (def.interruptible or mounted):
 			_end_use(device, EndReason.INTERRUPTED)
 		elif not _within_reach(device, f.position()):
 			_end_use(device, EndReason.OUT_OF_REACH)
-		elif not intent.hold:
+		elif left:
 			_end_use(device, EndReason.RELEASED)
+		elif mounted:
+			_work_weapon(sim, device, intent, f)
 		elif not blocked:
 			advance(device, f.scaled_dt)
 	elif intent.press and not c.is_dead() and not c.is_stunned() and not c.in_cinematic and not f.climbing:
@@ -716,6 +772,7 @@ func save_state() -> Dictionary:
 			"progress": progress(id),
 			# A float, as JSON gives it back (load_state converts it with int()).
 			"ammo": float(ammo(id)),
+			"reload": weapons.reload_left(id),
 		}
 	var item_keys: Array = []
 	for k: Variant in items.keys():
@@ -735,6 +792,7 @@ func load_state(data: Dictionary) -> void:
 	for key: Variant in _user_of.keys():
 		_release_intent(StringName(str(_user_of[key])))
 	_user_of.clear()
+	weapons.reset()
 	var per: Dictionary = data.get("devices", {})
 	for key: Variant in per.keys():
 		var id: StringName = StringName(str(key))
@@ -752,6 +810,11 @@ func load_state(data: Dictionary) -> void:
 		_progress[id] = clampf(saved_progress, 0.0, 1.0)
 		if _ammo.has(id):
 			_ammo[id] = int(entry.get("ammo", ammo(id)))
+			var reload: float = entry.get("reload", 0.0)
+			if reload > 0.0 and ammo(id) <= 0:
+				# The fight's user (the player) loads it.
+				var loader: StringName = StringName(str(_users.keys()[0])) if not _users.is_empty() else &""
+				weapons.start_reload(id, reload, loader)
 	var saved_items: Array = data.get("items", [])
 	items.clear()
 	for k: Variant in saved_items:

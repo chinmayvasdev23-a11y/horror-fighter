@@ -11,6 +11,9 @@ extends RefCounted
 # group's on many-armed bosses (S2.3). Null means the body's.
 # A clean hit on a capsule with a part_id also damages that part's pool
 # (S2.6); main HP takes the part's main_damage_share until it breaks.
+# A mounted weapon's shot is not an action: resolve_shot() (S3.15d).
+
+const SHOT_ACTION_ID: StringName = &"mounted_shot"
 
 
 static func resolve(attacker: Combatant, defender: Combatant, action: ActionDefinition, contact: HitContact, ctx: HitContext = null, attacker_ex: ActionExecutor = null) -> HitResult:
@@ -144,6 +147,57 @@ static func resolve(attacker: Combatant, defender: Combatant, action: ActionDefi
 		r.hitstun = HitFeel.hitstun_for(freeze.hitstun, reaction, chain)
 		defender.begin_stun(r.hitstun)
 	r.outcome = HitResult.Outcome.ARMORED if armored else HitResult.Outcome.HIT
+	return r
+
+
+# A mounted weapon's shot on one capsule (S3.15d). The weapon gives the two
+# numbers: part_damage to the capsule's part (when it has an unbroken one) and
+# hp_damage to the boss, whole (the part's main_damage_share is for attacks).
+# Both take the region's multiplier and the shooter's and victim's scales.
+# Armour and projectile or full invulnerability count; a shot cannot be guarded
+# or deflected, and gives no meter, posture, hit-stop, stun or knockback, so it
+# never stops a colossus's motion track. from_device marks it for XL bosses.
+static func resolve_shot(attacker: Combatant, defender: Combatant, weapon: MountedWeaponDef, region: HurtCapsuleDef, point: Vector3, direction: Vector3) -> HitResult:
+	var r: HitResult = HitResult.new()
+	r.attacker_id = attacker.actor_id
+	r.defender_id = defender.actor_id
+	r.action_id = SHOT_ACTION_ID
+	r.point = point
+	r.direction = direction
+	r.tier = HitPayload.Tier.HEAVY
+	r.from_device = true
+	if region != null:
+		r.region_id = region.region_id
+	if defender.is_dead() or defender.cinematic_invulnerable:
+		r.outcome = HitResult.Outcome.IGNORED
+		return r
+	var payload: HitPayload = HitPayload.new()
+	payload.is_projectile = true
+	if _evasion(defender, payload) > 0:
+		r.outcome = HitResult.Outcome.EVADED
+		return r
+	var mult: float = attacker.damage_scale * defender.damage_taken_scale
+	if region != null:
+		mult *= region.damage_mult
+	var armored: bool = false
+	var armor: ArmorWindow = defender.executor.state.armor
+	if armor != null:
+		mult *= 1.0 - armor.damage_reduction
+		armored = true
+	if region != null and region.part_id != &"" and defender.parts.has_part(region.part_id):
+		r.part_id = region.part_id
+		if not defender.parts.is_broken(r.part_id):
+			var before: float = defender.parts.hp(r.part_id)
+			r.part_broken = defender.parts.damage(r.part_id, weapon.part_damage * mult)
+			r.part_damage = before - defender.parts.hp(r.part_id)
+	r.hp_damage = defender.health.damage(weapon.hp_damage * mult, false)
+	# LIGHT is the additive flinch: a clip would hide a swing that goes on (D-17).
+	r.reaction = HitFeel.Reaction.NONE if armored else HitFeel.Reaction.LIGHT
+	if defender.health.is_dead():
+		r.outcome = HitResult.Outcome.KILLED
+		r.killed = true
+	else:
+		r.outcome = HitResult.Outcome.ARMORED if armored else HitResult.Outcome.HIT
 	return r
 
 

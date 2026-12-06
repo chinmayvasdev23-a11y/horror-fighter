@@ -1199,3 +1199,122 @@ func _report_cover(encounter: Encounter, world: CombatWorld, player: CombatActor
 	var boss: SimFighter = encounter.fighter(&"keeper")
 	var seen: bool = encounter.brain_of(&"keeper").fairness.can_see(boss, player.fighter, world.sim.los_check)
 	print("capture: cover %s: player hp %.0f, boss sees player %s, pillar %s hp %.0f" % [when, player.combatant().health.hp, str(seen), encounter.devices.state_of(&"pillar"), encounter.devices.hp(&"pillar")])
+
+
+# Mounted weapons (S3.15d): a ballista against a 6 m boss with a core on its
+# chest. The orbit, the view from the weapon, the aim assist taking the core's
+# lock point, the bolt in flight and its hit (the core is hurt), the reload,
+# the same from the side, and the orbit again after letting go.
+func _scenario_ballista() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	var arena: Node3D = _plain_arena(stage)
+	var ballista: ArenaDeviceDef = _capture_device(&"ballista", ArenaDeviceDef.Kind.MOUNTED_WEAPON, ["ready", "spent"], "DEVICE_BALLISTA")
+	ballista.weapon = MountedWeaponDef.new()
+	# Slow enough to photograph in flight.
+	ballista.weapon.projectile_speed = 28.0
+	var node: ArenaDevice = ArenaDevice.new()
+	node.device_id = &"ballista"
+	node.position = Vector3(0.0, 0.0, 3.0)
+	arena.add_child(node)
+	var definition: ArenaDefinition = ArenaDefinition.new()
+	definition.arena_id = &"capture_ballista"
+	definition.devices = [ballista]
+
+	var boss: BossDefinition = _sister()
+	boss.height = 6.0
+	boss.scale_tier = BossDefinition.ScaleTier.L
+	var body_capsule: HurtCapsuleDef = HurtCapsuleDef.new()
+	body_capsule.point_a = Vector3(0.0, 0.8, 0.0)
+	body_capsule.point_b = Vector3(0.0, 4.8, 0.0)
+	body_capsule.radius = 0.8
+	var core_capsule: HurtCapsuleDef = HurtCapsuleDef.new()
+	core_capsule.region_id = &"core"
+	core_capsule.part_id = &"core"
+	core_capsule.priority = 1
+	core_capsule.point_a = Vector3(0.0, 3.6, -0.7)
+	core_capsule.point_b = core_capsule.point_a
+	core_capsule.radius = 0.45
+	boss.hurt_capsules = [body_capsule, core_capsule]
+	var core: BodyPartDef = BodyPartDef.new()
+	core.part_id = &"core"
+	core.max_hp = 200.0
+	boss.parts = [core]
+	boss.lock_on_sockets[0].part_id = &"core"
+	var actor: EncounterActorDef = EncounterActorDef.new()
+	actor.actor_key = &"keeper"
+	actor.boss_id = &"sister"
+	actor.spawn_offset = Vector3(3.0, 0.0, -13.0)
+	var fight: EncounterDefinition = EncounterDefinition.new()
+	fight.encounter_id = &"capture_ballista"
+	fight.arena = definition
+	fight.actors = [actor]
+
+	var world: CombatWorld = CombatWorld.new()
+	stage.add_child(world)
+	var player: CombatActor = _standing_player(stage, Vector3(0.0, 0.0, 4.2))
+	var brain: PlayerBrain = PlayerBrain.new(PlaceholderMoves.player_moveset(), player.combatant().defense.config)
+	player.fighter.brain = brain
+	var rig: CameraRig = CameraRig.new()
+	rig.target_path = NodePath("../Player")
+	stage.add_child(rig)
+	var presenter: EncounterPresenter = EncounterPresenter.new()
+	stage.add_child(presenter)
+	await frames(2)
+	await presenter.load_encounter(fight, {&"sister": boss}, world, player, arena)
+	var encounter: Encounter = presenter.encounter
+	var devices: ArenaDevices = encounter.devices
+	encounter.brain_of(&"keeper").held = true
+	var hits: Array[HitResult] = []
+	world.hit_resolved.connect(func(r: HitResult) -> void: hits.append(r))
+	await physics(15)
+	await frames(4)
+	await shot("orbit")
+	brain.intent.press(InputActions.INTERACT)
+	await physics(24)
+	await frames(6)
+	print("capture: ballista mounted '%s'" % brain.device.using)
+	await shot("mounted")
+
+	# Turn and raise until the assist takes the core's lock point.
+	var target: Vector3 = presenter.actors[&"keeper"].socket_world(&"torso")
+	var to: Vector3 = target - devices.weapons.aim_transform(&"ballista").origin
+	var want: Vector2 = Vector2(rad_to_deg(atan2(to.x, -to.z)), rad_to_deg(atan2(to.y, Vector2(to.x, to.z).length())))
+	for i: int in 240:
+		var off: Vector2 = want - devices.weapons.aim(&"ballista")
+		if off.length() < 1.5:
+			break
+		brain.intent.move = off.normalized()
+		await physics(1)
+	brain.intent.move = Vector2.ZERO
+	await physics(4)
+	await frames(6)
+	print("capture: ballista aim %s (wanted %s), assisted %s" % [str(devices.weapons.aim(&"ballista")), str(want), str(presenter.device_stage.sight().snapshot()["assisted"])])
+	await shot("assisted")
+	brain.intent.press(InputActions.ATTACK_LIGHT)
+	await physics(8)
+	await shot("bolt")
+	await physics(50)
+	await frames(4)
+	for r: HitResult in hits:
+		print("capture: ballista hit %s region %s hp %.0f part %.0f broken %s" % [r.defender_id, r.region_id, r.hp_damage, r.part_damage, str(r.part_broken)])
+	await shot("hit")
+
+	var side: Camera3D = look_from(stage, Vector3(7.5, 2.6, 5.0), Vector3(0.0, 1.4, 0.0))
+	brain.intent.press(InputActions.ATTACK_LIGHT)
+	await physics(7)
+	await shot("side_bolt")
+	side.queue_free()
+	rig.camera.make_current()
+	await physics(20)
+	brain.intent.press(InputActions.ATTACK_LIGHT)
+	await physics(100)
+	await frames(4)
+	print("capture: ballista ammo %d, reload left %.2f, core broken %s, hits %d" % [devices.ammo(&"ballista"), devices.weapons.reload_left(&"ballista"), str(encounter.fighter(&"keeper").combatant.parts.is_broken(&"core")), hits.size()])
+	await shot("reloading")
+	brain.intent.press(InputActions.INTERACT)
+	await physics(40)
+	await frames(8)
+	print("capture: ballista left, using '%s', body visible %s" % [brain.device.using, str(player.body.visible)])
+	await shot("left")
+	await close(stage)

@@ -62,6 +62,7 @@ func _ready() -> void:
 	fighter.hurt_defs = hurt_capsules
 	fighter.radius = body_radius
 	fighter.socket_lookup = _socket_position
+	fighter.aim_points = _aim_points
 	var skeleton: Skeleton3D = null
 	if not skeleton_path.is_empty():
 		skeleton = get_node_or_null(skeleton_path) as Skeleton3D
@@ -151,6 +152,14 @@ func lock_points() -> Array[Dictionary]:
 		out.append({"actor": self, "socket": s.socket, "position": socket_world(s.socket), "weight": s.weight, "lower_limb": s.lower_limb, "priority": s.priority, "part": s.part_id})
 	if out.is_empty():
 		out.append({"actor": self, "socket": &"", "position": socket_world(&""), "weight": 1.0, "lower_limb": false, "priority": 0, "part": &""})
+	return out
+
+
+func _aim_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for point: Dictionary in lock_points():
+		var at: Vector3 = point["position"]
+		out.append(at)
 	return out
 
 

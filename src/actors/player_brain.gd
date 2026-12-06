@@ -26,7 +26,9 @@ var climb: ClimbIntent = ClimbIntent.new()
 # Shared with the fight's ArenaDevices (S3.15): interact presses and holds go
 # out, the device in reach and the one in use come back. A device in reach
 # wins over a climb zone. While a device is in use the player stands still
-# and starts no move; letting go of interact ends the use.
+# and starts no move; letting go of interact ends the use. On a mounted weapon
+# (S3.15d) the sticks go out as aim and an attack as fire instead, and a second
+# interact press leaves it.
 var device: DeviceIntent = DeviceIntent.new()
 
 var _dodge: ActionDefinition
@@ -58,6 +60,8 @@ func think(fighter: SimFighter, _sim: CombatSimulation, dt: float) -> void:
 		using_device_id = &""
 		device.press = false
 		device.hold = false
+		device.aim = Vector2.ZERO
+		device.fire = false
 		return
 	_started_action = false
 	if climb.climbing or _was_climbing:
@@ -74,6 +78,9 @@ func think(fighter: SimFighter, _sim: CombatSimulation, dt: float) -> void:
 		using_device_id = device.using
 	_was_using_device = device.using != &""
 	climb.grab = device.press and device.in_reach == &"" and device.using == &""
+	# For a mounted weapon; ArenaDevices ignores them on anything else.
+	device.aim = (intent.move + intent.look).limit_length(1.0)
+	device.fire = device.using != &"" and (intent.is_pressed(InputActions.ATTACK_LIGHT) or intent.is_pressed(InputActions.ATTACK_HEAVY))
 	if device.using != &"":
 		fighter.velocity = Vector3.ZERO
 		_publish_vulnerability(c)

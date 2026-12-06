@@ -151,6 +151,15 @@ func _fill_prompt(action: StringName, caption_key: String) -> void:
 	_prompt_label.text = text
 
 
+# The name of the first binding of an action, as the prompts show it.
+static func key_text_for(action: StringName) -> String:
+	if InputMap.has_action(action):
+		var events: Array[InputEvent] = InputMap.action_get_events(action)
+		if not events.is_empty():
+			return _key_text(events[0])
+	return String(action)
+
+
 # "E", not as_text()'s "E - Physical" for a binding by key position.
 static func _key_text(event: InputEvent) -> String:
 	var key: InputEventKey = event as InputEventKey
