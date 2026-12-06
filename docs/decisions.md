@@ -86,6 +86,8 @@ Evidence: the 45 boss reference images.
 
 **D-35 Arms and parts (implementation rules, 4 Dec 2026).** Each extra arm pair of a many-armed boss is two arm groups with their own `ActionExecutor`, animation player and driver; the standard pair carries the weapon and moves with the body. Arm actions cost no stamina or meter, stop with the body on stun, posture break and death, and land hits through the same detector and resolver (`HitResult.arm_group`). A breakable part (`BodyPartDef`) has its own HP; hits on its capsules fill its pool, main HP takes `main_damage_share` until it breaks and the whole hit afterwards; a break fires once (`part_broken` on `EventBus`) and may switch off the part's capsules and lock points. XL bosses react only to part breaks and device hits ("data-marked" hits); smaller tiers flinch less as they grow (S 1.0, M 0.8, L 0.45, XL 0.25).
 
+**D-36 Leaving a mounted weapon (6 Dec 2026, builder; for review).** A mounted weapon is left by pressing interact again, not by releasing it; every other held use still ends on release. Reason: the player aims with the sticks (WASD) while mounted, and interact sits on D-pad up (E on keys), which cannot comfortably be held while aiming. Revisit: at M3.
+
 ## Presentation, feel and story
 
 **D-19 One sequencer.** One await-based `Sequencer` runs cutscenes and specials. A `CinematicLock` arbitrates between them, specials use transforms relative to a combat anchor, and aborts are idempotent.
