@@ -36,6 +36,10 @@ const BALLISTA: StringName = &"ballista"
 # The colossus's second phase starts at this HP share, or when the sword is
 # drawn, whichever comes first.
 const COLOSSUS_PHASE_TWO: float = 0.4
+# Armour poise of a big boss mid-swing (the giant's moves, the colossus's
+# patrol): above the player's light (15), heavy (25) and climb stab (4), below
+# the special opener (40), since an ARMORED hit never confirms a special.
+const SWING_POISE: float = 30.0
 
 
 static func all_bosses() -> Array[BossDefinition]:
@@ -275,6 +279,11 @@ static func giant() -> BossDefinition:
 	pound.payload.deflectable = false
 	BossMoveKit.telegraph(pound, TelegraphCue.Danger.PERILOUS, 0.7, 0.4)
 
+	# S3.F3c: without armour, each light from a player at the ankle stunned the
+	# giant before its first active frame, so no move ever landed there.
+	for a: ActionDefinition in [stomp, sweep, slam, kick, backhand, charge, grab, pound]:
+		_swing_armor(a)
+
 	var closer: PackedStringArray = PackedStringArray(["gap_closer"])
 	var sweep_entry: BossMoveEntry = BossMoveKit.entry(sweep, 0.0, 8.0, 1.2, 100.0)
 	var sweep_rules: Array[BranchRule] = [BossMoveKit.branch(0, BranchRule.Condition.PLAYER_BEHIND, backhand, 0.8)]
@@ -331,6 +340,13 @@ static func giant() -> BossDefinition:
 	boss.lock_on_sockets = sockets
 	boss.hurt_capsules = BossMoveKit.standing_capsules(GIANT_HEIGHT, 1.2)
 	return boss
+
+
+# Armour from the start of a move to the end of its last active window, at
+# SWING_POISE: the player's light, heavy and climb stab do not stagger it, the
+# special opener does, and the recovery stays open to punishes.
+static func _swing_armor(a: ActionDefinition) -> void:
+	BossMoveKit.armor(a, 0.0, a.last_active_end(), SWING_POISE, 0.0)
 
 
 static func giant_encounter() -> EncounterDefinition:
@@ -572,7 +588,7 @@ static func _colossus_track(stomp: ActionDefinition, sweep: ActionDefinition, sl
 	var armor: ArmorWindow = ArmorWindow.new()
 	armor.start = 0.0
 	armor.end = 20.0
-	armor.poise_bonus = 30.0
+	armor.poise_bonus = SWING_POISE
 	var armors: Array[ArmorWindow] = [armor]
 	track.armor_windows = armors
 	var windows: Array[MotionWindowDef] = [
