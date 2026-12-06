@@ -574,11 +574,11 @@ Status: **Built** (service, defaults and persistence); menus later.
 - `tools/headless/validate_content.gd`: runs every schema's `validate()` over `content/`.
 - Crossover matrix import (CSV to data) with coverage report: which pairs have bespoke bridges, which fall back to templates (P7).
 - Playthrough planner: given the roster and run lengths, plans routes that cover unseen pairs and reports the minimum runs (P7).
-- Balance simulator: Monte Carlo fights with abstract player and boss models to check time-to-kill, specials per fight and meter cadence (P7).
+- `tools/balance_sim.sh` (S3.11, D-38): headless fights of a scripted player bot (`PlayerBot`) against the placeholder bosses in the real `CombatSimulation`, by boss and boss index, to check time to kill, specials per side, meter cadence and damage taken. `BalanceFight` plays one fight and `BalanceReport` averages the seeds. Abstract Monte Carlo models (the first idea) are not needed: whole fights run headless.
 - `tools/dev/static_check.py` (Python, development only): GDScript parse check, engine-API cross-check against the class reference, and project rule checks (D-02, D-23).
 - `tools/headless/export_placeholders.gd`: saves the code-built placeholder moves and stats as editable `.tres` files under `content/placeholder/`.
 
-Status: static check, placeholder exporter **Built**; content validator **Built** (initial); others **Planned**.
+Status: static check, placeholder exporter and balance simulator **Built**; content validator **Built** (initial); others **Planned**.
 
 ## 16. Testing
 
