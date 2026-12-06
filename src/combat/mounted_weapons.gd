@@ -15,7 +15,8 @@ extends RefCounted
 #            with the bystanders during a cinematic lock, CombatSimulation
 #            .lock_scale), swept along its path each step so it cannot pass
 #            through anything thin. It stops at the first enemy it touches, at
-#            a wall (CombatSimulation.los_check) or at max_range. Of the enemy's
+#            a wall (CombatSimulation.los_check), at standing cover
+#            (CombatSimulation.cover_check) or at max_range. Of the enemy's
 #            capsules it reaches within PIERCE_DEPTH, the highest priority one
 #            takes it, as with an attack's sweep (a weak point just under the
 #            skin counts). An enemy that evades it or cannot be hurt is passed
@@ -205,11 +206,20 @@ func _advance(sim: CombatSimulation, shot: Shot, distance: float) -> bool:
 	return shot.travelled < shot.weapon.max_range - EPSILON
 
 
+# True when nothing stops the shot between `from` and `to`: no wall (los_check,
+# which in a scene also sees a cover's body) and no standing cover
+# (cover_check, S3.F2: the one that stops shots in a headless fight). A shot
+# never damages a breakable cover; it is only stopped by it.
 func _clear(sim: CombatSimulation, from: Vector3, to: Vector3) -> bool:
-	if not sim.los_check.is_valid():
-		return true
-	var clear: bool = sim.los_check.call(from, to)
-	return clear
+	if sim.los_check.is_valid():
+		var in_sight: bool = sim.los_check.call(from, to)
+		if not in_sight:
+			return false
+	if sim.cover_check.is_valid():
+		var uncovered: bool = sim.cover_check.call(from, to, &"")
+		if not uncovered:
+			return false
+	return true
 
 
 # The enemy the piece a-b reaches first, and its capsule that takes the shot:

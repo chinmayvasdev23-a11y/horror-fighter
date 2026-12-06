@@ -308,6 +308,60 @@ func test_a_wall_stops_a_shot_and_it_ends_at_max_range() -> void:
 	assert_empty(devices.weapons.shots)
 
 
+func test_standing_cover_stops_a_shot_in_a_headless_fight() -> void:
+	var boss: SimFighter = _target()
+	# A wall of cover across z = -5, seen by cover_check only (no los_check),
+	# as in a fight with no scene (bot runs, tests).
+	var asked: Array[StringName] = []
+	sim.cover_check = func(from: Vector3, to: Vector3, target_id: StringName) -> bool:
+		asked.append(target_id)
+		return not (from.z >= -5.0 and to.z < -5.0)
+	_mount()
+	_tick(Vector2.ZERO, true)
+	_run(30)
+	assert_empty(results, "no hit behind cover")
+	assert_empty(devices.weapons.shots, "no shot left in the air")
+	assert_almost(boss.combatant.health.hp, 1000.0, 0.001)
+	assert_true(asked.size() > 0 and asked.all(func(id: StringName) -> bool: return id == &""), "asked with no target")
+	# The cover gone (broken or lowered): the next shot reaches the boss.
+	sim.cover_check = func(_from: Vector3, _to: Vector3, _target_id: StringName) -> bool: return true
+	_tick(Vector2.ZERO, true)
+	_run(30)
+	assert_eq(results.size(), 1)
+	assert_almost(boss.combatant.health.hp, 1000.0 - weapon.hp_damage, 0.001)
+
+
+func test_a_shot_does_not_damage_a_breakable_cover() -> void:
+	# The cover set up the way Encounter does (devices.cover_clear), and a
+	# pillar that has HP: a shot stops at it and the pillar loses nothing.
+	var pillar: ArenaDeviceDef = ArenaDeviceDef.new()
+	pillar.device_id = &"pillar"
+	pillar.kind = ArenaDeviceDef.Kind.COVER
+	pillar.states = PackedStringArray(["whole", "broken"])
+	pillar.initial_state = &"whole"
+	pillar.max_hp = 50.0
+	assert_empty(pillar.validate())
+	var cover_devices: ArenaDevices = ArenaDevices.new([pillar])
+	var block: Array[WorldCapsule] = []
+	for x: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		var capsule: WorldCapsule = WorldCapsule.new()
+		capsule.a = Vector3(x, 0.0, -5.0)
+		capsule.b = Vector3(x, 2.0, -5.0)
+		capsule.radius = 0.4
+		block.append(capsule)
+	cover_devices.set_cover_volume(&"pillar", block)
+	sim.cover_check = cover_devices.cover_clear
+	var boss: SimFighter = _target()
+	_mount()
+	_tick(Vector2.ZERO, true)
+	_run(30)
+	assert_empty(results)
+	assert_empty(devices.weapons.shots)
+	assert_almost(boss.combatant.health.hp, 1000.0, 0.001)
+	assert_eq(cover_devices.state_of(&"pillar"), &"whole", "a shot does not hurt the pillar")
+	assert_true(cover_devices.is_blocking(&"pillar"))
+
+
 func test_a_shot_passes_through_an_enemy_that_cannot_be_hurt() -> void:
 	var locked: SimFighter = _boss(Vector3(0.0, 0.0, -6.0), [_capsule(&"body", Vector3(0.0, 1.0, 0.0), 0.5)])
 	locked.combatant.cinematic_invulnerable = true
