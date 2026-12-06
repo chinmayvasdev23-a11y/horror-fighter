@@ -56,6 +56,9 @@ func bind(combat_world: CombatWorld, fight: Encounter = null) -> void:
 	encounter = fight
 	runner = SpecialRunner.new(world.sim)
 	runner.clearance_check = _clear_at
+	# Lock-point specials and specials from a climb (S3.7c).
+	runner.lock_points_of = _lock_points_of
+	runner.climb = world.climbing
 	if encounter != null:
 		runner.phase_provider = encounter.main_phase
 	world.hit_resolved.connect(_on_hit_resolved)
@@ -145,10 +148,12 @@ func _clear_at(spot: Vector3, radius: float) -> bool:
 	return hits.is_empty()
 
 
+# A lock-point victim (a colossus) and a climbing attacker are fixed: their
+# bodies keep their own motion (S3.7c).
 func _sync_pair() -> void:
 	for id: StringName in [runner.lock.attacker_id, runner.lock.victim_id]:
 		var actor: CombatActor = world.actor_by_id(id)
-		if actor == null or actor.body == null:
+		if actor == null or actor.body == null or _fixed(id):
 			continue
 		var jumped: bool = actor.body.global_position.distance_to(actor.fighter.xform.origin) > SNAP_DISTANCE
 		actor.body.global_transform = actor.fighter.xform
@@ -157,12 +162,28 @@ func _sync_pair() -> void:
 
 
 func _on_confirmed(attacker_id: StringName, victim_id: StringName, _special: SpecialDefinition) -> void:
-	# The victim was placed at the pair offset: move its body at once.
+	# The runner placed the victim at the pair offset, or the attacker facing
+	# a lock point (S3.7c): move the body that moved at once. A body already
+	# where its fighter is (a fixed colossus, a climber) is left alone.
 	for id: StringName in [attacker_id, victim_id]:
 		var actor: CombatActor = world.actor_by_id(id)
-		if actor != null and actor.body != null:
-			actor.body.global_transform = actor.fighter.xform
-			actor.body.reset_physics_interpolation()
+		if actor == null or actor.body == null:
+			continue
+		if actor.body.global_transform.is_equal_approx(actor.fighter.xform):
+			continue
+		actor.body.global_transform = actor.fighter.xform
+		actor.body.reset_physics_interpolation()
+
+
+func _fixed(id: StringName) -> bool:
+	return runner.stage != null and runner.stage.is_fixed(id)
+
+
+func _lock_points_of(victim: SimFighter) -> Array:
+	var actor: CombatActor = world.actor_by_id(victim.id)
+	if actor == null:
+		return []
+	return actor.lock_points()
 
 
 func _on_clash_started(first_id: StringName, second_id: StringName) -> void:

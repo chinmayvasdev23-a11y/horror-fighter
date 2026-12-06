@@ -49,6 +49,17 @@ const BYPASS_WALL_PINNED: int = 4
 @export var pair_offset: Vector3 = Vector3(0.0, 0.0, -1.6)
 @export var clearance_radius: float = 1.2
 @export_flags("Giant", "Airborne", "Wall pinned") var bypass_for: int = 7
+# On a target this special would bypass as a giant, lock onto the target's
+# lock point nearest the hit instead (a colossus's head or arm, S3.7c): the
+# victim stays where it is and the attacker is placed so that the lock point
+# sits at pair_offset in front of it (on its own floor; a climbing attacker is
+# not moved). Without a lock point within lock_point_reach of the hit, the
+# burst applies as before.
+@export var lock_point_target: bool = false
+@export var lock_point_reach: float = 3.0
+# A climbing attacker lets go of the body at the exit (a leap-off ending);
+# otherwise it stays on its zone (S3.7c).
+@export var release_climb: bool = false
 
 
 func share_for(attacker_hp_ratio: float) -> float:
@@ -82,6 +93,7 @@ func validate() -> PackedStringArray:
 	DataValidation.check(errors, low_hp_share >= damage_share, "low_hp_share is below damage_share")
 	DataValidation.check(errors, clash_range > 0.0, "clash_range must be above 0")
 	DataValidation.check(errors, clash_answer_time < clash_duration, "clash_answer_time must be shorter than clash_duration")
+	DataValidation.check(errors, lock_point_reach > 0.0, "lock_point_reach must be above 0")
 	for i: int in prompts.size():
 		if prompts[i] == null:
 			errors.append("prompt %d is empty" % i)

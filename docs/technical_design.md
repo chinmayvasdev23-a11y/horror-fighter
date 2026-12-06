@@ -294,6 +294,8 @@ Runtime (`SpecialRunner`, P3):
 
 Status: **Partial**: the data schema and damage maths are **Built**, and so is the simulation side of the runtime (S3.7): `CinematicLock`, `SpecialRunner` (confirm, bypass burst, alignment, lock with invulnerability and slowed bystanders, sequence choice, the damage split with the climax in the sequence's damage steps, brace and resonance prompts, clash, exit with the invulnerability tail and idempotent abort) and `SpecialStage`, the combat stage for the sequencer. In the scene (S3.7b), `SpecialDirector` owns the runner: it steps it after the world, checks clearance with a physics query, pauses the fight timer during a lock, keeps the locked bodies on their simulation transforms, routes slow motion to `TimeService`, and takes the clash press (with `clash_range` and a timed boss answer). On screen (S3.7d), `SpecialPresentation` sends its camera shots to the `CameraRig`, its clips to the animation drivers and its prompts to the HUD, for the sandbox and for an `EncounterPresenter`; the sandbox has a player and a boss placeholder special. The pair coordinator, lock-point targets and specials while climbing are S3.7c.
 
+Lock points and climbing (S3.7c, **Built**): a lock-point special on a giant locks the lock point nearest the hit and places the attacker facing it, not the victim; a climber locks the body it climbs without being moved, keeps its grip during the lock and stays on its zone at the exit unless the special has `release_climb`; a climbing victim counts as airborne. The pair coordinator (TD §8.5) is S3.7e.
+
 ## 6. Bosses
 
 ### 6.1 Data
