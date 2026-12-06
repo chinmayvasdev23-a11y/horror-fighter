@@ -2,7 +2,9 @@ extends TestCase
 # Arena devices in the scene (S3.15b): ArenaDevice nodes placed by the
 # presenter, the player walking to a sword and drawing it with the HUD prompt,
 # chains broken by attacks, reveals and looks, paths and lights toggled by
-# effects (also after a retry), and positions dropped by arena swaps.
+# effects (also after a retry), and positions dropped by arena swaps. Cover
+# (S3.15c): out of the boss's sight, in the way of its attacks, and a pillar
+# that breaks; the prompt's default place below the player.
 
 const BELOW: String = "res://tests/fixtures/arena/arena_below.tscn"
 
@@ -294,6 +296,118 @@ func test_an_instant_lever_has_no_bar_and_a_timed_prompt_comes_first() -> void:
 	await _physics(40)
 	await _frames(3)
 	assert_eq(_hud()["prompt_caption"], "Throw the lever", "back once the timed one is over")
+
+
+func test_the_prompt_without_an_anchor_sits_below_the_player() -> void:
+	_build()
+	_node(&"lever", Vector3(0.0, 0.0, 2.0))
+	await _load([_lever()])
+	await _physics(3)
+	await _frames(2)
+	assert_true(_hud()["prompt_visible"])
+	_assert_prompt_low()
+	# And after a timed prompt took it over.
+	_presenter.hud.show_prompt(InputActions.GUARD, 0.2, "SPECIAL_PLACEHOLDER")
+	await _frames(2)
+	_assert_prompt_low()
+
+
+func _assert_prompt_low() -> void:
+	var panel: Control = _presenter.hud.find_child("PromptPanel", true, false) as Control
+	var screen: Vector2 = panel.get_viewport_rect().size
+	var centre: Vector2 = panel.position + panel.size * 0.5
+	assert_almost(centre.x, screen.x * 0.5, 2.0)
+	assert_almost(centre.y, screen.y * CombatHud.PROMPT_HEIGHT, 2.0)
+	assert_true(panel.position.y + panel.size.y <= screen.y, "all of it on screen")
+
+
+# --- Cover ----------------------------------------------------------------------
+
+func _cover_def(device_states: Array, max_hp: float = 0.0) -> ArenaDeviceDef:
+	var d: ArenaDeviceDef = _def(&"pillar", ArenaDeviceDef.Kind.COVER, device_states)
+	d.max_hp = max_hp
+	return d
+
+
+# A pillar between the player (z 3) and the keeper, brought up to z 0.2 and
+# turned to face the player.
+func _load_cover(def: ArenaDeviceDef) -> ArenaDevice:
+	_build()
+	var node: ArenaDevice = ArenaDevice.new()
+	node.device_id = &"pillar"
+	node.position = Vector3(0.0, 0.0, 1.6)
+	node.cover_size = Vector3(0.8, 3.0, 0.8)
+	_arena.add_child(node)
+	await _load([def])
+	_world.actor_by_id(&"keeper").teleport(Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, 0.2)))
+	await _physics(3)
+	return node
+
+
+func _keeper_sees_player() -> bool:
+	var keeper: SimFighter = _presenter.encounter.fighter(&"keeper")
+	return _presenter.encounter.brain_of(&"keeper").fairness.can_see(keeper, _player.fighter, _world.sim.los_check)
+
+
+# The player's HP lost to one sweep of the keeper's.
+func _keeper_sweeps() -> float:
+	var health: HealthPool = _player.combatant().health
+	var before: float = health.hp
+	var keeper: Combatant = _presenter.encounter.fighter(&"keeper").combatant
+	assert_true(keeper.start_action(PlaceholderMoves.dummy_sweep()))
+	await _until(func() -> bool: return not keeper.executor.is_running(), 240)
+	return before - health.hp
+
+
+func test_cover_hides_the_player_and_stops_the_boss_until_it_is_down() -> void:
+	var pillar: ArenaDevice = await _load_cover(_cover_def(["up", "down"]))
+	assert_eq(pillar.cover_body().collision_layer, ArenaDevice.COVER_LAYERS)
+	assert_false(_keeper_sees_player(), "behind the pillar")
+	var lost: float = await _keeper_sweeps()
+	assert_almost(lost, 0.0, 0.001, "the sweep stops at the pillar")
+
+	_presenter.encounter.set_device_state(&"pillar", &"down")
+	assert_eq(pillar.cover_body().collision_layer, 0)
+	await _physics(2)
+	assert_true(_keeper_sees_player())
+	lost = await _keeper_sweeps()
+	assert_gt(lost, 0.0, "nothing in the way")
+
+
+func test_the_players_attacks_break_a_pillar_and_a_retry_keeps_it_broken() -> void:
+	var pillar: ArenaDevice = await _load_cover(_cover_def(["whole", "broken"], 16.0))
+	assert_false(_keeper_sees_player())
+	await _swing()
+	assert_almost(_devices().hp(&"pillar"), 8.0, 0.001)
+	await _swing()
+	await _frames(2)
+	assert_eq(_devices().state_of(&"pillar"), &"broken")
+	assert_eq(pillar.cover_body().collision_layer, 0)
+	assert_false(pillar.moving_part().visible)
+	assert_true(_keeper_sees_player())
+
+	var snapshot: EncounterSnapshot = _presenter.encounter.take_snapshot()
+	_root.remove_child(_presenter)
+	_presenter.queue_free()
+	await _frames(2)
+	await _load([_cover_def(["whole", "broken"], 16.0)], null, snapshot)
+	await _physics(3)
+	assert_false(_devices().is_blocking(&"pillar"))
+	assert_eq(pillar.cover_body().collision_layer, 0)
+
+
+func test_hidden_cover_is_not_solid_until_revealed() -> void:
+	var def: ArenaDeviceDef = _cover_def(["up", "down"])
+	def.hidden = true
+	def.reveal = ArenaDeviceDef.Reveal.STORY_FLAG
+	def.reveal_key = &"raised"
+	var pillar: ArenaDevice = await _load_cover(def)
+	assert_eq(pillar.cover_body().collision_layer, 0)
+	assert_true(_keeper_sees_player())
+	_devices().set_flag(&"raised")
+	await _physics(2)
+	assert_eq(pillar.cover_body().collision_layer, ArenaDevice.COVER_LAYERS)
+	assert_false(_keeper_sees_player())
 
 
 func test_attacks_break_the_chains_and_a_hidden_device_shows_when_hit() -> void:

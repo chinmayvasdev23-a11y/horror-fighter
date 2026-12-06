@@ -5,7 +5,8 @@ extends CanvasLayer
 # charges, special meter with a marker at the normal cap and four history pips
 # coloured by staleness tier. Boss panel top-centre: name, HP (hidden when
 # gameplay/boss_vitals is "diegetic" or "hidden") and posture. A prompt widget
-# in the centre shows the bound key for an action with a shrinking timer, or,
+# in the lower third, below the player so it does not cover a telegraph (D-17,
+# D-22), shows the bound key for an action with a shrinking timer, or,
 # held (hold_prompt, for arena devices), a bar the caller fills. A timed prompt
 # has priority over a held one.
 # The HUD only reads combatant state in _process; it never changes gameplay.
@@ -15,6 +16,8 @@ extends CanvasLayer
 # (a caption such as "Pull" above the key).
 
 const PIP_COUNT: int = 4
+# The prompt's default centre, as a share of the screen's height.
+const PROMPT_HEIGHT: float = 0.8
 const MAX_BOSS_ROWS: int = 3
 const COLOR_PANEL: Color = Color(0.0, 0.0, 0.0, 0.55)
 const COLOR_BAR_BACK: Color = Color(0.1, 0.1, 0.1, 0.8)
@@ -52,7 +55,7 @@ var _prompt_bar: Control
 var _prompt_left: float = 0.0
 var _prompt_total: float = 0.0
 var _prompt_held: bool = false
-# Where a held prompt was last put on screen; null = the centre.
+# Where a held prompt was last put on screen; null = the default place.
 var _prompt_at: Variant = null
 var _snap: Dictionary = {}
 
@@ -118,7 +121,7 @@ func show_prompt(action: StringName, seconds: float, caption_key: String = "") -
 
 # A prompt with no timer, for as long as the caller keeps calling (arena
 # devices). `progress` 0..1 fills the bar; below 0 there is no bar. `at` is a
-# screen position (Vector2) to float it over, or null for the centre. Ignored
+# screen position (Vector2) to float it over, or null for the default place. Ignored
 # while a timed prompt is up.
 func hold_prompt(action: StringName, progress: float, caption_key: String = "", at: Variant = null) -> void:
 	if _prompt_panel.visible and not _prompt_held:
@@ -174,7 +177,7 @@ func hide_prompt() -> void:
 func _place_prompt(at: Variant) -> void:
 	if at == null:
 		if _prompt_at != null:
-			_prompt_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+			_dock_prompt()
 		_prompt_at = null
 		return
 	_prompt_at = at
@@ -471,4 +474,13 @@ func _build_prompt() -> void:
 	_prompt_bar = _make_bar(Vector2(144.0, 6.0), Color(1.0, 0.9, 0.5))
 	box.add_child(_prompt_bar)
 	add_child(panel)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	_dock_prompt()
+
+
+# Centred across, PROMPT_HEIGHT of the way down.
+func _dock_prompt() -> void:
+	_prompt_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	# keep_offset: the panel moves with its anchors. Bottom first, so the top
+	# never passes it.
+	_prompt_panel.set_anchor(SIDE_BOTTOM, PROMPT_HEIGHT, true)
+	_prompt_panel.set_anchor(SIDE_TOP, PROMPT_HEIGHT, true)
