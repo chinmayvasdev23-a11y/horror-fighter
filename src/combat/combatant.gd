@@ -43,6 +43,9 @@ var heal_charges: int = 0
 var heal_amount: float = 0.0
 
 var stun_remaining: float = 0.0
+# Armour from a boss's motion track (S3.F3), set by its BossBrain while the
+# track plays; an action's own armour window comes first.
+var track_armor: ArmorWindow = null
 var airborne: bool = false
 var in_cinematic: bool = false
 var cinematic_invulnerable: bool = false

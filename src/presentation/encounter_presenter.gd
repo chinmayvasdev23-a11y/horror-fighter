@@ -81,6 +81,8 @@ var _player_before_transit: Transform3D = Transform3D.IDENTITY
 # Boss bodies put away during a traversal: {"actor", "layer", "visible",
 # "external"}.
 var _parked: Array[Dictionary] = []
+# A climbable boss was spawned (S3.F3).
+var _has_climbable: bool = false
 
 
 # Loads and starts the fight. `snapshot` resumes or retries from a checkpoint.
@@ -101,6 +103,7 @@ func load_encounter(fight: EncounterDefinition, bosses: Dictionary, combat_world
 	await get_tree().process_frame
 	encounter = Encounter.new(fight, bosses, world.sim, scaling, boss_index, run_seed, attempt)
 	encounter.spawner = _spawn_body
+	encounter.actor_spawned.connect(_on_actor_spawned)
 	encounter.intro_started.connect(_on_intro_started)
 	encounter.phase_transition_started.connect(_on_transition_started)
 	encounter.restored.connect(_on_restored)
@@ -125,6 +128,7 @@ func load_encounter(fight: EncounterDefinition, bosses: Dictionary, combat_world
 		_bind_hud(fight, bosses)
 		device_stage.hud = hud
 		device_stage.sync_user()
+		_stage_climbing()
 	else:
 		load_failed.emit(errors)
 	world.paused = was_paused
@@ -241,6 +245,8 @@ func _spawn_body(actor: EncounterActorDef, boss: BossDefinition, where: Transfor
 	combat.lock_on_sockets = boss.lock_on_sockets
 	combat.parts = boss.parts
 	combat.climb_zones = boss.climb_zones
+	# A boss that walks a root path is placed by its track, not by physics.
+	combat.external_motion = walks_a_path(boss)
 	combat.scale_tier = boss.scale_tier
 	combat.giant = boss.scale_tier == BossDefinition.ScaleTier.L or boss.scale_tier == BossDefinition.ScaleTier.XL
 	combat.body_radius = radius
@@ -260,6 +266,68 @@ func _spawn_body(actor: EncounterActorDef, boss: BossDefinition, where: Transfor
 	combat.join(world)
 	actors[actor.actor_key] = combat
 	return combat.fighter
+
+
+# True when the boss's idle track has a root path (S3.F3): its body then
+# follows the track (CombatActor.external_motion) instead of physics.
+static func walks_a_path(boss: BossDefinition) -> bool:
+	if boss.idle_track == &"":
+		return false
+	for t: MotionTrackDef in boss.motion_tracks:
+		if t != null and t.track_id == boss.idle_track:
+			return t.root_path != null and t.root_path.point_count >= 2
+	return false
+
+
+# --- Climbing (S3.F3) ---------------------------------------------------------
+
+# After the encounter gave the fighter its brain: a climbable boss joins the
+# world's climbing with it, so it hears the player climb and sends its
+# SHAKE_OFF windows.
+func _on_actor_spawned(key: StringName, _fighter: SimFighter) -> void:
+	var combat: CombatActor = actors.get(key, null)
+	var boss: BossDefinition = encounter.boss_of(key) if combat != null else null
+	if boss == null or not boss.is_climbable() or boss.climb_zones.is_empty():
+		return
+	world.add_climbable(combat)
+	_has_climbable = true
+	if not is_loading:
+		_stage_climbing()
+
+
+# The player climbs the climbable bosses (registered in _spawn_body) with the
+# PlayerBrain's ClimbIntent, and the camera tilts with the climbed zone.
+func _stage_climbing() -> void:
+	if not _has_climbable:
+		return
+	var brain: PlayerBrain = player.fighter.brain as PlayerBrain
+	if brain == null:
+		return
+	if world.climbing.climb_state(player.actor_id) == null:
+		world.add_climber(player, brain.climb)
+	if not world.climbing.attached.is_connected(_on_climb_attached):
+		world.climbing.attached.connect(_on_climb_attached)
+		world.climbing.detached.connect(_on_climb_detached)
+
+
+func _camera_rig() -> CameraRig:
+	return get_tree().get_first_node_in_group(CameraRig.GROUP) as CameraRig
+
+
+func _on_climb_attached(climber_id: StringName, _owner_id: StringName, _zone_id: StringName) -> void:
+	var rig: CameraRig = _camera_rig()
+	if climber_id == player.actor_id and rig != null:
+		rig.set_climb_frame(_climb_up)
+
+
+func _on_climb_detached(climber_id: StringName, _owner_id: StringName, _reason: ClimbCoordinator.DetachReason) -> void:
+	var rig: CameraRig = _camera_rig()
+	if climber_id == player.actor_id and rig != null:
+		rig.clear_climb_frame()
+
+
+func _climb_up() -> Vector3:
+	return world.climbing.climbed_zone_world(player.actor_id).basis.y
 
 
 # --- Arena swaps (S3.9) -------------------------------------------------------

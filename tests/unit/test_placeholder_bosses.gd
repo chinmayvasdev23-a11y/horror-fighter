@@ -181,7 +181,10 @@ func test_the_colossus_has_a_track_parts_lock_points_and_devices() -> void:
 	assert_eq(boss.climb_zones.size(), zones.size())
 	for i: int in zones.size():
 		assert_eq(boss.climb_zones[i].zone_id, zones[i].zone_id)
-		assert_vec_almost(boss.climb_zones[i].half_extents, zones[i].half_extents, 0.0001)
+		assert_eq(boss.climb_zones[i].bone, zones[i].bone)
+		# S3.F3: fitted to the bone's box, with the climber outside it.
+		assert_almost(boss.climb_zones[i].half_extents.x, zones[i].half_extents.x, 0.0001)
+		assert_gt(boss.climb_zones[i].half_extents.z, zones[i].half_extents.z, "%s: the face is outside the limb" % zones[i].zone_id)
 	var devices: Array[ArenaDeviceDef] = PlaceholderBosses.colossus_devices()
 	var ballista: ArenaDeviceDef = null
 	var sword: ArenaDeviceDef = null

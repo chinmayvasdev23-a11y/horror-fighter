@@ -106,6 +106,8 @@ static func resolve(attacker: Combatant, defender: Combatant, action: ActionDefi
 	var hp: float = _hp_damage(attacker, defender, payload, region_damage, ctx)
 	var armored: bool = false
 	var armor: ArmorWindow = defender.executor.state.armor
+	if armor == null:
+		armor = defender.track_armor
 	if armor != null:
 		hp *= 1.0 - armor.damage_reduction
 		armored = payload.poise_damage <= armor.poise_bonus
@@ -181,6 +183,8 @@ static func resolve_shot(attacker: Combatant, defender: Combatant, weapon: Mount
 		mult *= region.damage_mult
 	var armored: bool = false
 	var armor: ArmorWindow = defender.executor.state.armor
+	if armor == null:
+		armor = defender.track_armor
 	if armor != null:
 		mult *= 1.0 - armor.damage_reduction
 		armored = true

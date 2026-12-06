@@ -5,9 +5,9 @@
 [ext_resource type="Script" path="res://src/data/combat/hurt_capsule_def.gd" id="3_40pt6"]
 [ext_resource type="Script" path="res://src/data/boss/lock_on_socket.gd" id="4_3btr5"]
 [ext_resource type="Script" path="res://src/data/boss/motion_track_def.gd" id="5_56bw5"]
-[ext_resource type="Script" path="res://src/data/boss/motion_window_def.gd" id="6_0vjul"]
-[ext_resource type="Script" path="res://src/data/combat/active_window.gd" id="7_nmkyp"]
-[ext_resource type="Script" path="res://src/data/combat/armor_window.gd" id="8_41hco"]
+[ext_resource type="Script" path="res://src/data/combat/armor_window.gd" id="6_0vjul"]
+[ext_resource type="Script" path="res://src/data/boss/motion_window_def.gd" id="7_nmkyp"]
+[ext_resource type="Script" path="res://src/data/combat/active_window.gd" id="8_41hco"]
 [ext_resource type="Script" path="res://src/data/combat/cancel_window.gd" id="9_gmf6c"]
 [ext_resource type="Script" path="res://src/data/combat/defense_window.gd" id="10_mqsv4"]
 [ext_resource type="Script" path="res://src/data/combat/freeze_config.gd" id="11_3jmgq"]
@@ -35,35 +35,40 @@
 script = ExtResource("2_pwwq4")
 zone_id = &"left_shin"
 bone = &"shin_l"
-half_extents = Vector3(0.6, 1.6, 0.6)
+offset = Vector3(0, -3.4999998, 0)
+half_extents = Vector3(0.6, 3.325, 1.1)
 connects = PackedStringArray("left_thigh")
 
 [sub_resource type="Resource" id="Resource_xiisx"]
 script = ExtResource("2_pwwq4")
 zone_id = &"left_thigh"
 bone = &"thigh_l"
-half_extents = Vector3(0.8, 1.8, 0.8)
+offset = Vector3(0, -3.6666665, 0)
+half_extents = Vector3(0.8, 3.4833333, 1.35)
 connects = PackedStringArray("left_shin", "back")
 
 [sub_resource type="Resource" id="Resource_6mtnm"]
 script = ExtResource("2_pwwq4")
 zone_id = &"right_shin"
 bone = &"shin_r"
-half_extents = Vector3(0.6, 1.6, 0.6)
+offset = Vector3(0, -3.4999998, 0)
+half_extents = Vector3(0.6, 3.325, 1.1)
 connects = PackedStringArray("right_thigh")
 
 [sub_resource type="Resource" id="Resource_7hbxp"]
 script = ExtResource("2_pwwq4")
 zone_id = &"right_thigh"
 bone = &"thigh_r"
-half_extents = Vector3(0.8, 1.8, 0.8)
+offset = Vector3(0, -3.6666665, 0)
+half_extents = Vector3(0.8, 3.4833333, 1.35)
 connects = PackedStringArray("right_shin", "back")
 
 [sub_resource type="Resource" id="Resource_44446"]
 script = ExtResource("2_pwwq4")
 zone_id = &"back"
 bone = &"chest"
-half_extents = Vector3(1.6, 1.6, 0.4)
+offset = Vector3(0, 1.6666666, 0)
+half_extents = Vector3(1.6, 2.0583332, 2.1833332)
 rest_spot = true
 connects = PackedStringArray("left_thigh", "right_thigh", "left_arm", "right_arm", "head")
 
@@ -71,21 +76,24 @@ connects = PackedStringArray("left_thigh", "right_thigh", "left_arm", "right_arm
 script = ExtResource("2_pwwq4")
 zone_id = &"left_arm"
 bone = &"upper_arm_l"
-half_extents = Vector3(0.6, 2, 0.6)
+offset = Vector3(-0.33749998, -3.1499999, 0)
+half_extents = Vector3(0.6, 3.2062502, 1.0166667)
 connects = PackedStringArray("back")
 
 [sub_resource type="Resource" id="Resource_5on1c"]
 script = ExtResource("2_pwwq4")
 zone_id = &"right_arm"
 bone = &"upper_arm_r"
-half_extents = Vector3(0.6, 2, 0.6)
+offset = Vector3(0.33749998, -3.1499999, 0)
+half_extents = Vector3(0.6, 3.2062502, 1.0166667)
 connects = PackedStringArray("back")
 
 [sub_resource type="Resource" id="Resource_dmtha"]
 script = ExtResource("2_pwwq4")
 zone_id = &"head"
 bone = &"head"
-half_extents = Vector3(0.9, 1, 0.9)
+offset = Vector3(0, 1.8333333, 0)
+half_extents = Vector3(0.9, 1.7416666, 2.0166667)
 rest_spot = true
 connects = PackedStringArray("back")
 weak_point_region = &"head"
@@ -146,34 +154,39 @@ script = ExtResource("4_3btr5")
 socket = &"chest"
 enabled_phases = PackedInt32Array()
 
-[sub_resource type="Curve3D" id="Curve3D_wtmtl"]
-_data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 4, 0, 0, 0, 0, 0, 0, 8, 0, 12, 0, 0, 0, 0, 0, 0, 4, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 12),
-"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
-}
-point_count = 5
-
-[sub_resource type="Resource" id="Resource_f5fwy"]
+[sub_resource type="Resource" id="Resource_wtmtl"]
 script = ExtResource("6_0vjul")
-end = 1.5
+poise_bonus = 30.0
+end = 20.0
+
+[sub_resource type="Curve3D" id="Curve3D_f5fwy"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 4, 0, 0, 0, 0, 0, 0, 8, 0, 12, 0, 0, 0, 0, 0, 0, 4, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
 
 [sub_resource type="Resource" id="Resource_o77u1"]
-script = ExtResource("6_0vjul")
-start = 2.0
-end = 5.0
+script = ExtResource("7_nmkyp")
+end = 1.5
 
 [sub_resource type="Resource" id="Resource_5fj4i"]
 script = ExtResource("7_nmkyp")
+start = 2.0
+end = 5.0
+
+[sub_resource type="Resource" id="Resource_auya0"]
+script = ExtResource("8_41hco")
 start = 1.4
 end = 1.7
 
-[sub_resource type="Resource" id="Resource_auya0"]
+[sub_resource type="Resource" id="Resource_fqg04"]
 script = ExtResource("11_3jmgq")
 hitstop = 0.1
 blockstop = 0.083
 hitstun = 0.55
 
-[sub_resource type="Resource" id="Resource_fqg04"]
+[sub_resource type="Resource" id="Resource_m71bj"]
 script = ExtResource("14_t645u")
 hp_damage = 24.0
 posture_damage = 30.0
@@ -183,12 +196,12 @@ height = 2
 tier = 1
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_m71bj"]
+[sub_resource type="Resource" id="Resource_mwofk"]
 script = ExtResource("15_k1hbg")
 max_turn_rate_deg = 40.0
 end = 1.0
 
-[sub_resource type="Resource" id="Resource_mwofk"]
+[sub_resource type="Resource" id="Resource_4xylw"]
 script = ExtResource("17_0u4qn")
 mode = 4
 radius = 0.3
@@ -196,52 +209,52 @@ inner_radius = 1.5
 outer_radius = 14.0
 height = 0.6
 
-[sub_resource type="Resource" id="Resource_4xylw"]
+[sub_resource type="Resource" id="Resource_v05h0"]
 script = ExtResource("18_xy83n")
 danger = 1
 lead_time = 1.4
 static_hold = 0.8
 forward_swing = 0.4
 
-[sub_resource type="Resource" id="Resource_v05h0"]
+[sub_resource type="Resource" id="Resource_5fj6k"]
 script = ExtResource("16_k10wg")
 action_id = &"colossus_stomp"
 category = 1
 tags = PackedStringArray("attack")
 total_duration = 2.4
 branch_markers = PackedFloat32Array()
-active_windows = Array[ExtResource("7_nmkyp")]([SubResource("Resource_5fj4i")])
-rotation_tracks = Array[ExtResource("15_k1hbg")]([SubResource("Resource_m71bj")])
-sweeps = Array[ExtResource("17_0u4qn")]([SubResource("Resource_mwofk")])
-payload = SubResource("Resource_fqg04")
-freeze = SubResource("Resource_auya0")
-telegraph = SubResource("Resource_4xylw")
+active_windows = Array[ExtResource("8_41hco")]([SubResource("Resource_auya0")])
+rotation_tracks = Array[ExtResource("15_k1hbg")]([SubResource("Resource_mwofk")])
+sweeps = Array[ExtResource("17_0u4qn")]([SubResource("Resource_4xylw")])
+payload = SubResource("Resource_m71bj")
+freeze = SubResource("Resource_fqg04")
+telegraph = SubResource("Resource_v05h0")
 
-[sub_resource type="Resource" id="Resource_5fj6k"]
-script = ExtResource("6_0vjul")
+[sub_resource type="Resource" id="Resource_gk1cv"]
+script = ExtResource("7_nmkyp")
 kind = 2
 start = 5.5
 end = 7.9
-action = SubResource("Resource_v05h0")
+action = SubResource("Resource_5fj6k")
 
-[sub_resource type="Resource" id="Resource_gk1cv"]
-script = ExtResource("6_0vjul")
+[sub_resource type="Resource" id="Resource_38hj2"]
+script = ExtResource("7_nmkyp")
 kind = 1
 start = 8.0
 end = 9.0
 
-[sub_resource type="Resource" id="Resource_38hj2"]
-script = ExtResource("7_nmkyp")
+[sub_resource type="Resource" id="Resource_ifxq4"]
+script = ExtResource("8_41hco")
 start = 1.6
 end = 1.9
 
-[sub_resource type="Resource" id="Resource_ifxq4"]
+[sub_resource type="Resource" id="Resource_js4i3"]
 script = ExtResource("11_3jmgq")
 hitstop = 0.1
 blockstop = 0.083
 hitstun = 0.55
 
-[sub_resource type="Resource" id="Resource_js4i3"]
+[sub_resource type="Resource" id="Resource_nb6lu"]
 script = ExtResource("14_t645u")
 hp_damage = 26.0
 posture_damage = 30.0
@@ -250,12 +263,12 @@ guard_stamina_cost = 39.0
 tier = 1
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_nb6lu"]
+[sub_resource type="Resource" id="Resource_anwl5"]
 script = ExtResource("15_k1hbg")
 max_turn_rate_deg = 35.0
 end = 1.2
 
-[sub_resource type="Resource" id="Resource_anwl5"]
+[sub_resource type="Resource" id="Resource_sdq41"]
 script = ExtResource("17_0u4qn")
 radius = 1.0
 start_angle_deg = -100.0
@@ -265,53 +278,53 @@ outer_radius = 16.0
 height = 1.0
 end_height = 1.0
 
-[sub_resource type="Resource" id="Resource_sdq41"]
+[sub_resource type="Resource" id="Resource_qay5o"]
 script = ExtResource("18_xy83n")
 danger = 1
 lead_time = 1.6
 static_hold = 0.7
 forward_swing = 0.5
 
-[sub_resource type="Resource" id="Resource_qay5o"]
+[sub_resource type="Resource" id="Resource_wk7dc"]
 script = ExtResource("16_k10wg")
 action_id = &"colossus_sweep"
 category = 1
 tags = PackedStringArray("attack")
 total_duration = 3.0
 branch_markers = PackedFloat32Array()
-active_windows = Array[ExtResource("7_nmkyp")]([SubResource("Resource_38hj2")])
-rotation_tracks = Array[ExtResource("15_k1hbg")]([SubResource("Resource_nb6lu")])
-sweeps = Array[ExtResource("17_0u4qn")]([SubResource("Resource_anwl5")])
-payload = SubResource("Resource_js4i3")
-freeze = SubResource("Resource_ifxq4")
-telegraph = SubResource("Resource_sdq41")
+active_windows = Array[ExtResource("8_41hco")]([SubResource("Resource_ifxq4")])
+rotation_tracks = Array[ExtResource("15_k1hbg")]([SubResource("Resource_anwl5")])
+sweeps = Array[ExtResource("17_0u4qn")]([SubResource("Resource_sdq41")])
+payload = SubResource("Resource_nb6lu")
+freeze = SubResource("Resource_js4i3")
+telegraph = SubResource("Resource_qay5o")
 
-[sub_resource type="Resource" id="Resource_wk7dc"]
-script = ExtResource("6_0vjul")
+[sub_resource type="Resource" id="Resource_u1q0q"]
+script = ExtResource("7_nmkyp")
 kind = 2
 start = 9.5
 end = 12.5
-action = SubResource("Resource_qay5o")
+action = SubResource("Resource_wk7dc")
 
-[sub_resource type="Resource" id="Resource_u1q0q"]
-script = ExtResource("6_0vjul")
+[sub_resource type="Resource" id="Resource_j08bd"]
+script = ExtResource("7_nmkyp")
 kind = 3
 start = 12.5
 end = 15.5
 device_id = &"sword_stone"
 
-[sub_resource type="Resource" id="Resource_j08bd"]
-script = ExtResource("7_nmkyp")
+[sub_resource type="Resource" id="Resource_cwtwq"]
+script = ExtResource("8_41hco")
 start = 2.0
 end = 2.2
 
-[sub_resource type="Resource" id="Resource_cwtwq"]
+[sub_resource type="Resource" id="Resource_dqs6c"]
 script = ExtResource("11_3jmgq")
 hitstop = 0.1
 blockstop = 0.083
 hitstun = 0.55
 
-[sub_resource type="Resource" id="Resource_dqs6c"]
+[sub_resource type="Resource" id="Resource_62o84"]
 script = ExtResource("14_t645u")
 hp_damage = 35.0
 posture_damage = 40.0
@@ -320,12 +333,12 @@ guard_stamina_cost = 52.5
 tier = 1
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_62o84"]
+[sub_resource type="Resource" id="Resource_bhdjo"]
 script = ExtResource("15_k1hbg")
 max_turn_rate_deg = 30.0
 end = 1.5
 
-[sub_resource type="Resource" id="Resource_bhdjo"]
+[sub_resource type="Resource" id="Resource_1cvws"]
 script = ExtResource("17_0u4qn")
 mode = 3
 radius = 2.0
@@ -334,43 +347,44 @@ end_angle_deg = -8.0
 outer_radius = 14.0
 height = 12.0
 
-[sub_resource type="Resource" id="Resource_1cvws"]
+[sub_resource type="Resource" id="Resource_qpmhf"]
 script = ExtResource("18_xy83n")
 danger = 2
 lead_time = 2.0
 static_hold = 0.85
 forward_swing = 0.5
 
-[sub_resource type="Resource" id="Resource_qpmhf"]
+[sub_resource type="Resource" id="Resource_uxd88"]
 script = ExtResource("16_k10wg")
 action_id = &"colossus_slam"
 category = 1
 tags = PackedStringArray("attack")
 total_duration = 3.2
 branch_markers = PackedFloat32Array()
-active_windows = Array[ExtResource("7_nmkyp")]([SubResource("Resource_j08bd")])
-rotation_tracks = Array[ExtResource("15_k1hbg")]([SubResource("Resource_62o84")])
-sweeps = Array[ExtResource("17_0u4qn")]([SubResource("Resource_bhdjo")])
-payload = SubResource("Resource_dqs6c")
-freeze = SubResource("Resource_cwtwq")
-telegraph = SubResource("Resource_1cvws")
+active_windows = Array[ExtResource("8_41hco")]([SubResource("Resource_cwtwq")])
+rotation_tracks = Array[ExtResource("15_k1hbg")]([SubResource("Resource_bhdjo")])
+sweeps = Array[ExtResource("17_0u4qn")]([SubResource("Resource_1cvws")])
+payload = SubResource("Resource_62o84")
+freeze = SubResource("Resource_dqs6c")
+telegraph = SubResource("Resource_qpmhf")
 
-[sub_resource type="Resource" id="Resource_uxd88"]
-script = ExtResource("6_0vjul")
+[sub_resource type="Resource" id="Resource_rb4by"]
+script = ExtResource("7_nmkyp")
 kind = 2
 start = 16.0
 end = 19.2
-action = SubResource("Resource_qpmhf")
+action = SubResource("Resource_uxd88")
 
-[sub_resource type="Resource" id="Resource_rb4by"]
+[sub_resource type="Resource" id="Resource_nkjnr"]
 script = ExtResource("5_56bw5")
 track_id = &"colossus_patrol"
 length = 20.0
 loop = true
-root_path = SubResource("Curve3D_wtmtl")
-windows = Array[ExtResource("6_0vjul")]([SubResource("Resource_f5fwy"), SubResource("Resource_o77u1"), SubResource("Resource_5fj6k"), SubResource("Resource_gk1cv"), SubResource("Resource_wk7dc"), SubResource("Resource_u1q0q"), SubResource("Resource_uxd88")])
+root_path = SubResource("Curve3D_f5fwy")
+windows = Array[ExtResource("7_nmkyp")]([SubResource("Resource_o77u1"), SubResource("Resource_5fj4i"), SubResource("Resource_gk1cv"), SubResource("Resource_38hj2"), SubResource("Resource_u1q0q"), SubResource("Resource_j08bd"), SubResource("Resource_rb4by")])
+armor_windows = Array[ExtResource("6_0vjul")]([SubResource("Resource_wtmtl")])
 
-[sub_resource type="Resource" id="Resource_nkjnr"]
+[sub_resource type="Resource" id="Resource_1opjy"]
 script = ExtResource("20_uiy34")
 part_id = &"crest"
 display_name_key = "PART_PLACEHOLDER_CREST"
@@ -378,7 +392,7 @@ max_hp = 300.0
 main_damage_share = 0.6
 disable_capsules_on_break = true
 
-[sub_resource type="Resource" id="Resource_1opjy"]
+[sub_resource type="Resource" id="Resource_dbik5"]
 script = ExtResource("20_uiy34")
 part_id = &"pauldron"
 display_name_key = "PART_PLACEHOLDER_PAULDRON"
@@ -386,40 +400,40 @@ max_hp = 240.0
 main_damage_share = 0.5
 disable_capsules_on_break = true
 
-[sub_resource type="Resource" id="Resource_dbik5"]
+[sub_resource type="Resource" id="Resource_4qsft"]
 script = ExtResource("22_nm2v4")
 
-[sub_resource type="Resource" id="Resource_4qsft"]
+[sub_resource type="Resource" id="Resource_53aw5"]
 script = ExtResource("23_wfofq")
-action = SubResource("Resource_v05h0")
+action = SubResource("Resource_5fj6k")
 max_distance = 12.0
 max_angle_deg = 180.0
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_53aw5"]
+[sub_resource type="Resource" id="Resource_2f43p"]
 script = ExtResource("23_wfofq")
-action = SubResource("Resource_qay5o")
+action = SubResource("Resource_wk7dc")
 min_distance = 4.0
 max_distance = 16.0
 max_angle_deg = 100.0
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_2f43p"]
+[sub_resource type="Resource" id="Resource_s6ppu"]
 script = ExtResource("23_wfofq")
-action = SubResource("Resource_qpmhf")
+action = SubResource("Resource_uxd88")
 min_distance = 6.0
 max_distance = 18.0
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_s6ppu"]
-script = ExtResource("7_nmkyp")
+[sub_resource type="Resource" id="Resource_efmef"]
+script = ExtResource("8_41hco")
 start = 1.0
 end = 1.2
 
-[sub_resource type="Resource" id="Resource_efmef"]
+[sub_resource type="Resource" id="Resource_o72fh"]
 script = ExtResource("11_3jmgq")
 
-[sub_resource type="Resource" id="Resource_o72fh"]
+[sub_resource type="Resource" id="Resource_38nwi"]
 script = ExtResource("14_t645u")
 hp_damage = 20.0
 posture_damage = 20.0
@@ -427,12 +441,12 @@ poise_damage = 20.0
 guard_stamina_cost = 30.0
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_38nwi"]
+[sub_resource type="Resource" id="Resource_4qj12"]
 script = ExtResource("15_k1hbg")
 max_turn_rate_deg = 60.0
 end = 0.7
 
-[sub_resource type="Resource" id="Resource_4qj12"]
+[sub_resource type="Resource" id="Resource_dc3wl"]
 script = ExtResource("17_0u4qn")
 radius = 1.0
 start_angle_deg = -40.0
@@ -442,41 +456,41 @@ outer_radius = 12.0
 height = 1.0
 end_height = 1.0
 
-[sub_resource type="Resource" id="Resource_dc3wl"]
+[sub_resource type="Resource" id="Resource_mrajv"]
 script = ExtResource("18_xy83n")
 lead_time = 1.0
 static_hold = 0.4
 forward_swing = 0.4
 
-[sub_resource type="Resource" id="Resource_mrajv"]
+[sub_resource type="Resource" id="Resource_p0kvd"]
 script = ExtResource("16_k10wg")
 action_id = &"colossus_swat"
 tags = PackedStringArray("attack")
 total_duration = 2.0
 branch_markers = PackedFloat32Array()
-active_windows = Array[ExtResource("7_nmkyp")]([SubResource("Resource_s6ppu")])
-rotation_tracks = Array[ExtResource("15_k1hbg")]([SubResource("Resource_38nwi")])
-sweeps = Array[ExtResource("17_0u4qn")]([SubResource("Resource_4qj12")])
-payload = SubResource("Resource_o72fh")
-freeze = SubResource("Resource_efmef")
-telegraph = SubResource("Resource_dc3wl")
+active_windows = Array[ExtResource("8_41hco")]([SubResource("Resource_efmef")])
+rotation_tracks = Array[ExtResource("15_k1hbg")]([SubResource("Resource_4qj12")])
+sweeps = Array[ExtResource("17_0u4qn")]([SubResource("Resource_dc3wl")])
+payload = SubResource("Resource_38nwi")
+freeze = SubResource("Resource_o72fh")
+telegraph = SubResource("Resource_mrajv")
 
-[sub_resource type="Resource" id="Resource_p0kvd"]
+[sub_resource type="Resource" id="Resource_4s00t"]
 script = ExtResource("23_wfofq")
-action = SubResource("Resource_mrajv")
+action = SubResource("Resource_p0kvd")
 max_distance = 20.0
 max_angle_deg = 180.0
 tags = PackedStringArray("vs_device")
 
-[sub_resource type="Resource" id="Resource_4s00t"]
-script = ExtResource("7_nmkyp")
+[sub_resource type="Resource" id="Resource_j4wrb"]
+script = ExtResource("8_41hco")
 start = 1.0
 end = 1.3
 
-[sub_resource type="Resource" id="Resource_j4wrb"]
+[sub_resource type="Resource" id="Resource_su02h"]
 script = ExtResource("11_3jmgq")
 
-[sub_resource type="Resource" id="Resource_su02h"]
+[sub_resource type="Resource" id="Resource_6ciwm"]
 script = ExtResource("14_t645u")
 hp_damage = 14.0
 posture_damage = 20.0
@@ -484,7 +498,7 @@ poise_damage = 20.0
 guard_stamina_cost = 21.0
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_6ciwm"]
+[sub_resource type="Resource" id="Resource_8tpqp"]
 script = ExtResource("17_0u4qn")
 mode = 4
 radius = 0.3
@@ -492,97 +506,97 @@ inner_radius = 0.5
 outer_radius = 10.0
 height = 0.5
 
-[sub_resource type="Resource" id="Resource_8tpqp"]
+[sub_resource type="Resource" id="Resource_ehkjp"]
 script = ExtResource("18_xy83n")
 danger = 1
 lead_time = 1.0
 static_hold = 0.4
 forward_swing = 0.4
 
-[sub_resource type="Resource" id="Resource_ehkjp"]
+[sub_resource type="Resource" id="Resource_duy4a"]
 script = ExtResource("16_k10wg")
 action_id = &"colossus_shake"
 category = 4
 tags = PackedStringArray("attack")
 total_duration = 2.0
 branch_markers = PackedFloat32Array()
-active_windows = Array[ExtResource("7_nmkyp")]([SubResource("Resource_4s00t")])
-sweeps = Array[ExtResource("17_0u4qn")]([SubResource("Resource_6ciwm")])
-payload = SubResource("Resource_su02h")
-freeze = SubResource("Resource_j4wrb")
-telegraph = SubResource("Resource_8tpqp")
+active_windows = Array[ExtResource("8_41hco")]([SubResource("Resource_j4wrb")])
+sweeps = Array[ExtResource("17_0u4qn")]([SubResource("Resource_8tpqp")])
+payload = SubResource("Resource_6ciwm")
+freeze = SubResource("Resource_su02h")
+telegraph = SubResource("Resource_ehkjp")
 
-[sub_resource type="Resource" id="Resource_duy4a"]
+[sub_resource type="Resource" id="Resource_4mafh"]
 script = ExtResource("23_wfofq")
-action = SubResource("Resource_ehkjp")
+action = SubResource("Resource_duy4a")
 max_distance = 30.0
 max_angle_deg = 180.0
 tags = PackedStringArray("vs_climbing")
 
-[sub_resource type="Resource" id="Resource_4mafh"]
+[sub_resource type="Resource" id="Resource_sys03"]
 script = ExtResource("21_n4wg8")
-enrage = SubResource("Resource_dbik5")
+enrage = SubResource("Resource_4qsft")
 idle_gap_min = 0.8
 idle_gap_max = 1.8
-move_pool = Array[ExtResource("23_wfofq")]([SubResource("Resource_4qsft"), SubResource("Resource_53aw5"), SubResource("Resource_2f43p"), SubResource("Resource_p0kvd"), SubResource("Resource_duy4a")])
-
-[sub_resource type="Resource" id="Resource_sys03"]
-script = ExtResource("22_nm2v4")
+move_pool = Array[ExtResource("23_wfofq")]([SubResource("Resource_53aw5"), SubResource("Resource_2f43p"), SubResource("Resource_s6ppu"), SubResource("Resource_4s00t"), SubResource("Resource_4mafh")])
 
 [sub_resource type="Resource" id="Resource_4s0jp"]
+script = ExtResource("22_nm2v4")
+
+[sub_resource type="Resource" id="Resource_5swcl"]
 script = ExtResource("23_wfofq")
-action = SubResource("Resource_v05h0")
+action = SubResource("Resource_5fj6k")
 max_distance = 12.0
 max_angle_deg = 180.0
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_5swcl"]
+[sub_resource type="Resource" id="Resource_sxb26"]
 script = ExtResource("23_wfofq")
-action = SubResource("Resource_qay5o")
+action = SubResource("Resource_wk7dc")
 min_distance = 4.0
 max_distance = 16.0
 max_angle_deg = 100.0
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_sxb26"]
+[sub_resource type="Resource" id="Resource_5vqds"]
 script = ExtResource("23_wfofq")
-action = SubResource("Resource_qpmhf")
+action = SubResource("Resource_uxd88")
 min_distance = 6.0
 max_distance = 18.0
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_5vqds"]
+[sub_resource type="Resource" id="Resource_1opet"]
 script = ExtResource("23_wfofq")
-action = SubResource("Resource_mrajv")
+action = SubResource("Resource_p0kvd")
 max_distance = 20.0
 max_angle_deg = 180.0
 tags = PackedStringArray("vs_device")
 
-[sub_resource type="Resource" id="Resource_1opet"]
+[sub_resource type="Resource" id="Resource_s3bu6"]
 script = ExtResource("23_wfofq")
-action = SubResource("Resource_ehkjp")
+action = SubResource("Resource_duy4a")
 max_distance = 30.0
 max_angle_deg = 180.0
 tags = PackedStringArray("vs_climbing")
 
-[sub_resource type="Resource" id="Resource_s3bu6"]
-script = ExtResource("7_nmkyp")
+[sub_resource type="Resource" id="Resource_oix8o"]
+script = ExtResource("8_41hco")
 start = 1.2
 end = 1.4
 
-[sub_resource type="Resource" id="Resource_oix8o"]
-script = ExtResource("7_nmkyp")
+[sub_resource type="Resource" id="Resource_xsj1e"]
+script = ExtResource("8_41hco")
 hit_group = 1
 start = 2.0
 end = 2.2
 
-[sub_resource type="Resource" id="Resource_xsj1e"]
+[sub_resource type="Resource" id="Resource_71mqb"]
 script = ExtResource("11_3jmgq")
 hitstop = 0.1
 blockstop = 0.083
 hitstun = 0.55
 
-[sub_resource type="Resource" id="Resource_71mqb"]
+[sub_resource type="Resource" id="Resource_728f3"]
 script = ExtResource("14_t645u")
 hp_damage = 22.0
 posture_damage = 30.0
@@ -592,7 +606,7 @@ height = 2
 tier = 1
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_728f3"]
+[sub_resource type="Resource" id="Resource_6pecq"]
 script = ExtResource("17_0u4qn")
 mode = 4
 radius = 0.3
@@ -600,7 +614,7 @@ inner_radius = 1.5
 outer_radius = 12.0
 height = 0.6
 
-[sub_resource type="Resource" id="Resource_6pecq"]
+[sub_resource type="Resource" id="Resource_0l8y3"]
 script = ExtResource("17_0u4qn")
 hit_group = 1
 mode = 4
@@ -609,73 +623,74 @@ inner_radius = 1.5
 outer_radius = 16.0
 height = 0.6
 
-[sub_resource type="Resource" id="Resource_0l8y3"]
+[sub_resource type="Resource" id="Resource_gp6u7"]
 script = ExtResource("18_xy83n")
 danger = 2
 lead_time = 1.2
 static_hold = 0.6
 forward_swing = 0.4
 
-[sub_resource type="Resource" id="Resource_gp6u7"]
+[sub_resource type="Resource" id="Resource_js4df"]
 script = ExtResource("16_k10wg")
 action_id = &"colossus_double_stomp"
 category = 1
 tags = PackedStringArray("attack")
 total_duration = 3.0
 branch_markers = PackedFloat32Array()
-active_windows = Array[ExtResource("7_nmkyp")]([SubResource("Resource_s3bu6"), SubResource("Resource_oix8o")])
-sweeps = Array[ExtResource("17_0u4qn")]([SubResource("Resource_728f3"), SubResource("Resource_6pecq")])
-payload = SubResource("Resource_71mqb")
-freeze = SubResource("Resource_xsj1e")
-telegraph = SubResource("Resource_0l8y3")
+active_windows = Array[ExtResource("8_41hco")]([SubResource("Resource_oix8o"), SubResource("Resource_xsj1e")])
+sweeps = Array[ExtResource("17_0u4qn")]([SubResource("Resource_6pecq"), SubResource("Resource_0l8y3")])
+payload = SubResource("Resource_728f3")
+freeze = SubResource("Resource_71mqb")
+telegraph = SubResource("Resource_gp6u7")
 
-[sub_resource type="Resource" id="Resource_js4df"]
+[sub_resource type="Resource" id="Resource_88lu4"]
 script = ExtResource("23_wfofq")
-action = SubResource("Resource_gp6u7")
+action = SubResource("Resource_js4df")
 max_distance = 12.0
 max_angle_deg = 180.0
 weight = 1.2
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_88lu4"]
+[sub_resource type="Resource" id="Resource_yxoch"]
 script = ExtResource("21_n4wg8")
 phase_index = 1
 entry_hp_pct = 0.4
-enrage = SubResource("Resource_sys03")
+enrage = SubResource("Resource_4s0jp")
 idle_gap_min = 0.6
 idle_gap_max = 1.4
-move_pool = Array[ExtResource("23_wfofq")]([SubResource("Resource_4s0jp"), SubResource("Resource_5swcl"), SubResource("Resource_sxb26"), SubResource("Resource_5vqds"), SubResource("Resource_1opet"), SubResource("Resource_js4df")])
-
-[sub_resource type="Resource" id="Resource_yxoch"]
-script = ExtResource("27_eriwn")
+move_pool = Array[ExtResource("23_wfofq")]([SubResource("Resource_5swcl"), SubResource("Resource_sxb26"), SubResource("Resource_5vqds"), SubResource("Resource_1opet"), SubResource("Resource_s3bu6"), SubResource("Resource_88lu4")])
 
 [sub_resource type="Resource" id="Resource_0kjc7"]
-script = ExtResource("28_k44q7")
+script = ExtResource("27_eriwn")
 
 [sub_resource type="Resource" id="Resource_he4n0"]
+script = ExtResource("28_k44q7")
+
+[sub_resource type="Resource" id="Resource_nculw"]
 script = ExtResource("29_y3dva")
 max_posture = 400.0
 
-[sub_resource type="Resource" id="Resource_nculw"]
+[sub_resource type="Resource" id="Resource_tt5pj"]
 script = ExtResource("30_sxskq")
 max_hp = 2600.0
 mass_class = 3
-posture = SubResource("Resource_he4n0")
-meter = SubResource("Resource_0kjc7")
-defense = SubResource("Resource_yxoch")
+posture = SubResource("Resource_nculw")
+meter = SubResource("Resource_he4n0")
+defense = SubResource("Resource_0kjc7")
 
 [resource]
 script = ExtResource("25_j5d2p")
 boss_id = &"placeholder_colossus"
 display_name_key = "BOSS_PLACEHOLDER_COLOSSUS"
 tags = PackedStringArray("colossus", "mountain")
-stats = SubResource("Resource_nculw")
-phases = Array[ExtResource("21_n4wg8")]([SubResource("Resource_4mafh"), SubResource("Resource_88lu4")])
+stats = SubResource("Resource_tt5pj")
+phases = Array[ExtResource("21_n4wg8")]([SubResource("Resource_sys03"), SubResource("Resource_yxoch")])
 scale_tier = 3
 body_type = 5
 height = 30.0
 lock_on_sockets = Array[ExtResource("4_3btr5")]([SubResource("Resource_3wwrd"), SubResource("Resource_d431e"), SubResource("Resource_rci7n")])
 hurt_capsules = Array[ExtResource("3_40pt6")]([SubResource("Resource_qkbyu"), SubResource("Resource_v5fvt"), SubResource("Resource_yfqxn"), SubResource("Resource_wn484")])
-parts = Array[ExtResource("20_uiy34")]([SubResource("Resource_nkjnr"), SubResource("Resource_1opjy")])
+parts = Array[ExtResource("20_uiy34")]([SubResource("Resource_1opjy"), SubResource("Resource_dbik5")])
 climb_zones = Array[ExtResource("2_pwwq4")]([SubResource("Resource_ool67"), SubResource("Resource_xiisx"), SubResource("Resource_6mtnm"), SubResource("Resource_7hbxp"), SubResource("Resource_44446"), SubResource("Resource_v863v"), SubResource("Resource_5on1c"), SubResource("Resource_dmtha")])
-motion_tracks = Array[ExtResource("5_56bw5")]([SubResource("Resource_rb4by")])
+motion_tracks = Array[ExtResource("5_56bw5")]([SubResource("Resource_nkjnr")])
+idle_track = &"colossus_patrol"

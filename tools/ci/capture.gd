@@ -1363,6 +1363,73 @@ func _scenario_bosses() -> void:
 		await close(stage)
 
 
+# The colossus in a live fight (S3.F3): it walks its patrol; the player grabs
+# its left shin from the floor and rides it while it walks on. Wide fixed
+# shots from the side, and the game camera on the climb.
+func _scenario_bosses_live() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	var world: CombatWorld = CombatWorld.new()
+	stage.add_child(world)
+	var player: CombatActor = _standing_player(stage, Vector3(0.0, 0.0, 4.0))
+	var brain: PlayerBrain = PlayerBrain.new(PlaceholderMoves.player_moveset(), player.combatant().defense.config)
+	player.fighter.brain = brain
+	var rig: CameraRig = CameraRig.new()
+	rig.target_path = NodePath("../Player")
+	stage.add_child(rig)
+	var presenter: EncounterPresenter = EncounterPresenter.new()
+	stage.add_child(presenter)
+	await frames(2)
+	var problems: PackedStringArray = await presenter.load_encounter(PlaceholderBosses.colossus_encounter(), PlaceholderBosses.roster(), world, player)
+	var colossus: CombatActor = presenter.actors[&"boss"]
+	var boss_brain: BossBrain = presenter.encounter.brain_of(&"boss")
+	print("capture: bosses_live loaded, problems %s" % str(problems))
+	var wide: Camera3D = look_from(stage, Vector3(30.0, 14.0, 26.0), Vector3(3.0, 9.0, 6.0))
+	await physics(10)
+	await frames(4)
+	await shot("start")
+	await physics(150)
+	await frames(4)
+	print("capture: bosses_live walking at %s, track time %.2f, state %d" % [str(colossus.body.global_position), boss_brain.track_player.time, boss_brain.state])
+	await shot("walking")
+	var shin: ClimbZoneDef = null
+	for z: ClimbZoneDef in colossus.climb_zones:
+		if z.zone_id == &"left_shin":
+			shin = z
+	var zw: Transform3D = colossus.climb_zone_world(shin.zone_id)
+	var face: Vector3 = zw * Vector3(0.0, -shin.half_extents.y, shin.half_extents.z)
+	var out: Vector3 = zw.basis.z.normalized() * 0.3
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(face.x + out.x, 0.0, face.z + out.z)))
+	# The camera behind the climber, as a player would turn it.
+	rig.yaw = atan2(out.x, out.z)
+	brain.intent.press(InputActions.INTERACT)
+	await physics(2)
+	brain.intent.move = Vector2(0.0, 1.0)
+	await physics(60)
+	brain.intent.move = Vector2.ZERO
+	print("capture: bosses_live climbing %s, player at %s" % [str(brain.climb.climbing), str(player.body.global_position)])
+	rig.camera.make_current()
+	await frames(6)
+	await shot("climbing_game")
+	wide.make_current()
+	await frames(4)
+	await shot("climbing_wide")
+	var behind: Camera3D = look_from(stage, player.body.global_position + out.normalized() * 14.0 + Vector3(4.0, 5.0, 0.0), player.body.global_position + Vector3(0.0, 1.0, 0.0))
+	await frames(4)
+	await shot("climbing_behind")
+	behind.queue_free()
+	wide.make_current()
+	await physics(90)
+	await frames(4)
+	print("capture: bosses_live riding %s, colossus at %s, player at %s" % [str(brain.climb.climbing), str(colossus.body.global_position), str(player.body.global_position)])
+	await shot("riding_wide")
+	rig.camera.make_current()
+	await frames(6)
+	await shot("riding_game")
+	wide.queue_free()
+	await close(stage)
+
+
 # The standing height of an encounter actor's boss.
 func roster_height(roster: Dictionary, definition: EncounterDefinition, key: StringName) -> float:
 	var boss: BossDefinition = roster[definition.actor(key).boss_id]

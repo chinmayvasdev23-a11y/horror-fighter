@@ -143,6 +143,8 @@ var _transition_time: float = 0.0
 var _forced_enrage: bool = false
 var _track_return_kind: int = -1
 var _track_done: bool = false
+# Where the idle track (BossDefinition.idle_track, S3.F3) stopped.
+var _idle_resume_at: float = 0.0
 var _dodge: BranchContext.Dodge = BranchContext.Dodge.NONE
 var _dodge_time: float = -999.0
 var _dodge_serial: int = -1
@@ -284,6 +286,8 @@ func _end_track() -> void:
 	if state != State.TRACK:
 		return
 	var track: MotionTrackDef = track_player.track
+	if track != null and track.track_id == definition.idle_track:
+		_idle_resume_at = track_player.time
 	track_player.stop()
 	_pending_windows.clear()
 	_track_done = false
@@ -298,6 +302,10 @@ func think(fighter: SimFighter, sim: CombatSimulation, _dt: float) -> void:
 func _decide(fighter: SimFighter, sim: CombatSimulation) -> void:
 	_bind(fighter)
 	var c: Combatant = fighter.combatant
+	# Track armour holds only while a track plays: _run_track sets it again
+	# each step, so a stagger, a posture break or a cinematic that ends the
+	# track also ends its armour (S3.F3 review).
+	c.track_armor = null
 	var target: SimFighter = sim.get_fighter(target_id) if target_id != &"" else sim.nearest_enemy(fighter)
 	var sdt: float = fighter.scaled_dt
 	if c.is_dead():
@@ -343,6 +351,8 @@ func _decide(fighter: SimFighter, sim: CombatSimulation) -> void:
 		_hold(fighter, null)
 		_set_state(State.POSTURE_BROKEN if c.posture.is_broken else State.STAGGERED)
 		return
+	if state != State.TRACK:
+		_resume_idle_track(c)
 	if state == State.TRACK:
 		_run_track(fighter, target, sdt)
 		return
@@ -743,12 +753,24 @@ func _track(track_id: StringName) -> MotionTrackDef:
 	return null
 
 
+# Walks the idle track again, from where it stopped, once the boss is free:
+# no move running, no stun, no transition waiting. A root path is in arena
+# space (MotionTrackDef), so the boss steps onto it where the track is.
+func _resume_idle_track(c: Combatant) -> void:
+	if definition.idle_track == &"" or _in_transition or _pending_phase >= 0:
+		return
+	if not c.can_act() or c.executor.is_running():
+		return
+	play_track(definition.idle_track, -1, _idle_resume_at)
+
+
 func _run_track(fighter: SimFighter, target: SimFighter, sdt: float) -> void:
 	fighter.velocity = Vector3.ZERO
 	fighter.vertical_velocity = 0.0
 	fighter.desired_facing = Vector3.ZERO
 	track_player.tick(sdt)
 	var track: MotionTrackDef = track_player.track
+	fighter.combatant.track_armor = track.armor_at(track_player.time) if track != null else null
 	if track != null and track.root_path != null and track.root_path.point_count >= 2:
 		# A plain body follows the sim; an external_motion body is placed by
 		# its owner from track_player.root_transform() (S3.13b).
