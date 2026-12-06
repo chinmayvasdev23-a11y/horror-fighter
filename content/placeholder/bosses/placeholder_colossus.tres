@@ -156,7 +156,7 @@ enabled_phases = PackedInt32Array()
 
 [sub_resource type="Resource" id="Resource_wtmtl"]
 script = ExtResource("6_0vjul")
-poise_bonus = 60.0
+poise_bonus = 30.0
 end = 20.0
 
 [sub_resource type="Curve3D" id="Curve3D_f5fwy"]

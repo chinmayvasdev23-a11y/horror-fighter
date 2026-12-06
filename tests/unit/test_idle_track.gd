@@ -125,3 +125,33 @@ func test_a_stagger_stops_the_walk_and_it_resumes_where_it_stopped() -> void:
 	# 62 ticks since the stop, 0.5 s of them staggered: about 0.53 s walked.
 	assert_between(brain().track_player.time, stopped_at + 0.3, stopped_at + 0.6, "on from where it stopped, not from the start")
 	assert_true(brain().stack.is_empty(), "no brain plan left over")
+
+
+# S3.F3 review: an ARMORED hit never confirms a special (SpecialRunner), so
+# the patrol's armour lets the special opener through.
+func test_a_special_opener_gets_through_the_track_armour() -> void:
+	begin()
+	run(2 * 60)
+	var c: Combatant = boss().combatant
+	assert_not_null(c.track_armor, "armour while walking")
+	var opener: ActionDefinition = PlaceholderMoves.player_special().opener
+	var hit: HitContact = HitContact.new()
+	hit.attacker_id = player.id
+	hit.target_id = boss().id
+	hit.region = boss().hurt_defs[0]
+	hit.direction = Vector3(0, 0, -1)
+	var r: HitResult = DamageResolver.resolve(player.combatant, c, opener, hit)
+	assert_true(r.outcome == HitResult.Outcome.HIT or r.outcome == HitResult.Outcome.POSTURE_BROKEN, "a hit a special can confirm on, not ARMORED")
+
+
+# S3.F3 review: the armour ends with the track, so a posture break is a full
+# opening (hits are not ARMORED while it is broken).
+func test_a_posture_break_ends_the_track_armour() -> void:
+	begin()
+	run(2 * 60)
+	var c: Combatant = boss().combatant
+	assert_not_null(c.track_armor)
+	c.posture.add(100000.0)
+	run(2)
+	assert_eq(brain().state, BossBrain.State.POSTURE_BROKEN)
+	assert_null(c.track_armor, "no armour while broken")

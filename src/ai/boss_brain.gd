@@ -302,6 +302,10 @@ func think(fighter: SimFighter, sim: CombatSimulation, _dt: float) -> void:
 func _decide(fighter: SimFighter, sim: CombatSimulation) -> void:
 	_bind(fighter)
 	var c: Combatant = fighter.combatant
+	# Track armour holds only while a track plays: _run_track sets it again
+	# each step, so a stagger, a posture break or a cinematic that ends the
+	# track also ends its armour (S3.F3 review).
+	c.track_armor = null
 	var target: SimFighter = sim.get_fighter(target_id) if target_id != &"" else sim.nearest_enemy(fighter)
 	var sdt: float = fighter.scaled_dt
 	if c.is_dead():
@@ -348,7 +352,6 @@ func _decide(fighter: SimFighter, sim: CombatSimulation) -> void:
 		_set_state(State.POSTURE_BROKEN if c.posture.is_broken else State.STAGGERED)
 		return
 	if state != State.TRACK:
-		c.track_armor = null
 		_resume_idle_track(c)
 	if state == State.TRACK:
 		_run_track(fighter, target, sdt)

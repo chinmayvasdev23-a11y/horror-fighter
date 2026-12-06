@@ -546,12 +546,14 @@ static func _colossus_track(stomp: ActionDefinition, sweep: ActionDefinition, sl
 	# Back to the start, so the loop does not jump (S3.F3).
 	path.add_point(Vector3(0.0, 0.0, 0.0))
 	track.root_path = path
-	# No player attack staggers it off its walk (the heaviest has 40 poise);
-	# a posture break still stops it, as an opening (S3.F3).
+	# No light, heavy or climb stab staggers it off its walk (the heaviest has
+	# 25 poise); a posture break still stops it, as an opening (S3.F3). The
+	# special opener (40) gets through, so a special can confirm on it: an
+	# ARMORED hit never confirms one (S3.F3 review).
 	var armor: ArmorWindow = ArmorWindow.new()
 	armor.start = 0.0
 	armor.end = 20.0
-	armor.poise_bonus = 60.0
+	armor.poise_bonus = 30.0
 	var armors: Array[ArmorWindow] = [armor]
 	track.armor_windows = armors
 	var windows: Array[MotionWindowDef] = [
