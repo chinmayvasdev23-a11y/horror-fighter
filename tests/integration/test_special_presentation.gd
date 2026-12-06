@@ -176,6 +176,11 @@ func test_a_lock_is_shown_and_the_camera_comes_back() -> void:
 	await tree.process_frame
 	assert_false(_rig.is_cinematic(), "back to the orbit")
 	assert_false(_driver(_dummy).is_playing_cinematic())
+	# The victim cuts into a recovery clip at the exit (S3.7e), then idles.
+	for i: int in 120:
+		if _driver(_dummy).current_clip() == &"idle":
+			break
+		await tree.physics_frame
 	assert_eq(_driver(_dummy).current_clip(), &"idle")
 	assert_lt(_rig.camera.position.length(), 0.001, "the camera sits on its mount again")
 	assert_gt(_dummy.combatant().posture.value, 0.0, "the answered resonance added posture damage")
