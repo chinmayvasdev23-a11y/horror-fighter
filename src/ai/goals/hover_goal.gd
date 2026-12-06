@@ -36,6 +36,9 @@ func update(context: GoalContext) -> Status:
 		fighter.vertical_velocity = -context.hover_speed
 		_was_inside = false
 		return Status.RUNNING
+	# Inside the band: stop climbing, or the speed carries the body on
+	# through the next goals.
+	fighter.vertical_velocity = 0.0
 	if _was_inside:
 		held += fighter.scaled_dt
 	_was_inside = true

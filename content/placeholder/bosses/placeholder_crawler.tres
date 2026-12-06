@@ -488,3 +488,5 @@ phases = Array[ExtResource("7_iupv5")]([SubResource("Resource_ts07n")])
 body_type = 1
 lock_on_sockets = Array[ExtResource("4_gm2tq")]([SubResource("Resource_owoa5"), SubResource("Resource_nex1x")])
 hurt_capsules = Array[ExtResource("3_ptwuf")]([SubResource("Resource_l8k8b"), SubResource("Resource_th1p2"), SubResource("Resource_5c8w3")])
+walk_speed = 2.4
+strafe_speed = 2.0

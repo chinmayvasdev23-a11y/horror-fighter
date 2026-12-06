@@ -317,7 +317,7 @@ func _camera_rig() -> CameraRig:
 func _on_climb_attached(climber_id: StringName, _owner_id: StringName, _zone_id: StringName) -> void:
 	var rig: CameraRig = _camera_rig()
 	if climber_id == player.actor_id and rig != null:
-		rig.set_climb_frame(_climb_up)
+		rig.set_climb_frame(_climb_up, _climb_face)
 
 
 func _on_climb_detached(climber_id: StringName, _owner_id: StringName, _reason: ClimbCoordinator.DetachReason) -> void:
@@ -328,6 +328,11 @@ func _on_climb_detached(climber_id: StringName, _owner_id: StringName, _reason: 
 
 func _climb_up() -> Vector3:
 	return world.climbing.climbed_zone_world(player.actor_id).basis.y
+
+
+# The climber faces into the zone's +Z face (S3.F3b: the rig turns behind them).
+func _climb_face() -> Vector3:
+	return -world.climbing.climbed_zone_world(player.actor_id).basis.z
 
 
 # --- Arena swaps (S3.9) -------------------------------------------------------

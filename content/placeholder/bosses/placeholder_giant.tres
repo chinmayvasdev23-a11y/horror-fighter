@@ -699,3 +699,5 @@ body_type = 2
 height = 10.0
 lock_on_sockets = Array[ExtResource("4_wrkcv")]([SubResource("Resource_2liln"), SubResource("Resource_qdx44"), SubResource("Resource_w8eri"), SubResource("Resource_l5drj")])
 hurt_capsules = Array[ExtResource("3_waltb")]([SubResource("Resource_wjit6"), SubResource("Resource_yqgyw"), SubResource("Resource_at4pg")])
+walk_speed = 2.2
+strafe_speed = 1.0

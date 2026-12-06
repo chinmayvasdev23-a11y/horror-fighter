@@ -22,6 +22,9 @@ const CRAWLER: StringName = &"placeholder_crawler"
 const DUELIST_HEIGHT: float = 2.5
 const GIANT_HEIGHT: float = 10.0
 const SISTER_HEIGHT: float = 2.4
+# The sisters' hover band, metres above the floor.
+const SISTER_HOVER_MIN: float = 0.4
+const SISTER_HOVER_MAX: float = 0.7
 const COLOSSUS_HEIGHT: float = 30.0
 # How far a climber's origin sits off the colossus's surface (its capsule's
 # radius).
@@ -43,6 +46,12 @@ static func all_bosses() -> Array[BossDefinition]:
 static func all_encounters() -> Array[EncounterDefinition]:
 	var out: Array[EncounterDefinition] = [duelist_encounter(), giant_encounter(), trio_encounter(), colossus_encounter(), crawler_encounter()]
 	return out
+
+
+# Walking and strafing speeds in m/s (S3.F3b; provisional, tuned with S3.11).
+static func _speeds(boss: BossDefinition, walk: float, strafe: float) -> void:
+	boss.walk_speed = walk
+	boss.strafe_speed = strafe
 
 
 # The roster an Encounter needs: boss id -> BossDefinition.
@@ -155,6 +164,7 @@ static func duelist() -> BossDefinition:
 	boss.scale_tier = BossDefinition.ScaleTier.S
 	boss.body_type = BossDefinition.BodyType.HUMANOID
 	boss.height = DUELIST_HEIGHT
+	_speeds(boss, 2.6, 1.8)
 	boss.stats = BossMoveKit.stats(450.0, CombatantStats.MassClass.HUMAN, 100.0)
 	var phases: Array[BossPhaseDefinition] = [
 		BossMoveKit.phase(0, 1.0, opening),
@@ -307,6 +317,7 @@ static func giant() -> BossDefinition:
 	boss.scale_tier = BossDefinition.ScaleTier.L
 	boss.body_type = BossDefinition.BodyType.GIANT
 	boss.height = GIANT_HEIGHT
+	_speeds(boss, 2.2, 1.0)
 	boss.stats = BossMoveKit.stats(1800.0, CombatantStats.MassClass.GIANT, 300.0)
 	var phases: Array[BossPhaseDefinition] = [BossMoveKit.phase(0, 1.0, opening, 0.6, 1.4), below]
 	boss.phases = phases
@@ -329,32 +340,35 @@ static func giant_encounter() -> EncounterDefinition:
 # --- 3. Robed sisters -------------------------------------------------------------
 
 # One definition, used three times by the encounter: the HUD bar is shared, one
-# sister attacks at a time, and each fall speeds up the rest.
+# sister attacks at a time, and each fall speeds up the rest. They float in a
+# low band (S3.F3b), so their sweeps sit 0.5 m lower than a standing
+# duelist's: at either edge of the band they still reach a standing player,
+# and the player's light and heavy still reach them (test_placeholder_bosses).
 static func sister() -> BossDefinition:
 	var slash: ActionDefinition = BossMoveKit.attack(&"sister_slash", ActionDefinition.Category.LIGHT, 1.1, 0.5, 0.62, 9.0, 10.0)
-	slash.sweeps.append(BossMoveKit.arc(-80.0, 80.0, 2.8, 1.4))
+	slash.sweeps.append(BossMoveKit.arc(-80.0, 80.0, 2.8, 0.9))
 	BossMoveKit.telegraph(slash, TelegraphCue.Danger.NORMAL, 0.1, 0.2)
 	BossMoveKit.turn(slash, 0.0, 0.35, 240.0)
 
 	var bolt: ActionDefinition = BossMoveKit.attack(&"sister_bolt", ActionDefinition.Category.TOOL, 1.5, 0.8, 0.95, 10.0, 8.0)
-	bolt.sweeps.append(BossMoveKit.thrust(Vector3(0.0, 1.5, -0.8), Vector3(0.0, 1.5, -12.0), 1.0, 0.25))
+	bolt.sweeps.append(BossMoveKit.thrust(Vector3(0.0, 1.0, -0.8), Vector3(0.0, 1.0, -12.0), 1.0, 0.25))
 	bolt.payload.is_projectile = true
 	BossMoveKit.telegraph(bolt, TelegraphCue.Danger.NORMAL, 0.4, 0.2)
 	BossMoveKit.turn(bolt, 0.0, 0.7, 150.0)
 
 	var twin: ActionDefinition = BossMoveKit.attack(&"sister_twin_cut", ActionDefinition.Category.LIGHT, 1.5, 0.45, 0.55, 8.0, 9.0)
-	twin.sweeps.append(BossMoveKit.arc(-70.0, 70.0, 2.8, 1.4))
-	BossMoveKit.add_group(twin, 1, 0.8, 0.9, BossMoveKit.arc(70.0, -70.0, 2.8, 1.4))
+	twin.sweeps.append(BossMoveKit.arc(-70.0, 70.0, 2.8, 0.9))
+	BossMoveKit.add_group(twin, 1, 0.8, 0.9, BossMoveKit.arc(70.0, -70.0, 2.8, 0.9))
 	BossMoveKit.telegraph(twin, TelegraphCue.Danger.NORMAL, 0.1, 0.18)
 	BossMoveKit.turn(twin, 0.0, 0.3, 240.0)
 
 	var burst: ActionDefinition = BossMoveKit.attack(&"sister_burst", ActionDefinition.Category.TOOL, 1.8, 0.9, 1.05, 12.0, 14.0, HitPayload.Tier.HEAVY)
-	burst.sweeps.append(BossMoveKit.arc(-180.0, 180.0, 3.6, 1.2, 0.4))
+	burst.sweeps.append(BossMoveKit.arc(-180.0, 180.0, 3.6, 0.7, 0.4))
 	burst.payload.deflectable = false
 	BossMoveKit.telegraph(burst, TelegraphCue.Danger.PERILOUS, 0.5, 0.3)
 
 	var dive: ActionDefinition = BossMoveKit.attack(&"sister_dive", ActionDefinition.Category.DASH, 1.6, 0.7, 0.8, 12.0, 16.0, HitPayload.Tier.HEAVY)
-	dive.sweeps.append(BossMoveKit.thrust(Vector3(0.0, 1.4, -0.6), Vector3(0.0, 1.4, -4.5), 1.6))
+	dive.sweeps.append(BossMoveKit.thrust(Vector3(0.0, 0.9, -0.6), Vector3(0.0, 0.9, -4.5), 1.6))
 	BossMoveKit.telegraph(dive, TelegraphCue.Danger.PERILOUS, 0.3, 0.2)
 	BossMoveKit.turn(dive, 0.0, 0.5, 200.0)
 	BossMoveKit.lunge(dive, 0.35, 0.65, 6.0)
@@ -374,6 +388,10 @@ static func sister() -> BossDefinition:
 	boss.scale_tier = BossDefinition.ScaleTier.S
 	boss.body_type = BossDefinition.BodyType.FLOATING_ROBED
 	boss.height = SISTER_HEIGHT
+	_speeds(boss, 1.8, 1.6)
+	boss.hover_speed = 1.2
+	boss.hover_min = SISTER_HOVER_MIN
+	boss.hover_max = SISTER_HOVER_MAX
 	boss.stats = BossMoveKit.stats(260.0, CombatantStats.MassClass.HUMAN, 80.0)
 	var phases: Array[BossPhaseDefinition] = [BossMoveKit.phase(0, 1.0, pool, 0.6, 1.4)]
 	boss.phases = phases
@@ -469,6 +487,7 @@ static func colossus() -> BossDefinition:
 	boss.scale_tier = BossDefinition.ScaleTier.XL
 	boss.body_type = BossDefinition.BodyType.COLOSSUS
 	boss.height = COLOSSUS_HEIGHT
+	_speeds(boss, 1.5, 0.8)
 	boss.climbable = true
 	boss.stats = BossMoveKit.stats(2600.0, CombatantStats.MassClass.GIANT, 400.0)
 	var phases: Array[BossPhaseDefinition] = [
@@ -688,6 +707,7 @@ static func crawler() -> BossDefinition:
 	boss.scale_tier = BossDefinition.ScaleTier.M
 	boss.body_type = BossDefinition.BodyType.LONG_LIMBED
 	boss.height = CRAWLER_HEIGHT
+	_speeds(boss, 2.4, 2.0)
 	boss.stats = BossMoveKit.stats(700.0, CombatantStats.MassClass.LARGE, 150.0)
 	var phases: Array[BossPhaseDefinition] = [BossMoveKit.phase(0, 1.0, pool, 0.4, 1.0)]
 	boss.phases = phases

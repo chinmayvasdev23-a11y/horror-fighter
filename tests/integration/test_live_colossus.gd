@@ -127,3 +127,60 @@ func test_the_colossus_walks_and_carries_a_climber_through_its_shake_window() ->
 	assert_eq(detaches, [ClimbCoordinator.DetachReason.SHAKEN_OFF])
 	assert_between(boss_brain().track_player.time, 8.0, 9.0, "in the shake window")
 	assert_false(rig.is_climbing())
+
+
+# S3.F3b: the angle in degrees between the rig's heading and the direction
+# the climber faces into the shin, both flattened onto the floor.
+func heading_error_deg() -> float:
+	var face: Vector3 = -world.climbing.climbed_zone_world(&"player").basis.z
+	var a: Vector3 = Vector3(face.x, 0.0, face.z).normalized()
+	var f: Vector3 = rig.forward()
+	var b: Vector3 = Vector3(f.x, 0.0, f.z).normalized()
+	return rad_to_deg(a.angle_to(b))
+
+
+# Process frames with the climber's grip kept up, so the patrol's shake
+# window (8-9 s) cannot throw them during a camera check.
+func frames(n: int) -> void:
+	var state: ClimbState = world.climbing.climb_state(&"player")
+	for i: int in n:
+		state.grip = maxf(state.grip, 90.0)
+		await tree.process_frame
+
+
+func test_the_climb_camera_turns_behind_the_climber_and_lets_the_player_orbit() -> void:
+	await open()
+	await physics(30)
+	await grab_shin()
+	assert_true(brain.climb.climbing, "grabbed a zone")
+	# Start the camera side-on to the shin, as a player grabbing from the side.
+	var face: Vector3 = -world.climbing.climbed_zone_world(&"player").basis.z
+	rig.yaw = atan2(-face.x, -face.z) + PI * 0.5
+	await frames(2)
+	assert_gt(heading_error_deg(), 60.0, "side-on at first")
+	await frames(150)
+	await physics(10)
+	assert_lt(heading_error_deg(), 15.0, "turned behind the climber")
+	# Riding on while the colossus walks and turns: the rig keeps behind.
+	var worst: float = 0.0
+	for i: int in 120:
+		await frames(1)
+		worst = maxf(worst, heading_error_deg())
+	assert_true(brain.climb.climbing, "still on")
+	assert_lt(worst, 20.0, "stays behind while the body turns")
+	# The player can still orbit; the rig turns back after the stick rests.
+	Input.action_press(InputActions.CAMERA_RIGHT, 1.0)
+	await frames(40)
+	Input.action_release(InputActions.CAMERA_RIGHT)
+	await frames(2)
+	assert_gt(heading_error_deg(), 25.0, "the orbit moved the camera")
+	await frames(30)
+	assert_gt(heading_error_deg(), 25.0, "and the rig leaves it there while the stick rests briefly")
+	# Headless frames are short (about 7 ms), so wait by the clock: the rest
+	# delay (1.2 s) and the ease after it.
+	var waited: float = 0.0
+	while waited < 2.6:
+		await frames(1)
+		waited += tree.root.get_process_delta_time()
+	assert_true(brain.climb.climbing, "still on after the orbit")
+	assert_lt(heading_error_deg(), 15.0, "then turns back behind the climber")

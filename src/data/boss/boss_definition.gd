@@ -39,6 +39,17 @@ const TIER_HEIGHTS := [[1.3, 1.5], [2.0, 4.0], [5.0, 12.0], [15.0, 1000.0]]
 # from where it stopped. Its root path is in arena space, so place the boss's
 # spawn at the path's first point. Empty = none (the move pool only).
 @export var idle_track: StringName = &""
+# Movement in m/s (S3.F3b): walking to a move's range, circling, and rising or
+# sinking into the hover band. The brain takes them from here.
+@export var walk_speed: float = 2.0
+@export var strafe_speed: float = 1.5
+@export var hover_speed: float = 2.0
+# A floating boss (D-34) keeps this band, in metres above the arena floor;
+# hover_max 0 = it walks. Keep the band low enough that the player's light and
+# heavy sweeps still reach its hurt capsules and its own sweeps still reach a
+# standing player (test_placeholder_bosses checks the placeholders).
+@export var hover_min: float = 0.0
+@export var hover_max: float = 0.0
 @export_file("*.tscn") var actor_scene: String = ""
 @export_file("*.tscn") var arena_scene: String = ""
 @export var dread_profile_id: StringName = &""
@@ -168,6 +179,12 @@ func validate() -> PackedStringArray:
 			if t != null and t.track_id == idle_track:
 				found = true
 		DataValidation.check(errors, found, "idle_track %s is not one of the motion tracks" % idle_track)
+	DataValidation.check(errors, walk_speed > 0.0, "walk_speed must be above 0")
+	DataValidation.check(errors, strafe_speed > 0.0, "strafe_speed must be above 0")
+	DataValidation.check(errors, hover_speed > 0.0, "hover_speed must be above 0")
+	DataValidation.check(errors, hover_min >= 0.0, "hover_min cannot be negative")
+	DataValidation.check(errors, hover_max == 0.0 or hover_max >= hover_min, "hover_max must be 0 (walks) or at least hover_min")
+	DataValidation.check(errors, hover_max <= 3.0, "hover_max above 3 m puts the boss out of the player's reach")
 	DataValidation.check(errors, override_fixed_tier >= -1 and override_fixed_tier <= 3, "override_fixed_tier must be -1 (off) or 0-3")
 	return errors
 

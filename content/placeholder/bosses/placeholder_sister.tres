@@ -96,8 +96,8 @@ start_angle_deg = -80.0
 end_angle_deg = 80.0
 inner_radius = 0.35
 outer_radius = 2.8
-height = 1.4
-end_height = 1.4
+height = 0.9
+end_height = 0.9
 
 [sub_resource type="Resource" id="Resource_053xt"]
 script = ExtResource("21_obi62")
@@ -147,8 +147,8 @@ end = 0.7
 [sub_resource type="Resource" id="Resource_anmrw"]
 script = ExtResource("20_tcfvr")
 mode = 2
-start_offset = Vector3(0, 1.5, -0.8)
-end_offset = Vector3(0, 1.5, -12)
+start_offset = Vector3(0, 1, -0.8)
+end_offset = Vector3(0, 1, -12)
 
 [sub_resource type="Resource" id="Resource_lmpyn"]
 script = ExtResource("21_obi62")
@@ -209,8 +209,8 @@ script = ExtResource("20_tcfvr")
 radius = 0.3
 inner_radius = 0.35
 outer_radius = 2.8
-height = 1.4
-end_height = 1.4
+height = 0.9
+end_height = 0.9
 
 [sub_resource type="Resource" id="Resource_y8h35"]
 script = ExtResource("20_tcfvr")
@@ -220,8 +220,8 @@ start_angle_deg = 70.0
 end_angle_deg = -70.0
 inner_radius = 0.35
 outer_radius = 2.8
-height = 1.4
-end_height = 1.4
+height = 0.9
+end_height = 0.9
 
 [sub_resource type="Resource" id="Resource_6pg7y"]
 script = ExtResource("21_obi62")
@@ -275,6 +275,8 @@ start_angle_deg = -180.0
 end_angle_deg = 180.0
 inner_radius = 0.35
 outer_radius = 3.6
+height = 0.7
+end_height = 0.7
 
 [sub_resource type="Resource" id="Resource_wfbjj"]
 script = ExtResource("21_obi62")
@@ -334,8 +336,8 @@ end = 0.5
 script = ExtResource("20_tcfvr")
 mode = 2
 radius = 0.3
-start_offset = Vector3(0, 1.4, -0.6)
-end_offset = Vector3(0, 1.4, -4.5)
+start_offset = Vector3(0, 0.9, -0.6)
+end_offset = Vector3(0, 0.9, -4.5)
 blade_length = 1.6
 
 [sub_resource type="Resource" id="Resource_wbplh"]
@@ -412,3 +414,8 @@ body_type = 3
 height = 2.4
 lock_on_sockets = Array[ExtResource("4_qysvn")]([SubResource("Resource_qyop0"), SubResource("Resource_8ytna")])
 hurt_capsules = Array[ExtResource("3_fkej5")]([SubResource("Resource_8genk"), SubResource("Resource_dn3vf"), SubResource("Resource_onnce")])
+walk_speed = 1.8
+strafe_speed = 1.6
+hover_speed = 1.2
+hover_min = 0.4
+hover_max = 0.7

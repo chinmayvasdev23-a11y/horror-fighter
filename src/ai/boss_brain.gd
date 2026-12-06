@@ -76,6 +76,9 @@ const STRAFE_MIN: float = 0.6
 const STRAFE_MAX: float = 1.4
 # Without an attack token the boss closes to this far outside the move's band.
 const HOLD_BACK_MARGIN: float = 1.5
+# How far outside its hover band a floating boss may drift before it rises or
+# sinks back (metres).
+const HOVER_SLACK: float = 0.05
 # Longest wait for finish_transition() before the brain goes on alone.
 const TRANSITION_TIMEOUT: float = 20.0
 
@@ -91,7 +94,9 @@ var track_player: MotionTrackPlayer = MotionTrackPlayer.new()
 # Shared by the actors of an encounter; null = no limit.
 var attack_tokens: AttackTokens = null
 
-# Movement, in m/s. S3.10 sets them per boss.
+# Movement, in m/s, and the hover band: copied from the definition
+# (BossDefinition.walk_speed ... hover_max, S3.F3b); an encounter or a test
+# may still change them after.
 var walk_speed: float = 2.0
 var strafe_speed: float = 1.5
 var hover_speed: float = 2.0
@@ -161,6 +166,11 @@ func _init(boss: BossDefinition = null, generator: DeterministicRng = null, run_
 	definition = boss if boss != null else BossDefinition.new()
 	rng = generator if generator != null else DeterministicRng.new(0)
 	tier = run_tier
+	walk_speed = definition.walk_speed
+	strafe_speed = definition.strafe_speed
+	hover_speed = definition.hover_speed
+	hover_min = definition.hover_min
+	hover_max = definition.hover_max
 	fairness = Fairness.new(_reaction_for(0))
 	fairness.eye_height = maxf(definition.height * 0.9, 1.0)
 	track_player.window_entered.connect(_on_window_entered)
@@ -428,13 +438,25 @@ static func is_overhead(boss: SimFighter, point: Vector3) -> bool:
 	return rad_to_deg(atan2(local.y, flat)) >= OVERHEAD_ELEVATION_DEG
 
 
+# Whether a floating boss is up and inside its band (always true for a boss
+# that walks). Checked each time the brain chooses, so a boss pushed out of
+# the band rises or sinks back before its next move.
+func in_hover_band(fighter: SimFighter) -> bool:
+	if hover_max <= 0.0:
+		return true
+	if not fighter.hovering:
+		return false
+	var above: float = fighter.position().y - floor_height
+	return above >= hover_min - HOVER_SLACK and above <= hover_max + HOVER_SLACK
+
+
 # --- Choosing ----------------------------------------------------------------
 
 func _choose(fighter: SimFighter, target: SimFighter, exposed: StringName) -> void:
 	if target == null or target.combatant.is_dead():
 		stack.push(WaitGoal.new(0.5))
 		return
-	if hover_max > 0.0 and not fighter.hovering:
+	if hover_max > 0.0 and not in_hover_band(fighter):
 		stack.push(HoverGoal.new(hover_min, hover_max, 0.0, 4.0))
 		return
 	var context: MoveContext = move_context(fighter, target, exposed)

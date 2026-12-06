@@ -694,3 +694,5 @@ parts = Array[ExtResource("20_uiy34")]([SubResource("Resource_1opjy"), SubResour
 climb_zones = Array[ExtResource("2_pwwq4")]([SubResource("Resource_ool67"), SubResource("Resource_xiisx"), SubResource("Resource_6mtnm"), SubResource("Resource_7hbxp"), SubResource("Resource_44446"), SubResource("Resource_v863v"), SubResource("Resource_5on1c"), SubResource("Resource_dmtha")])
 motion_tracks = Array[ExtResource("5_56bw5")]([SubResource("Resource_nkjnr")])
 idle_track = &"colossus_patrol"
+walk_speed = 1.5
+strafe_speed = 0.8
