@@ -92,12 +92,17 @@ start = 1.1
 end = 1.4
 
 [sub_resource type="Resource" id="Resource_brw7l"]
+script = ExtResource("11_hmhst")
+poise_bonus = 30.0
+end = 1.4
+
+[sub_resource type="Resource" id="Resource_g1j0b"]
 script = ExtResource("14_4f14y")
 hitstop = 0.1
 blockstop = 0.083
 hitstun = 0.55
 
-[sub_resource type="Resource" id="Resource_g1j0b"]
+[sub_resource type="Resource" id="Resource_utwtt"]
 script = ExtResource("17_a2bfr")
 hp_damage = 16.0
 posture_damage = 20.0
@@ -107,12 +112,12 @@ height = 2
 tier = 1
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_utwtt"]
+[sub_resource type="Resource" id="Resource_t25bw"]
 script = ExtResource("18_hca4b")
 max_turn_rate_deg = 90.0
 end = 0.8
 
-[sub_resource type="Resource" id="Resource_t25bw"]
+[sub_resource type="Resource" id="Resource_7g3xu"]
 script = ExtResource("20_4emrx")
 mode = 4
 radius = 0.3
@@ -120,14 +125,14 @@ inner_radius = 0.8
 outer_radius = 7.0
 height = 0.5
 
-[sub_resource type="Resource" id="Resource_7g3xu"]
+[sub_resource type="Resource" id="Resource_rnh7e"]
 script = ExtResource("21_7ohj2")
 danger = 1
 lead_time = 1.1
 static_hold = 0.5
 forward_swing = 0.4
 
-[sub_resource type="Resource" id="Resource_rnh7e"]
+[sub_resource type="Resource" id="Resource_48o2y"]
 script = ExtResource("19_unqok")
 action_id = &"giant_stomp"
 category = 1
@@ -135,31 +140,37 @@ tags = PackedStringArray("attack")
 total_duration = 2.0
 branch_markers = PackedFloat32Array()
 active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_84xn7")])
-rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_utwtt")])
-sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_t25bw")])
-payload = SubResource("Resource_g1j0b")
-freeze = SubResource("Resource_brw7l")
-telegraph = SubResource("Resource_7g3xu")
+armor_windows = Array[ExtResource("11_hmhst")]([SubResource("Resource_brw7l")])
+rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_t25bw")])
+sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_7g3xu")])
+payload = SubResource("Resource_utwtt")
+freeze = SubResource("Resource_g1j0b")
+telegraph = SubResource("Resource_rnh7e")
 
-[sub_resource type="Resource" id="Resource_48o2y"]
+[sub_resource type="Resource" id="Resource_akmiq"]
 script = ExtResource("9_dsi7m")
-action = SubResource("Resource_rnh7e")
+action = SubResource("Resource_48o2y")
 max_distance = 6.0
 max_angle_deg = 120.0
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_akmiq"]
+[sub_resource type="Resource" id="Resource_1f8cl"]
 script = ExtResource("10_cs1mo")
 start = 1.2
 end = 1.5
 
-[sub_resource type="Resource" id="Resource_1f8cl"]
+[sub_resource type="Resource" id="Resource_r24r5"]
+script = ExtResource("11_hmhst")
+poise_bonus = 30.0
+end = 1.5
+
+[sub_resource type="Resource" id="Resource_4i40x"]
 script = ExtResource("14_4f14y")
 hitstop = 0.1
 blockstop = 0.083
 hitstun = 0.55
 
-[sub_resource type="Resource" id="Resource_r24r5"]
+[sub_resource type="Resource" id="Resource_2fkbu"]
 script = ExtResource("17_a2bfr")
 hp_damage = 18.0
 posture_damage = 22.0
@@ -168,12 +179,12 @@ guard_stamina_cost = 27.0
 tier = 1
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_4i40x"]
+[sub_resource type="Resource" id="Resource_5etjs"]
 script = ExtResource("18_hca4b")
 max_turn_rate_deg = 80.0
 end = 0.9
 
-[sub_resource type="Resource" id="Resource_2fkbu"]
+[sub_resource type="Resource" id="Resource_53fi3"]
 script = ExtResource("20_4emrx")
 radius = 0.8
 start_angle_deg = -100.0
@@ -181,36 +192,42 @@ end_angle_deg = 100.0
 inner_radius = 0.35
 outer_radius = 8.0
 
-[sub_resource type="Resource" id="Resource_5etjs"]
+[sub_resource type="Resource" id="Resource_aemqv"]
 script = ExtResource("21_7ohj2")
 danger = 1
 lead_time = 1.2
 static_hold = 0.6
 forward_swing = 0.4
 
-[sub_resource type="Resource" id="Resource_53fi3"]
+[sub_resource type="Resource" id="Resource_kiadk"]
 script = ExtResource("19_unqok")
 action_id = &"giant_sweep"
 category = 1
 tags = PackedStringArray("attack")
 total_duration = 2.2
 branch_markers = PackedFloat32Array(1.6)
-active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_akmiq")])
-rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_4i40x")])
-sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_2fkbu")])
-payload = SubResource("Resource_r24r5")
-freeze = SubResource("Resource_1f8cl")
-telegraph = SubResource("Resource_5etjs")
+active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_1f8cl")])
+armor_windows = Array[ExtResource("11_hmhst")]([SubResource("Resource_r24r5")])
+rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_5etjs")])
+sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_53fi3")])
+payload = SubResource("Resource_2fkbu")
+freeze = SubResource("Resource_4i40x")
+telegraph = SubResource("Resource_aemqv")
 
-[sub_resource type="Resource" id="Resource_aemqv"]
+[sub_resource type="Resource" id="Resource_v0xnu"]
 script = ExtResource("10_cs1mo")
 start = 1.0
 end = 1.2
 
-[sub_resource type="Resource" id="Resource_kiadk"]
+[sub_resource type="Resource" id="Resource_shl7n"]
+script = ExtResource("11_hmhst")
+poise_bonus = 30.0
+end = 1.2
+
+[sub_resource type="Resource" id="Resource_h5mde"]
 script = ExtResource("14_4f14y")
 
-[sub_resource type="Resource" id="Resource_v0xnu"]
+[sub_resource type="Resource" id="Resource_31a6s"]
 script = ExtResource("17_a2bfr")
 hp_damage = 15.0
 posture_damage = 16.0
@@ -218,12 +235,12 @@ poise_damage = 16.0
 guard_stamina_cost = 22.5
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_shl7n"]
+[sub_resource type="Resource" id="Resource_qbg3w"]
 script = ExtResource("18_hca4b")
 max_turn_rate_deg = 160.0
 end = 0.6
 
-[sub_resource type="Resource" id="Resource_h5mde"]
+[sub_resource type="Resource" id="Resource_cwc8o"]
 script = ExtResource("20_4emrx")
 radius = 0.8
 start_angle_deg = 90.0
@@ -233,52 +250,58 @@ outer_radius = 8.0
 height = 2.0
 end_height = 2.0
 
-[sub_resource type="Resource" id="Resource_31a6s"]
+[sub_resource type="Resource" id="Resource_4lgi7"]
 script = ExtResource("21_7ohj2")
 lead_time = 1.0
 static_hold = 0.4
 forward_swing = 0.4
 
-[sub_resource type="Resource" id="Resource_qbg3w"]
+[sub_resource type="Resource" id="Resource_ry0yb"]
 script = ExtResource("19_unqok")
 action_id = &"giant_backhand"
 tags = PackedStringArray("attack")
 total_duration = 2.0
 branch_markers = PackedFloat32Array()
-active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_aemqv")])
-rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_shl7n")])
-sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_h5mde")])
-payload = SubResource("Resource_v0xnu")
-freeze = SubResource("Resource_kiadk")
-telegraph = SubResource("Resource_31a6s")
+active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_v0xnu")])
+armor_windows = Array[ExtResource("11_hmhst")]([SubResource("Resource_shl7n")])
+rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_qbg3w")])
+sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_cwc8o")])
+payload = SubResource("Resource_31a6s")
+freeze = SubResource("Resource_h5mde")
+telegraph = SubResource("Resource_4lgi7")
 
-[sub_resource type="Resource" id="Resource_cwc8o"]
+[sub_resource type="Resource" id="Resource_6inly"]
 script = ExtResource("23_cij7l")
 condition = 9
-next_action = SubResource("Resource_qbg3w")
+next_action = SubResource("Resource_ry0yb")
 probability = 0.8
 
-[sub_resource type="Resource" id="Resource_4lgi7"]
+[sub_resource type="Resource" id="Resource_7w780"]
 script = ExtResource("9_dsi7m")
-action = SubResource("Resource_53fi3")
+action = SubResource("Resource_kiadk")
 max_distance = 8.0
 max_angle_deg = 100.0
 weight = 1.2
 tags = PackedStringArray()
-branches = Array[ExtResource("23_cij7l")]([SubResource("Resource_cwc8o")])
+branches = Array[ExtResource("23_cij7l")]([SubResource("Resource_6inly")])
 
-[sub_resource type="Resource" id="Resource_ry0yb"]
+[sub_resource type="Resource" id="Resource_cg6ss"]
 script = ExtResource("10_cs1mo")
 start = 1.5
 end = 1.65
 
-[sub_resource type="Resource" id="Resource_6inly"]
+[sub_resource type="Resource" id="Resource_0wvo7"]
+script = ExtResource("11_hmhst")
+poise_bonus = 30.0
+end = 1.65
+
+[sub_resource type="Resource" id="Resource_j2amw"]
 script = ExtResource("14_4f14y")
 hitstop = 0.1
 blockstop = 0.083
 hitstun = 0.55
 
-[sub_resource type="Resource" id="Resource_7w780"]
+[sub_resource type="Resource" id="Resource_th2e3"]
 script = ExtResource("17_a2bfr")
 hp_damage = 26.0
 posture_damage = 30.0
@@ -287,12 +310,12 @@ guard_stamina_cost = 39.0
 tier = 1
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_cg6ss"]
+[sub_resource type="Resource" id="Resource_gpbf4"]
 script = ExtResource("18_hca4b")
 max_turn_rate_deg = 70.0
 end = 1.0
 
-[sub_resource type="Resource" id="Resource_0wvo7"]
+[sub_resource type="Resource" id="Resource_khowv"]
 script = ExtResource("20_4emrx")
 mode = 3
 radius = 1.0
@@ -301,36 +324,42 @@ end_angle_deg = -8.0
 outer_radius = 7.5
 height = 8.0
 
-[sub_resource type="Resource" id="Resource_j2amw"]
+[sub_resource type="Resource" id="Resource_lbtnf"]
 script = ExtResource("21_7ohj2")
 danger = 1
 lead_time = 1.5
 static_hold = 0.8
 forward_swing = 0.4
 
-[sub_resource type="Resource" id="Resource_th2e3"]
+[sub_resource type="Resource" id="Resource_5iub8"]
 script = ExtResource("19_unqok")
 action_id = &"giant_slam"
 category = 1
 tags = PackedStringArray("attack")
 total_duration = 2.6
 branch_markers = PackedFloat32Array(1.85)
-active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_ry0yb")])
-rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_cg6ss")])
-sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_0wvo7")])
-payload = SubResource("Resource_7w780")
-freeze = SubResource("Resource_6inly")
-telegraph = SubResource("Resource_j2amw")
+active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_cg6ss")])
+armor_windows = Array[ExtResource("11_hmhst")]([SubResource("Resource_0wvo7")])
+rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_gpbf4")])
+sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_khowv")])
+payload = SubResource("Resource_th2e3")
+freeze = SubResource("Resource_j2amw")
+telegraph = SubResource("Resource_lbtnf")
 
-[sub_resource type="Resource" id="Resource_gpbf4"]
+[sub_resource type="Resource" id="Resource_kiwin"]
 script = ExtResource("10_cs1mo")
 start = 1.1
 end = 1.3
 
-[sub_resource type="Resource" id="Resource_khowv"]
+[sub_resource type="Resource" id="Resource_govjm"]
+script = ExtResource("11_hmhst")
+poise_bonus = 30.0
+end = 1.3
+
+[sub_resource type="Resource" id="Resource_bpsgi"]
 script = ExtResource("14_4f14y")
 
-[sub_resource type="Resource" id="Resource_lbtnf"]
+[sub_resource type="Resource" id="Resource_4cfn8"]
 script = ExtResource("17_a2bfr")
 hp_damage = 14.0
 posture_damage = 14.0
@@ -339,12 +368,12 @@ guard_stamina_cost = 21.0
 height = 2
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_5iub8"]
+[sub_resource type="Resource" id="Resource_p03b6"]
 script = ExtResource("18_hca4b")
 max_turn_rate_deg = 100.0
 end = 0.7
 
-[sub_resource type="Resource" id="Resource_kiwin"]
+[sub_resource type="Resource" id="Resource_w5xhh"]
 script = ExtResource("20_4emrx")
 radius = 0.8
 start_angle_deg = -60.0
@@ -354,69 +383,75 @@ outer_radius = 7.0
 height = 0.5
 end_height = 0.5
 
-[sub_resource type="Resource" id="Resource_govjm"]
+[sub_resource type="Resource" id="Resource_mkew8"]
 script = ExtResource("21_7ohj2")
 lead_time = 1.1
 static_hold = 0.4
 forward_swing = 0.4
 
-[sub_resource type="Resource" id="Resource_bpsgi"]
+[sub_resource type="Resource" id="Resource_vrn2p"]
 script = ExtResource("19_unqok")
 action_id = &"giant_kick"
 tags = PackedStringArray("attack")
 total_duration = 2.0
 branch_markers = PackedFloat32Array()
-active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_gpbf4")])
-rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_5iub8")])
-sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_kiwin")])
-payload = SubResource("Resource_lbtnf")
-freeze = SubResource("Resource_khowv")
-telegraph = SubResource("Resource_govjm")
+active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_kiwin")])
+armor_windows = Array[ExtResource("11_hmhst")]([SubResource("Resource_govjm")])
+rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_p03b6")])
+sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_w5xhh")])
+payload = SubResource("Resource_4cfn8")
+freeze = SubResource("Resource_bpsgi")
+telegraph = SubResource("Resource_mkew8")
 
-[sub_resource type="Resource" id="Resource_4cfn8"]
+[sub_resource type="Resource" id="Resource_v0nfd"]
 script = ExtResource("23_cij7l")
 condition = 1
 max_value = 3.0
-next_action = SubResource("Resource_bpsgi")
+next_action = SubResource("Resource_vrn2p")
 probability = 0.5
 
-[sub_resource type="Resource" id="Resource_p03b6"]
+[sub_resource type="Resource" id="Resource_ammji"]
 script = ExtResource("9_dsi7m")
-action = SubResource("Resource_th2e3")
+action = SubResource("Resource_5iub8")
 min_distance = 2.0
 max_distance = 8.0
 max_angle_deg = 70.0
 tags = PackedStringArray()
-branches = Array[ExtResource("23_cij7l")]([SubResource("Resource_4cfn8")])
+branches = Array[ExtResource("23_cij7l")]([SubResource("Resource_v0nfd")])
 
-[sub_resource type="Resource" id="Resource_w5xhh"]
+[sub_resource type="Resource" id="Resource_y4rxf"]
 script = ExtResource("9_dsi7m")
-action = SubResource("Resource_bpsgi")
+action = SubResource("Resource_vrn2p")
 max_distance = 5.0
 max_angle_deg = 80.0
 weight = 0.9
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_mkew8"]
+[sub_resource type="Resource" id="Resource_0c0sd"]
 script = ExtResource("9_dsi7m")
-action = SubResource("Resource_qbg3w")
+action = SubResource("Resource_ry0yb")
 max_distance = 7.0
 max_angle_deg = 180.0
 weight = 0.8
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_vrn2p"]
+[sub_resource type="Resource" id="Resource_442cf"]
 script = ExtResource("10_cs1mo")
 start = 1.3
 end = 1.6
 
-[sub_resource type="Resource" id="Resource_v0nfd"]
+[sub_resource type="Resource" id="Resource_kv726"]
+script = ExtResource("11_hmhst")
+poise_bonus = 30.0
+end = 1.6
+
+[sub_resource type="Resource" id="Resource_j0ooa"]
 script = ExtResource("14_4f14y")
 hitstop = 0.1
 blockstop = 0.083
 hitstun = 0.55
 
-[sub_resource type="Resource" id="Resource_ammji"]
+[sub_resource type="Resource" id="Resource_q1ym8"]
 script = ExtResource("17_a2bfr")
 hp_damage = 22.0
 posture_damage = 26.0
@@ -425,12 +460,12 @@ guard_stamina_cost = 33.0
 tier = 1
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_y4rxf"]
+[sub_resource type="Resource" id="Resource_tdqrd"]
 script = ExtResource("18_hca4b")
 max_turn_rate_deg = 120.0
 end = 0.8
 
-[sub_resource type="Resource" id="Resource_0c0sd"]
+[sub_resource type="Resource" id="Resource_qqtk5"]
 script = ExtResource("20_4emrx")
 mode = 2
 radius = 1.0
@@ -438,117 +473,123 @@ start_offset = Vector3(0, 3, -2)
 end_offset = Vector3(0, 3, -10)
 blade_length = 2.0
 
-[sub_resource type="Resource" id="Resource_442cf"]
+[sub_resource type="Resource" id="Resource_ovd26"]
 script = ExtResource("21_7ohj2")
 danger = 2
 lead_time = 1.3
 static_hold = 0.5
 forward_swing = 0.4
 
-[sub_resource type="Resource" id="Resource_kv726"]
+[sub_resource type="Resource" id="Resource_ct1su"]
 script = ExtResource("22_wma0o")
 max_distance = 9.0
 start = 0.6
 end = 1.2
 
-[sub_resource type="Resource" id="Resource_j0ooa"]
+[sub_resource type="Resource" id="Resource_n6agf"]
 script = ExtResource("19_unqok")
 action_id = &"giant_charge"
 category = 2
 tags = PackedStringArray("attack")
 total_duration = 2.6
 branch_markers = PackedFloat32Array()
-active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_vrn2p")])
-rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_y4rxf")])
-warp_windows = Array[ExtResource("22_wma0o")]([SubResource("Resource_kv726")])
-sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_0c0sd")])
-payload = SubResource("Resource_ammji")
-freeze = SubResource("Resource_v0nfd")
-telegraph = SubResource("Resource_442cf")
+active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_442cf")])
+armor_windows = Array[ExtResource("11_hmhst")]([SubResource("Resource_kv726")])
+rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_tdqrd")])
+warp_windows = Array[ExtResource("22_wma0o")]([SubResource("Resource_ct1su")])
+sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_qqtk5")])
+payload = SubResource("Resource_q1ym8")
+freeze = SubResource("Resource_j0ooa")
+telegraph = SubResource("Resource_ovd26")
 move_speed = 6.0
 move_start = 0.9
 move_end = 1.6
 
-[sub_resource type="Resource" id="Resource_q1ym8"]
+[sub_resource type="Resource" id="Resource_lqkh3"]
 script = ExtResource("9_dsi7m")
-action = SubResource("Resource_j0ooa")
+action = SubResource("Resource_n6agf")
 min_distance = 8.0
 max_distance = 20.0
 max_angle_deg = 40.0
 tags = PackedStringArray("gap_closer")
 
-[sub_resource type="Resource" id="Resource_tdqrd"]
+[sub_resource type="Resource" id="Resource_50yxx"]
 script = ExtResource("7_sb4aj")
 enrage = SubResource("Resource_iunia")
 idle_gap_min = 0.6
 idle_gap_max = 1.4
-move_pool = Array[ExtResource("9_dsi7m")]([SubResource("Resource_48o2y"), SubResource("Resource_4lgi7"), SubResource("Resource_p03b6"), SubResource("Resource_w5xhh"), SubResource("Resource_mkew8"), SubResource("Resource_q1ym8")])
+move_pool = Array[ExtResource("9_dsi7m")]([SubResource("Resource_akmiq"), SubResource("Resource_7w780"), SubResource("Resource_ammji"), SubResource("Resource_y4rxf"), SubResource("Resource_0c0sd"), SubResource("Resource_lqkh3")])
 
-[sub_resource type="Resource" id="Resource_qqtk5"]
+[sub_resource type="Resource" id="Resource_cguvm"]
 script = ExtResource("27_giars")
 seconds = 4.0
 
-[sub_resource type="Resource" id="Resource_ovd26"]
+[sub_resource type="Resource" id="Resource_fqwrj"]
 script = ExtResource("25_uybp3")
 sequence_id = &"placeholder_giant_transit"
-steps = Array[ExtResource("26_tmmf5")]([SubResource("Resource_qqtk5")])
+steps = Array[ExtResource("26_tmmf5")]([SubResource("Resource_cguvm")])
 nominal_duration = 4.0
 
-[sub_resource type="Resource" id="Resource_ct1su"]
+[sub_resource type="Resource" id="Resource_72q2a"]
 script = ExtResource("24_8vfbr")
 kind = 2
 target_scene = "res://scenes/arenas/placeholder_giant_below.tscn"
 preload_hp_pct = 0.7
-transit_sequence = SubResource("Resource_ovd26")
+transit_sequence = SubResource("Resource_fqwrj")
 groups_on = PackedStringArray()
 groups_off = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_n6agf"]
+[sub_resource type="Resource" id="Resource_j3pnh"]
 script = ExtResource("8_ofrst")
 
-[sub_resource type="Resource" id="Resource_lqkh3"]
+[sub_resource type="Resource" id="Resource_lwnou"]
 script = ExtResource("9_dsi7m")
-action = SubResource("Resource_rnh7e")
+action = SubResource("Resource_48o2y")
 max_distance = 6.0
 max_angle_deg = 120.0
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_50yxx"]
+[sub_resource type="Resource" id="Resource_hxd17"]
 script = ExtResource("9_dsi7m")
-action = SubResource("Resource_bpsgi")
+action = SubResource("Resource_vrn2p")
 max_distance = 5.0
 max_angle_deg = 80.0
 weight = 0.9
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_cguvm"]
+[sub_resource type="Resource" id="Resource_k05ii"]
 script = ExtResource("9_dsi7m")
-action = SubResource("Resource_qbg3w")
+action = SubResource("Resource_ry0yb")
 max_distance = 7.0
 max_angle_deg = 180.0
 weight = 0.8
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_fqwrj"]
+[sub_resource type="Resource" id="Resource_xdpie"]
 script = ExtResource("9_dsi7m")
-action = SubResource("Resource_j0ooa")
+action = SubResource("Resource_n6agf")
 min_distance = 8.0
 max_distance = 20.0
 max_angle_deg = 40.0
 tags = PackedStringArray("gap_closer")
 
-[sub_resource type="Resource" id="Resource_72q2a"]
+[sub_resource type="Resource" id="Resource_rruss"]
 script = ExtResource("10_cs1mo")
 start = 1.4
 end = 1.55
 
-[sub_resource type="Resource" id="Resource_j3pnh"]
+[sub_resource type="Resource" id="Resource_txu6i"]
+script = ExtResource("11_hmhst")
+poise_bonus = 30.0
+end = 1.55
+
+[sub_resource type="Resource" id="Resource_jba1r"]
 script = ExtResource("14_4f14y")
 hitstop = 0.183
 blockstop = 0.083
 hitstun = 0.9
 
-[sub_resource type="Resource" id="Resource_lwnou"]
+[sub_resource type="Resource" id="Resource_xkaet"]
 script = ExtResource("17_a2bfr")
 hp_damage = 28.0
 posture_damage = 0.0
@@ -560,12 +601,12 @@ guardable = false
 is_grab = true
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_hxd17"]
+[sub_resource type="Resource" id="Resource_okls4"]
 script = ExtResource("18_hca4b")
 max_turn_rate_deg = 110.0
 end = 0.9
 
-[sub_resource type="Resource" id="Resource_k05ii"]
+[sub_resource type="Resource" id="Resource_kno3i"]
 script = ExtResource("20_4emrx")
 mode = 2
 radius = 0.8
@@ -573,46 +614,52 @@ start_offset = Vector3(0, 2, -1)
 end_offset = Vector3(0, 2, -6)
 blade_length = 1.5
 
-[sub_resource type="Resource" id="Resource_xdpie"]
+[sub_resource type="Resource" id="Resource_vr0p5"]
 script = ExtResource("21_7ohj2")
 danger = 2
 lead_time = 1.4
 static_hold = 0.6
 forward_swing = 0.4
 
-[sub_resource type="Resource" id="Resource_rruss"]
+[sub_resource type="Resource" id="Resource_4amf1"]
 script = ExtResource("19_unqok")
 action_id = &"giant_grab"
 category = 3
 tags = PackedStringArray("attack")
 total_duration = 2.4
 branch_markers = PackedFloat32Array()
-active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_72q2a")])
-rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_hxd17")])
-sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_k05ii")])
-payload = SubResource("Resource_lwnou")
-freeze = SubResource("Resource_j3pnh")
-telegraph = SubResource("Resource_xdpie")
+active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_rruss")])
+armor_windows = Array[ExtResource("11_hmhst")]([SubResource("Resource_txu6i")])
+rotation_tracks = Array[ExtResource("18_hca4b")]([SubResource("Resource_okls4")])
+sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_kno3i")])
+payload = SubResource("Resource_xkaet")
+freeze = SubResource("Resource_jba1r")
+telegraph = SubResource("Resource_vr0p5")
 
-[sub_resource type="Resource" id="Resource_txu6i"]
+[sub_resource type="Resource" id="Resource_yr62a"]
 script = ExtResource("9_dsi7m")
-action = SubResource("Resource_rruss")
+action = SubResource("Resource_4amf1")
 max_distance = 5.0
 weight = 0.8
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_jba1r"]
+[sub_resource type="Resource" id="Resource_inwav"]
 script = ExtResource("10_cs1mo")
 start = 1.6
 end = 2.0
 
-[sub_resource type="Resource" id="Resource_xkaet"]
+[sub_resource type="Resource" id="Resource_n3skg"]
+script = ExtResource("11_hmhst")
+poise_bonus = 30.0
+end = 2.0
+
+[sub_resource type="Resource" id="Resource_dj7a8"]
 script = ExtResource("14_4f14y")
 hitstop = 0.1
 blockstop = 0.083
 hitstun = 0.55
 
-[sub_resource type="Resource" id="Resource_okls4"]
+[sub_resource type="Resource" id="Resource_gmj1d"]
 script = ExtResource("17_a2bfr")
 hp_damage = 18.0
 posture_damage = 22.0
@@ -623,7 +670,7 @@ tier = 1
 deflectable = false
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_kno3i"]
+[sub_resource type="Resource" id="Resource_4knyv"]
 script = ExtResource("20_4emrx")
 mode = 4
 radius = 0.3
@@ -631,69 +678,70 @@ inner_radius = 1.0
 outer_radius = 11.0
 height = 0.6
 
-[sub_resource type="Resource" id="Resource_vr0p5"]
+[sub_resource type="Resource" id="Resource_gmv8i"]
 script = ExtResource("21_7ohj2")
 danger = 2
 lead_time = 1.6
 static_hold = 0.7
 forward_swing = 0.4
 
-[sub_resource type="Resource" id="Resource_4amf1"]
+[sub_resource type="Resource" id="Resource_qwgq0"]
 script = ExtResource("19_unqok")
 action_id = &"giant_pound"
 category = 1
 tags = PackedStringArray("attack")
 total_duration = 2.6
 branch_markers = PackedFloat32Array()
-active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_jba1r")])
-sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_kno3i")])
-payload = SubResource("Resource_okls4")
-freeze = SubResource("Resource_xkaet")
-telegraph = SubResource("Resource_vr0p5")
+active_windows = Array[ExtResource("10_cs1mo")]([SubResource("Resource_inwav")])
+armor_windows = Array[ExtResource("11_hmhst")]([SubResource("Resource_n3skg")])
+sweeps = Array[ExtResource("20_4emrx")]([SubResource("Resource_4knyv")])
+payload = SubResource("Resource_gmj1d")
+freeze = SubResource("Resource_dj7a8")
+telegraph = SubResource("Resource_gmv8i")
 
-[sub_resource type="Resource" id="Resource_yr62a"]
+[sub_resource type="Resource" id="Resource_xbhaj"]
 script = ExtResource("9_dsi7m")
-action = SubResource("Resource_4amf1")
+action = SubResource("Resource_qwgq0")
 max_distance = 10.0
 max_angle_deg = 180.0
 weight = 0.9
 cooldown = 6.0
 tags = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_inwav"]
+[sub_resource type="Resource" id="Resource_1la6g"]
 script = ExtResource("7_sb4aj")
 phase_index = 1
 entry_hp_pct = 0.55
-enrage = SubResource("Resource_n6agf")
-arena_transition = SubResource("Resource_ct1su")
+enrage = SubResource("Resource_j3pnh")
+arena_transition = SubResource("Resource_72q2a")
 idle_gap_max = 1.0
-move_pool = Array[ExtResource("9_dsi7m")]([SubResource("Resource_lqkh3"), SubResource("Resource_4lgi7"), SubResource("Resource_p03b6"), SubResource("Resource_50yxx"), SubResource("Resource_cguvm"), SubResource("Resource_fqwrj"), SubResource("Resource_txu6i"), SubResource("Resource_yr62a")])
+move_pool = Array[ExtResource("9_dsi7m")]([SubResource("Resource_lwnou"), SubResource("Resource_7w780"), SubResource("Resource_ammji"), SubResource("Resource_hxd17"), SubResource("Resource_k05ii"), SubResource("Resource_xdpie"), SubResource("Resource_yr62a"), SubResource("Resource_xbhaj")])
 
-[sub_resource type="Resource" id="Resource_n3skg"]
+[sub_resource type="Resource" id="Resource_yy6b2"]
 script = ExtResource("30_l7ssh")
 
-[sub_resource type="Resource" id="Resource_dj7a8"]
+[sub_resource type="Resource" id="Resource_d6cs7"]
 script = ExtResource("31_pdwx8")
 
-[sub_resource type="Resource" id="Resource_gmj1d"]
+[sub_resource type="Resource" id="Resource_3ac43"]
 script = ExtResource("32_lwe08")
 max_posture = 300.0
 
-[sub_resource type="Resource" id="Resource_4knyv"]
+[sub_resource type="Resource" id="Resource_du17q"]
 script = ExtResource("33_c0qeh")
 max_hp = 1800.0
 mass_class = 3
-posture = SubResource("Resource_gmj1d")
-meter = SubResource("Resource_dj7a8")
-defense = SubResource("Resource_n3skg")
+posture = SubResource("Resource_3ac43")
+meter = SubResource("Resource_d6cs7")
+defense = SubResource("Resource_yy6b2")
 
 [resource]
 script = ExtResource("28_epbsb")
 boss_id = &"placeholder_giant"
 display_name_key = "BOSS_PLACEHOLDER_GIANT"
 tags = PackedStringArray("giant", "stone")
-stats = SubResource("Resource_4knyv")
-phases = Array[ExtResource("7_sb4aj")]([SubResource("Resource_tdqrd"), SubResource("Resource_inwav")])
+stats = SubResource("Resource_du17q")
+phases = Array[ExtResource("7_sb4aj")]([SubResource("Resource_50yxx"), SubResource("Resource_1la6g")])
 scale_tier = 2
 body_type = 2
 height = 10.0

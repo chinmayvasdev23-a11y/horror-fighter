@@ -160,6 +160,19 @@ func test_defending_beats_standing_still() -> void:
 	assert_gt(float(int(boss_hits["evaded"]) + int(boss_hits["deflected"]) + int(boss_hits["guarded"])), 0.0, "it dodged or deflected something")
 
 
+# S3.F3c: hugging a giant's feet no longer wins untouched. Before, each light
+# stunned the giant before its first active frame and the bot stood inside its
+# legs (a 0.4 m body), so no giant move ever reached it.
+func test_the_giant_hurts_a_bot_at_its_feet() -> void:
+	var one: BalanceFight = fight_of(PlaceholderBosses.giant_encounter(), 0, 1, 40.0)
+	var report: Dictionary = one.run()
+	var taken: float = report["damage_taken"]
+	assert_gt(taken, 0.0, "the bot took damage")
+	var boss_hits: Dictionary = report["hits"]["boss"]
+	var contact: int = int(boss_hits["landed"]) + int(boss_hits["deflected"]) + int(boss_hits["evaded"]) + int(boss_hits["guarded"])
+	assert_gt(float(contact), 2.0, "the giant's moves reach the bot")
+
+
 func test_the_bot_heals_when_low() -> void:
 	var one: BalanceFight = fight_of(PlaceholderBosses.duelist_encounter(), 0, 1, 20.0)
 	one.start()

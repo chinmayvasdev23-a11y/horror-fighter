@@ -168,14 +168,10 @@ static func actions_of(boss: BossDefinition) -> Array[ActionDefinition]:
 	return out
 
 
-# Collision radius of a boss body. Giants and colossi are slimmer than their
-# scale, so the player can reach their legs (as in the sandbox).
+# Collision radius of a boss body (BossDefinition.body_radius_for, shared with
+# the bodiless simulation since S3.F3c).
 static func body_radius_for(height: float) -> float:
-	var k: float = height / 2.2
-	var tier: BossDefinition.ScaleTier = BossDefinition.tier_for_height(height)
-	if tier == BossDefinition.ScaleTier.L or tier == BossDefinition.ScaleTier.XL:
-		return minf(0.55 * k, 0.12 * height)
-	return 0.55 * k
+	return BossDefinition.body_radius_for(height)
 
 
 # Freed in the middle of an arrival: the world must not stay paused.

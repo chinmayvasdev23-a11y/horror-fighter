@@ -144,6 +144,47 @@ func test_the_giant_has_a_streamed_second_arena_and_lower_limb_lock_points() -> 
 	assert_true(PlaceholderBosses.giant_encounter().arena.scene != swap.target_scene, "the second arena is another scene")
 
 
+# S3.F3c: every giant move is armoured from its start to the end of its last
+# active window, above the player's light, heavy and climb stab and below the
+# special opener (an ARMORED hit never confirms a special).
+func test_the_giant_armours_its_swings_against_everything_but_the_opener() -> void:
+	var strongest: float = PlaceholderMoves.player_heavy().payload.poise_damage
+	for i: int in 3:
+		strongest = maxf(strongest, PlaceholderMoves.player_light(i).payload.poise_damage)
+	strongest = maxf(strongest, PlaceholderMoves.player_climb_stab().payload.poise_damage)
+	var opener: float = PlaceholderMoves.player_special().opener.payload.poise_damage
+	var boss: BossDefinition = PlaceholderBosses.giant()
+	var checked: int = 0
+	for phase: BossPhaseDefinition in boss.phases:
+		for e: BossMoveEntry in phase.move_pool:
+			var a: ActionDefinition = e.action
+			assert_false(a.armor_windows.is_empty(), "%s is armoured" % a.action_id)
+			if a.armor_windows.is_empty():
+				continue
+			var w: ArmorWindow = a.armor_windows[0]
+			assert_almost(w.start, 0.0, 0.0001, "%s from its start" % a.action_id)
+			assert_gt(w.end + 0.0001, a.last_active_end(), "%s through its last active frame" % a.action_id)
+			assert_lt(w.end, a.total_duration, "%s leaves its recovery open" % a.action_id)
+			assert_gt(w.poise_bonus, strongest - 0.0001, "%s shrugs off lights, heavies and stabs" % a.action_id)
+			assert_lt(w.poise_bonus, opener, "%s lets the special opener through" % a.action_id)
+			checked += 1
+	assert_gt(float(checked), 7.0, "every move of both phases")
+
+
+# S3.F3c: a bodiless boss is as wide as its body in a scene, so a player at a
+# giant's feet stands as far out in the simulator as in the game.
+func test_a_bodiless_boss_takes_its_body_radius() -> void:
+	begin(PlaceholderBosses.giant_encounter())
+	var giant: SimFighter = null
+	for f: SimFighter in sim.fighters:
+		if f.team != 0:
+			giant = f
+	assert_not_null(giant)
+	assert_almost(giant.radius, PlaceholderBosses.giant().body_radius(), 0.0001)
+	assert_almost(BossDefinition.body_radius_for(10.0), 1.2, 0.0001, "0.12 of a giant's height")
+	assert_almost(EncounterPresenter.body_radius_for(10.0), BossDefinition.body_radius_for(10.0), 0.0001, "the scene uses the same radius")
+
+
 func test_the_sisters_share_a_bar_and_one_token() -> void:
 	var e: EncounterDefinition = PlaceholderBosses.trio_encounter()
 	assert_eq(e.actors.size(), 3)

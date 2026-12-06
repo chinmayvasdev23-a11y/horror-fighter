@@ -429,6 +429,9 @@ func _spawn_kinematic(actor: EncounterActorDef, boss: BossDefinition, where: Tra
 	c.parts.setup(boss.parts)
 	var f: SimFighter = SimFighter.new(actor.actor_key, TEAM_BOSS, c)
 	f.hurt_defs = boss.hurt_capsules
+	# As wide as the scene's body (S3.F3c): with the default 0.4 m a player
+	# stood inside a giant's legs in the balance simulator.
+	f.radius = boss.body_radius()
 	f.xform = where
 	f.xform_prev = where
 	sim.add(f)

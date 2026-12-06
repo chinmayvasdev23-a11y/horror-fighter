@@ -72,6 +72,23 @@ static func tier_for_height(metres: float) -> ScaleTier:
 	return ScaleTier.S
 
 
+# Collision radius of a boss body of this height. Giants and colossi are
+# slimmer than their scale, so the player can reach their legs. The scene
+# (EncounterPresenter) and the bodiless simulation (Encounter, the S3.11
+# balance simulator) both use it, so a player stands as far from the feet in
+# one as in the other (S3.F3c).
+static func body_radius_for(metres: float) -> float:
+	var k: float = metres / 2.2
+	var tier: ScaleTier = tier_for_height(metres)
+	if tier == ScaleTier.L or tier == ScaleTier.XL:
+		return minf(0.55 * k, 0.12 * metres)
+	return 0.55 * k
+
+
+func body_radius() -> float:
+	return body_radius_for(height)
+
+
 static func height_fits_tier(metres: float, tier: ScaleTier) -> bool:
 	var band: Array = TIER_HEIGHTS[tier]
 	var lo: float = band[0]
