@@ -425,6 +425,7 @@ Tension model, profiles, channels, telegraph fairness mask and comfort scaling (
 
 **S4.3 Synthesised placeholders** · Sonnet
 Heartbeat, drone with random-walk pitch, Shepard-Risset riser, filtered-noise wind, whisper bursts, all through `AudioStreamGenerator`, parameters driven by the Dread Director.
+- Watch note (6 Dec 2026, `docs/research/godot_watch.md`): an `AudioStreamGenerator` only plays on an `AudioStreamPlayer`; fill its playback from a node, never as a standalone resource. A 2023 report says playback can stop for good after a buffer underrun; whether 4.7.2 does this is **unverified**. Keep the buffer filled ahead, check `playing` each frame, and add a test that starves the buffer once and checks the sound still plays afterwards. Record what you find in `godot_watch.md`.
 
 **S4.4 Music layers** · Sonnet
 Vertical layers with `AudioStreamSynchronized` and phase sections, with the fallback stem player noted in TD §10.2.

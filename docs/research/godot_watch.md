@@ -1,0 +1,55 @@
+# Godot watch
+
+Weekly findings from the Godot watch run (`docs/automation/runbook.md`, "Godot watch"). Newest first. Each finding has its engine version, a link, and what it means for us. Only things that change how this project is built are kept. Confidence is stated: **official** (godotengine.org, the engine's own repository or docs), **forum** (one developer's report) or **secondary** (a news or blog site, not checked against an official post).
+
+## 6 Dec 2026 (first watch; covers everything up to this date)
+
+### Status
+
+- **Godot 4.8 is not stable yet.** Latest snapshot is 4.8-rc2, 4 Dec 2026 (rc1 27 Nov, beta5 24 Nov). No stable date is announced. Official: [download archive](https://godotengine.org/download/archive/), [4.8 rc2 post](https://godotengine.org/article/release-candidate-godot-4-8-rc-2/). The baseline (D-01) stays 4.7.2.
+- **4.7.2 is still the newest 4.7 release** (18 Aug 2026; 4.7.1 was 14 Jul 2026). No 4.7.3 or 4.7.3 release candidate is listed. Official: [4.7.2](https://godotengine.org/article/maintenance-release-godot-4-7-2/), [4.7.1](https://godotengine.org/article/maintenance-release-godot-4-7-1/).
+- Nothing in the 4.7.1 or 4.7.2 fix lists names Skeleton3D, SkeletonModifier3D, AnimationMixer, physics interpolation, CharacterBody3D or Jolt, audio streams, CanvasItem shaders, translation, export or the GDScript parser (official article lists only; the full changelogs were not read). The closest items are rendering fixes already in our baseline, for example 4.7.1 "previous transform remembered for 2 frames after the instance stops moving" (GH-119941). **Means for us:** no reason to move off 4.7.2.
+
+### 4.8 changes to check when the baseline moves (reviewer's decision, D-01)
+
+The official rc2 post has no breaking-change list. These come from secondary sites ([linuxcompatible rc1 article](https://www.linuxcompatible.org/story/godot-48-rc-1-ships-with-editor-rework-and-new-features-stable-release-expected-q4-2026/), [GodotLearning](https://godotlearning.com/blog/godot-4-8-whats-new)) and are **not verified** against the 4.8 milestone's "breaks compat" list. Where we looked in this repository:
+
+| 4.8 item (secondary) | Our exposure | Action |
+| --- | --- | --- |
+| Scripts can no longer inherit their own inner classes | `grep` finds no inner class that extends anything in `src`, `tests` or `tools` | None now. Re-run the grep if one is added. |
+| "Bone Follower" fixed-timestep interpolation disabled by default, with a warning | `MannequinFactory` puts box meshes on `BoneAttachment3D`; `SkeletonSockets` copies poses in `skeleton_updated` | Unclear whether `BoneAttachment3D` is the node meant. When a 4.8 run is made, look for the warning in the log and compare limb boxes with `climb_zone_world` (`test_live_colossus` has such a test, from the build plan's S3.F3d card). |
+| rc2 known issue: removal of metadata support in packed scenes (GH-126014; the same post also lists GH-126014 as reverted, so read the post before relying on either) | `set_meta` is used on runtime nodes (`MannequinFactory`, `ArenaSwitch`, `ArenaRenderSettings`). No `.tscn` or `.tres` in the repository has `metadata/` lines. Exported arenas come from `PlaceholderArenas.pack`, which does not set metadata. | None now. Do not `set_meta` on a node that is then packed into a scene until 4.8 stable's behaviour is known. |
+| Jolt updated to 5.6.0 | Jolt is the 3D physics engine (`project.godot`). Combat hit detection is analytic (D-04), so only body movement and the few physics queries are affected. | Run the suite on 4.8 when the baseline moves; watch movement and climbing numbers. |
+| Already in our rules: bare strings as comments are rejected | AGENTS.md has this rule | None. |
+
+### Practice: bone poses and cameras (confirms existing rules)
+
+- Reading final bone poses: a developer on 4.6.1 wanted post-IK bone positions in `_physics_process`. The answers were to listen to `SkeletonModifier3D.modification_processed` for mid-chain poses and `Skeleton3D.skeleton_updated` for the final pose, and the workaround is to store the transforms and accept one frame of lag. Forum, 4.6.1, Mar 2026: [thread](https://forum.godotengine.org/t/help-me-understand-skeleton3d-modifier-callback-mode-how-to-get-accurate-bone-position-in-the-process-physics/135842). **Means for us:** this is what `SkeletonSockets` and the AGENTS.md rule already do. No change.
+- Camera following a `CharacterBody3D` with physics interpolation: the one report of success keeps the rig `top_level`, sets its position in `_process` from `get_global_transform_interpolated()` and turns the camera's own interpolation off. Forum, 4.4.1, 2025: [thread](https://forum.godotengine.org/t/camera-jitter-persists-through-physics-interpolation/112804). A June 2026 report on 4.6 of the same setup with jitter has no answer: [thread](https://forum.godotengine.org/t/jitter-on-player-followed-by-camera/140269). **Means for us:** matches the "Physics interpolation" section of AGENTS.md. If camera jitter appears in stage 4 captures, suspect `top_level` cameras first. Neither thread is 4.7.
+- 4.3 history (closed): `Skeleton3D.animate_physical_bones` and `bone_pose_updated` were removed by the SkeletonModifier3D refactor and replaced by `skeleton_updated`. Official, milestone 4.3: [issue 90880](https://github.com/godotengine/godot/issues/90880). Nothing to do.
+
+### Audio (stage 4 cards S4.3 and S4.4)
+
+- **`AudioStreamGenerator` needs an `AudioStreamPlayer`.** A November 2026 thread on 4.7.1: the generator cannot be played as a standalone resource; fill `get_stream_playback()` from a node, and pre-render to an `AudioStreamWAV` if the sound does not need to change live. Forum, 4.7.1: [thread](https://forum.godotengine.org/t/procedurally-generating-audio-using-audiostreamgenerator-problems/146900). **Means for us:** S4.3 already uses players; do not design the synthesised placeholders as `AudioStream` resources that play on their own.
+- **Underruns: unverified.** Pull request 73162 (2023) described a generator whose playback stopped for good after a buffer underrun; it was closed without merging, and the maintainer said the proper fix needed a playback API change ([PR](https://github.com/godotengine/godot/pull/73162)). Whether 4.7.2 still behaves that way is **not known**: the 4.7.2 source could not be read in this run (the fetch of `raw.githubusercontent.com` was refused). **Means for us:** a note went on the S4.3 card (below): keep the buffer filled ahead of time, check `playing` and test a deliberate stall. A builder with the 4.7.2 source in hand should settle it and record the result here.
+- OGG sound effects with a delay of about half a second: one forum report on 4.7, answered with "use WAV for short effects", no engine issue, not measured. Forum, 4.7, Jun 2026: [thread](https://forum.godotengine.org/t/4-7-stable-we-are-experiencing-a-half-second-pause-before-ogg-sound-effects-are-played-gdscript-source-code-provided/140670). **Means for us:** nothing to change yet; when S4.2 pools real effect files, measure first-play latency in a test and prefer WAV for short effects if it shows.
+- `AudioStreamInteractive`, `AudioStreamPlaylist` and `AudioStreamSynchronized` came in 4.3 ([PR 64488](https://github.com/godotengine/godot/pull/64488)). Open points from that thread: transition priority for "any clip" rules is ambiguous, there is no signal when a playlist changes item, and a shuffle bug was reported fixed but not confirmed in the fetched text. **Means for us:** consistent with TD §10.2 (fallback stem player; no track-end signal). Keep S4.4's transitions simple and test shuffle before using it.
+
+### Rendering and shaders
+
+- Pipeline compilation: the 4.7 docs page we already cite in TD (loading screen with `PipelinePrewarm`) was not readable in this run (the fetched copy was navigation text only), so nothing was confirmed or changed. CI uses lavapipe (software Vulkan), so **CI frame times and compile times say nothing about stutter on real graphics cards**. Judged from reasoning about the setup, not from a source: leave stutter checks to the owner's playtests.
+- A debugging tip from a third-party tool's post (secondary, unverified): Godot's front face is clockwise winding, so a mesh built with reversed indices shows no error and may look wrong or vanish. Relevant to the procedural meshes in `src/placeholder`: check winding first when a generated mesh is invisible in a capture.
+
+### How developers use AI tools with Godot
+
+Read: [abagames, Godot 4.6.1 with Codex CLI](https://dev.to/abagames/godot-is-well-suited-for-game-development-with-ai-coding-agents-2lcm), [Claude Code as a Godot editor, Mar 2026](https://vivecuervo7.github.io/dev-blog/p/claude-code-godot), [Summer Engine blog, Jun 2026](https://www.summerengine.com/de/blog/godot-agentic-coding.md) (vendor marketing, low weight), [Beckett post](https://forum.godotengine.org/t/beckett-zero-sidecar-mcp-server-for-godot-4-2-the-ai-sees-and-optionally-playtests-your-game/141177), [godot-ai](https://github.com/hi-godot/godot-ai).
+
+- Headless tests do not reproduce everything: collision bugs passed headless tests and were fixed only after a screenshot with debug draw on. Same point from the vendor blog: static parsing does not catch runtime problems. **Means for us:** confirms the choice to keep capture screenshots next to tests. When a bug is about shapes (hurt capsules, climb zones), a capture with collision debug draw is the tool.
+- Engine errors are printed and the call returns normally (Beckett post). **Means for us:** `tools/run_tests.sh` already fails on any script error in the log. Keep it so.
+- `Object.set()` with an unknown property name does nothing and reports no error (Beckett post, author's claim, not checked). Tests that set properties by string name should read the value back. Typed property access is checked by the static check.
+- Sandboxed agents may not be able to write Godot's user-data directories; pointing `XDG_DATA_HOME`, `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` at a project-local folder fixed it (abagames, 4.6.1). `tools/ci/setup_workspace.sh` works in the Claude workspace today, so no change; note for a future environment.
+- Add-ons for agents: **godot-ai** (MIT, needs Godot 4.7+, editor plugin plus a Python server, telemetry on by default) and **Beckett** (Lite edition MIT, Godot 4.2+; the full edition is paid and closed). Both drive the **editor**, which does not run in a scheduled cloud workspace; our headless runner and software-rendered capture already cover what they show. **Not adopted.** Revisit only if the owner wants editor-side automation on a local machine.
+
+### Not found
+
+- No open godotengine issue found for SkeletonModifier3D, AnimationMixer or CharacterBody3D that changes how we build; searches this run returned mostly 4.3–4.6 forum posts. Vulkan pipeline compilation, `AudioStreamGenerator` source and the 4.8 "breaks compat" list could not be read in full (see above). The next watch should read the 4.8 milestone's "breaks compat" label and the 4.8 stable release post.
