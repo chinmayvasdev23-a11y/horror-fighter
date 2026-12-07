@@ -575,10 +575,11 @@ Status: **Built** (service, defaults and persistence); menus later.
 - Crossover matrix import (CSV to data) with coverage report: which pairs have bespoke bridges, which fall back to templates (P7).
 - Playthrough planner: given the roster and run lengths, plans routes that cover unseen pairs and reports the minimum runs (P7).
 - `tools/balance_sim.sh` (S3.11, D-38): headless fights of a scripted player bot (`PlayerBot`) against the placeholder bosses in the real `CombatSimulation`, by boss and boss index, to check time to kill, specials per side, meter cadence and damage taken. `BalanceFight` plays one fight and `BalanceReport` averages the seeds. Abstract Monte Carlo models (the first idea) are not needed: whole fights run headless.
+- Bot playtests (S3.16): `capture.sh --scenario=fight_<boss>` (duelist, giant, sister, colossus, crawler) lets the same bot fight a boss in its arena through the real `EncounterPresenter`, `SpecialDirector` and HUD (`BotFightDriver`), saving a frame every 0.5 s of game time and at key moments, and `FightLog` writes `tests/output/fights/<boss_id>.json` with the numbers and the rule breaks seen (no telegraph, a first active frame under 0.12 s, a hit without wind-up, a fighter stuck for 3 s). Fight scenarios run with `--fixed-fps 60`.
 - `tools/dev/static_check.py` (Python, development only): GDScript parse check, engine-API cross-check against the class reference, and project rule checks (D-02, D-23).
 - `tools/headless/export_placeholders.gd`: saves the code-built placeholder moves and stats as editable `.tres` files under `content/placeholder/`.
 
-Status: static check, placeholder exporter and balance simulator **Built**; content validator **Built** (initial); others **Planned**.
+Status: static check, placeholder exporter, balance simulator and bot playtests (S3.16) **Built**; content validator **Built** (initial); others **Planned**.
 
 ## 16. Testing
 

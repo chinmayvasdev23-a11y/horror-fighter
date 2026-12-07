@@ -15,8 +15,18 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--scenario="):
 			wanted.append(arg.substr(11))
+	# capture.sh runs the bot fights (fight_*) in their own launch.
+	var only: String = ""
+	var skip: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--only-prefix="):
+			only = arg.substr(14)
+		elif arg.begins_with("--skip-prefix="):
+			skip = arg.substr(14)
 	if wanted.is_empty():
-		wanted = all_scenarios()
+		for scenario_name: String in all_scenarios():
+			if (only == "" or scenario_name.begins_with(only)) and (skip == "" or not scenario_name.begins_with(skip)):
+				wanted.append(scenario_name)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	for name_: String in wanted:
 		if not has_method("_scenario_" + name_):
@@ -1543,6 +1553,181 @@ func _crawler_live() -> void:
 	await shot("crawler_landed_game")
 	side.queue_free()
 	await close(stage)
+
+
+# --- Bot playtests (S3.16) -----------------------------------------------------
+# The S3.11 player bot fights each placeholder boss in its arena, through the
+# same encounter presenter, special director and HUD the game uses, for up to
+# FIGHT_SECONDS of game time. A frame is saved every FIGHT_SHOT_EVERY seconds
+# (the game camera and a wide fixed camera by turns) and at key moments:
+# telegraph start, special confirm, phase change, part broken, death
+# (labels ev_<kind>_...). tests/output/fights/<boss_id>.json gets the numbers
+# and the rule breaks (FightLog). Run these with Godot's --fixed-fps 60 (as
+# tools/ci/capture.sh does for fight_ scenarios): one 60 Hz step per rendered
+# frame, so slow software rendering does not skip game time. Rendering is
+# switched off between frames to save, which keeps a 60 s fight to a minute or
+# two. The sheet of each fight is made by contact_sheet.py.
+const FIGHT_SECONDS: float = 60.0
+const FIGHT_SHOT_EVERY: float = 0.5
+const FIGHT_EVENT_SHOTS: int = 24
+# At least this long between two event frames of the same kind.
+const FIGHT_EVENT_GAP: float = 4.0
+const FIGHT_DIR: String = "res://tests/output/fights"
+# After the fight ends, this long again so the end is seen.
+const FIGHT_AFTERMATH: float = 1.5
+
+var _fight_events: Array[Dictionary] = []
+
+
+func _scenario_fight_duelist() -> void:
+	await _bot_fight(PlaceholderBosses.duelist_encounter())
+
+
+func _scenario_fight_giant() -> void:
+	await _bot_fight(PlaceholderBosses.giant_encounter())
+
+
+func _scenario_fight_sister() -> void:
+	await _bot_fight(PlaceholderBosses.trio_encounter())
+
+
+func _scenario_fight_colossus() -> void:
+	await _bot_fight(PlaceholderBosses.colossus_encounter())
+
+
+func _scenario_fight_crawler() -> void:
+	await _bot_fight(PlaceholderBosses.crawler_encounter())
+
+
+func _on_fight_event(kind: StringName, label: String) -> void:
+	_fight_events.append({"kind": kind, "label": label})
+
+
+func _bot_fight(definition: EncounterDefinition) -> void:
+	var roster: Dictionary = PlaceholderBosses.roster()
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	var world: CombatWorld = CombatWorld.new()
+	stage.add_child(world)
+	var player: CombatActor = _standing_player(stage, Vector3(0.0, 0.0, 4.0))
+	var brain: PlayerBrain = PlayerBrain.new(PlaceholderMoves.player_moveset(), player.combatant().defense.config)
+	player.fighter.brain = brain
+	var rig: CameraRig = CameraRig.new()
+	rig.target_path = NodePath("../Player")
+	stage.add_child(rig)
+	var director: SpecialDirector = SpecialDirector.new()
+	director.read_input = false
+	stage.add_child(director)
+	var view: SpecialPresentation = SpecialPresentation.new()
+	stage.add_child(view)
+	var presenter: EncounterPresenter = EncounterPresenter.new()
+	stage.add_child(presenter)
+	view.follow(director, presenter, rig)
+	await frames(2)
+	var problems: PackedStringArray = await presenter.load_encounter(definition, roster, world, player)
+	var boss_id: StringName = presenter.encounter.main_boss_id()
+	var label: String = _scenario.trim_prefix("fight_")
+	print("capture: fight_%s loaded, problems %s" % [label, str(problems)])
+	if not problems.is_empty():
+		await close(stage)
+		return
+	var driver: BotFightDriver = BotFightDriver.new()
+	stage.add_child(driver)
+	driver.bind(world, presenter.encounter, director, player)
+	var fight_log: FightLog = driver.fight_log
+	_fight_events.clear()
+	fight_log.event_raised.connect(_on_fight_event)
+	var tallest: float = 0.0
+	for key: StringName in presenter.encounter.spawned_actors():
+		tallest = maxf(tallest, roster_height(roster, definition, key))
+	var reach: float = maxf(tallest * 1.4, 5.5)
+	# A closed room (the crawler's vault) gets a camera in its south-east corner,
+	# since the side-on one would end up behind a wall.
+	var corner: Vector3 = Vector3.INF
+	for key: StringName in presenter.encounter.spawned_actors():
+		if presenter.encounter.boss_of(key).crawl_path != &"":
+			corner = Vector3(7.0, 2.5, 7.0)
+	var wide: Camera3D = look_from(stage, Vector3(0.0, 8.0, 20.0), Vector3.ZERO)
+	wide.fov = 70.0 if corner != Vector3.INF else 75.0
+	rig.camera.make_current()
+	RenderingServer.render_loop_enabled = false
+	var timed: int = 0
+	var event_frames: int = 0
+	var next_timed: float = 0.0
+	var last_event: Dictionary = {}
+	var queued: Array[Dictionary] = []
+	var over_at: float = -1.0
+	while fight_log.clock < FIGHT_SECONDS + FIGHT_AFTERMATH:
+		await physics(1)
+		if presenter.encounter.is_over() and over_at < 0.0:
+			over_at = fight_log.clock
+		if over_at >= 0.0 and fight_log.clock >= over_at + FIGHT_AFTERMATH:
+			break
+		if over_at < 0.0 and fight_log.clock >= FIGHT_SECONDS:
+			break
+		# New moments wait a moment so the frame shows them: a wind-up a little
+		# way in, a special once its camera is on.
+		for e: Dictionary in _fight_events:
+			var kind: StringName = e["kind"]
+			var gap_ok: bool = not last_event.has(kind) or fight_log.clock - float(last_event[kind]) >= FIGHT_EVENT_GAP
+			var rare: bool = kind != FightLog.KIND_TELEGRAPH and kind != FightLog.KIND_SPECIAL
+			if (gap_ok or rare) and event_frames + queued.size() < FIGHT_EVENT_SHOTS:
+				var delay: float = 0.25 if kind == FightLog.KIND_TELEGRAPH else (0.3 if kind == FightLog.KIND_SPECIAL else 0.05)
+				queued.append({"due": fight_log.clock + delay, "label": "ev_%s_%s" % [kind, e["label"]]})
+				last_event[kind] = fight_log.clock
+		_fight_events.clear()
+		var name_: String = ""
+		if not queued.is_empty() and float(queued[0]["due"]) <= fight_log.clock:
+			var next: Dictionary = queued.pop_front()
+			name_ = next["label"]
+			event_frames += 1
+		elif fight_log.clock >= next_timed and over_at < 0.0:
+			next_timed = fight_log.clock + FIGHT_SHOT_EVERY
+			name_ = "t%05.1f_%s" % [fight_log.clock, "game" if timed % 2 == 0 else "wide"]
+			timed += 1
+		if name_ != "":
+			var use_wide: bool = name_.ends_with("_wide") or (name_.begins_with("ev_") and event_frames % 2 == 0)
+			if use_wide:
+				_aim_wide(wide, presenter, player, reach, tallest, corner)
+				wide.make_current()
+			else:
+				rig.camera.make_current()
+			RenderingServer.render_loop_enabled = true
+			await frames(1)
+			await shot(name_)
+			RenderingServer.render_loop_enabled = false
+	RenderingServer.render_loop_enabled = true
+	driver.finish()
+	var report: Dictionary = fight_log.report({"timed_frames": timed, "event_frames": event_frames, "frames": timed + event_frames})
+	fight_log.detach()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(FIGHT_DIR))
+	var file: FileAccess = FileAccess.open(ProjectSettings.globalize_path("%s/%s.json" % [FIGHT_DIR, boss_id]), FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(report, "\t", true))
+		file.close()
+	print("capture: fight_%s %s after %.1f s, ttk %.1f, damage taken %.0f%%, specials %s, %d frame(s), %d rule break(s)" % [label, report["outcome"], report["seconds"], report["time_to_kill"], float(report["damage_taken_ratio"]) * 100.0, str(report["specials"]), int(report["frames"]), fight_log.rule_break_count()])
+	for row: Dictionary in report["rule_breaks"]:
+		print("capture: fight_%s RULE BREAK %s x%d: %s" % [label, row["kind"], int(row["count"]), row["detail"]])
+	await close(stage)
+
+
+# The wide camera looks at the middle of the player and the bosses from the
+# side, far enough back for the tallest of them.
+func _aim_wide(cam: Camera3D, presenter: EncounterPresenter, player: CombatActor, reach: float, tallest: float, corner: Vector3) -> void:
+	var centre: Vector3 = player.body.global_position
+	var count: float = 1.0
+	for key: StringName in presenter.encounter.spawned_actors():
+		centre += presenter.actors[key].body.global_position
+		count += 1.0
+	centre /= count
+	if corner != Vector3.INF:
+		cam.look_at_from_position(corner, centre + Vector3(0.0, 2.0, 0.0), Vector3.UP)
+		return
+	var toward: Vector3 = Vector3(centre.x, 0.0, centre.z).normalized()
+	if toward.length() < 0.1:
+		toward = Vector3.BACK
+	var side: Vector3 = Vector3.UP.cross(toward).normalized()
+	cam.look_at_from_position(centre + side * reach * 0.9 + toward * reach * 0.7 + Vector3(0.0, tallest * 0.35 + 2.0, 0.0), centre + Vector3(0.0, tallest * 0.35, 0.0), Vector3.UP)
 
 
 # The standing height of an encounter actor's boss.
