@@ -85,7 +85,7 @@ func step(dt: float) -> Array[HitResult]:
 
 
 func _turn(f: SimFighter) -> void:
-	if f.scaled_dt <= 0.0 or f.desired_facing.length_squared() < 0.000001:
+	if f.clinging or f.scaled_dt <= 0.0 or f.desired_facing.length_squared() < 0.000001:
 		return
 	var c: Combatant = f.combatant
 	if c.is_dead() or c.is_stunned():
@@ -101,6 +101,9 @@ func _turn(f: SimFighter) -> void:
 func _planned_velocity(f: SimFighter) -> Vector3:
 	var c: Combatant = f.combatant
 	var v: Vector3 = Vector3.ZERO
+	if f.clinging:
+		# Its crawler places it on the wall or ceiling (S3.F3e).
+		return v
 	if not c.is_dead() and not c.is_stunned():
 		var ex: ActionExecutor = c.executor
 		if ex.is_running():

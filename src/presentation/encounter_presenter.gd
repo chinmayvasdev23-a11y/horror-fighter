@@ -83,6 +83,12 @@ var _player_before_transit: Transform3D = Transform3D.IDENTITY
 var _parked: Array[Dictionary] = []
 # A climbable boss was spawned (S3.F3).
 var _has_climbable: bool = false
+# Surface crawling (S3.F3e): actor_key -> SurfaceCrawlerDriver, the
+# AnimationDriver of every spawned boss, and whether a crawler has left the
+# floor since it started.
+var _crawlers: Dictionary = {}
+var _anim_drivers: Dictionary = {}
+var _crawl_left_floor: Dictionary = {}
 
 
 # Loads and starts the fight. `snapshot` resumes or retries from a checkpoint.
@@ -188,6 +194,7 @@ func finish_arena_sequence() -> void:
 func _physics_process(delta: float) -> void:
 	if world == null or world.paused:
 		return
+	_drive_crawlers()
 	if transit != null and not _arriving:
 		_drive_transit(delta)
 	for i: int in range(_waits.size() - 1, -1, -1):
@@ -261,6 +268,7 @@ func _spawn_body(actor: EncounterActorDef, boss: BossDefinition, where: Transfor
 	# Now, not deferred: the encounter needs the fighter in the simulation.
 	combat.join(world)
 	actors[actor.actor_key] = combat
+	_anim_drivers[actor.actor_key] = rig_parts["driver"]
 	return combat.fighter
 
 
@@ -283,6 +291,8 @@ static func walks_a_path(boss: BossDefinition) -> bool:
 func _on_actor_spawned(key: StringName, _fighter: SimFighter) -> void:
 	var combat: CombatActor = actors.get(key, null)
 	var boss: BossDefinition = encounter.boss_of(key) if combat != null else null
+	if boss != null and boss.crawl_path != &"":
+		_stage_crawler(key, combat, boss)
 	if boss == null or not boss.is_climbable() or boss.climb_zones.is_empty():
 		return
 	world.add_climbable(combat)
@@ -329,6 +339,70 @@ func _climb_up() -> Vector3:
 # The climber faces into the zone's +Z face (S3.F3b: the rig turns behind them).
 func _climb_face() -> Vector3:
 	return -world.climbing.climbed_zone_world(player.actor_id).basis.z
+
+
+# --- Surface crawling (S3.F3e) ----------------------------------------------
+
+# A boss with a crawl_path crawls the arena's Path3D of that name from the
+# point nearest its spawn: across the floor, up a wall, over the ceiling. Its
+# brain sees the body as clinging (SimFighter.clinging) while the crawler
+# places it, so only vs_overhead moves come up; a let-go effect drops it, and
+# back on a floor (landed, or the path's way down) it walks and fights.
+func _stage_crawler(key: StringName, combat: CombatActor, boss: BossDefinition) -> void:
+	var root: Node = arena_stage.current() if arena_stage != null else null
+	var path: Path3D = root.find_child(String(boss.crawl_path), true, false) as Path3D if root != null else null
+	if path == null or path.curve == null or path.curve.get_baked_length() <= 0.0:
+		push_warning("boss %s has crawl_path %s, but the arena has no such Path3D" % [boss.boss_id, boss.crawl_path])
+		return
+	var driver: SurfaceCrawlerDriver = SurfaceCrawlerDriver.new()
+	driver.name = "Crawler_%s" % key
+	driver.speed = boss.walk_speed
+	driver.collision_mask = 1 << (LAYER_WORLD - 1)
+	add_child(driver)
+	var anim: AnimationDriver = _anim_drivers.get(key, null)
+	driver.bind(combat.body, combat, path, anim)
+	var from: float = path.curve.get_closest_offset(path.to_local(combat.body.global_position))
+	if not driver.start(from):
+		driver.queue_free()
+		return
+	combat.teleport(driver.crawler.transform())
+	_crawlers[key] = driver
+	_crawl_left_floor[key] = false
+	combat.combatant().action_effect.connect(_on_crawler_effect.bind(key))
+
+
+func crawler_of(key: StringName) -> SurfaceCrawlerDriver:
+	return _crawlers.get(key, null)
+
+
+func _on_crawler_effect(effect_id: StringName, key: StringName) -> void:
+	var driver: SurfaceCrawlerDriver = _crawlers.get(key, null)
+	if effect_id == BossDefinition.EFFECT_LET_GO and driver != null:
+		driver.request_drop()
+
+
+# Before the world steps: who holds a surface, and who is back on a floor.
+func _drive_crawlers() -> void:
+	for key: StringName in _crawlers:
+		var driver: SurfaceCrawlerDriver = _crawlers[key]
+		var combat: CombatActor = actors.get(key, null)
+		if combat == null or not is_instance_valid(combat) or combat.fighter == null:
+			continue
+		if driver.running and not driver.is_dropping():
+			var on_floor: bool = driver.crawler.surface() == SurfaceCrawler.Surface.FLOOR
+			if not on_floor:
+				_crawl_left_floor[key] = true
+			if combat.combatant().is_dead():
+				# A dead crawler falls; on the floor it just stops.
+				if not driver.request_drop():
+					driver.stop()
+			elif on_floor and bool(_crawl_left_floor[key]):
+				driver.stop()
+		# It holds still while it attacks, so a move comes from where it
+		# was chosen and the drop falls where its telegraph showed.
+		var boss: BossDefinition = encounter.boss_of(key)
+		driver.speed = 0.0 if combat.combatant().executor.is_running() else boss.walk_speed
+		combat.fighter.clinging = driver.running and not driver.is_dropping()
 
 
 # --- Arena swaps (S3.9) -------------------------------------------------------

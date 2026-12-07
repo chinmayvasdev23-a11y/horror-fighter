@@ -30,6 +30,13 @@ const COLOSSUS_HEIGHT: float = 30.0
 # radius).
 const CLIMBER_CLEARANCE: float = 0.35
 const CRAWLER_HEIGHT: float = 4.0
+# The fall from the vault's ceiling (PlaceholderArenas.VAULT_HEIGHT, 8 m) at
+# SurfaceCrawler.gravity (20 m/s²), in seconds, rounded up to whole 60 Hz
+# steps: sqrt(2 * 8 / 20) = 0.894 s, 54 steps (S3.F3e).
+const CRAWLER_CEILING_FALL: float = 0.92
+# How far below the ceiling (along the hanging crawler's own up axis) its
+# swipe sweeps: chest height of a standing player under an 8 m ceiling.
+const CRAWLER_SWIPE_DEPTH: float = 6.8
 
 const SWORD: StringName = &"sword_stone"
 const BALLISTA: StringName = &"ballista"
@@ -700,10 +707,15 @@ static func crawler() -> BossDefinition:
 	drop.payload.height = HitPayload.Height.LOW
 	BossMoveKit.telegraph(drop, TelegraphCue.Danger.HEAVY, 0.6, 0.3)
 	BossMoveKit.turn(drop, 0.0, 0.5, 150.0)
+	# It lets go so that the fall from the vault's ceiling ends as the ring
+	# starts (S3.F3e).
+	drop.effect_time = drop.active_windows[0].start - CRAWLER_CEILING_FALL
+	drop.effect_id = BossDefinition.EFFECT_LET_GO
 
-	# From the ceiling or a wall, a long reach down at a player beneath it.
+	# From the ceiling, a long reach down at a player beneath it: a sweep at
+	# chest height under the crawler (its own up axis points down there).
 	var swipe: ActionDefinition = BossMoveKit.attack(&"crawler_ceiling_swipe", ActionDefinition.Category.LIGHT, 1.4, 0.7, 0.82, 12.0, 12.0)
-	swipe.sweeps.append(BossMoveKit.arc(-60.0, 60.0, 5.0, 1.0))
+	swipe.sweeps.append(BossMoveKit.arc(-60.0, 60.0, 5.0, CRAWLER_SWIPE_DEPTH, 0.4))
 	BossMoveKit.telegraph(swipe, TelegraphCue.Danger.NORMAL, 0.2, 0.2)
 	BossMoveKit.turn(swipe, 0.0, 0.5, 200.0)
 
@@ -713,7 +725,7 @@ static func crawler() -> BossDefinition:
 		BossMoveKit.entry(lunge, 3.0, 8.0, 1.0, 60.0, PackedStringArray(["gap_closer"])),
 		BossMoveKit.entry(skitter, 0.0, 4.0, 1.0),
 		BossMoveKit.entry(pounce, 5.0, 10.0, 1.0, 60.0, PackedStringArray(["gap_closer"])),
-		BossMoveKit.entry(drop, 0.0, 6.0, 1.2, 180.0, overhead, 5.0),
+		BossMoveKit.entry(drop, 0.0, 4.5, 1.2, 180.0, overhead, 5.0),
 		BossMoveKit.entry(swipe, 0.0, 5.0, 1.0, 90.0, overhead),
 	]
 	var boss: BossDefinition = BossDefinition.new()
@@ -724,6 +736,7 @@ static func crawler() -> BossDefinition:
 	boss.body_type = BossDefinition.BodyType.LONG_LIMBED
 	boss.height = CRAWLER_HEIGHT
 	_speeds(boss, 2.4, 2.0)
+	boss.crawl_path = StringName(PlaceholderArenas.CRAWL_PATH)
 	boss.stats = BossMoveKit.stats(700.0, CombatantStats.MassClass.LARGE, 150.0)
 	var phases: Array[BossPhaseDefinition] = [BossMoveKit.phase(0, 1.0, pool, 0.4, 1.0)]
 	boss.phases = phases

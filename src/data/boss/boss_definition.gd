@@ -16,6 +16,11 @@ const PLAYER_HEIGHT: float = 1.8
 # Player-height multiples per tier, [min, max]; XL has no upper bound.
 const TIER_HEIGHTS := [[1.3, 1.5], [2.0, 4.0], [5.0, 12.0], [15.0, 1000.0]]
 
+# The effect_id of an action that lets a crawling body fall from its wall or
+# ceiling (S3.F3e); time effect_time so the landing meets the first active
+# window.
+const EFFECT_LET_GO: StringName = &"let_go"
+
 @export var boss_id: StringName = &""
 @export var display_name_key: String = ""
 @export var tags: PackedStringArray = PackedStringArray()
@@ -50,6 +55,11 @@ const TIER_HEIGHTS := [[1.3, 1.5], [2.0, 4.0], [5.0, 12.0], [15.0, 1000.0]]
 # standing player (test_placeholder_bosses checks the placeholders).
 @export var hover_min: float = 0.0
 @export var hover_max: float = 0.0
+# Surface crawling (S3.F3e, D-34): the name of a Path3D in the arena that the
+# boss crawls along from the start of the fight, from the point nearest its
+# spawn until it lets go (an action whose effect_id is EFFECT_LET_GO) or is
+# back on a floor. Empty = it walks.
+@export var crawl_path: StringName = &""
 @export_file("*.tscn") var actor_scene: String = ""
 @export_file("*.tscn") var arena_scene: String = ""
 @export var dread_profile_id: StringName = &""
@@ -202,6 +212,9 @@ func validate() -> PackedStringArray:
 	DataValidation.check(errors, hover_min >= 0.0, "hover_min cannot be negative")
 	DataValidation.check(errors, hover_max == 0.0 or hover_max >= hover_min, "hover_max must be 0 (walks) or at least hover_min")
 	DataValidation.check(errors, hover_max <= 3.0, "hover_max above 3 m puts the boss out of the player's reach")
+	if crawl_path != &"":
+		DataValidation.check(errors, body_type == BodyType.LONG_LIMBED, "crawl_path is for long-limbed bodies (D-34)")
+		DataValidation.check(errors, hover_max == 0.0 and idle_track == &"", "a crawling boss neither floats nor walks an idle track")
 	DataValidation.check(errors, override_fixed_tier >= -1 and override_fixed_tier <= 3, "override_fixed_tier must be -1 (off) or 0-3")
 	return errors
 

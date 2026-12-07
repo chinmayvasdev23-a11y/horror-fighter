@@ -39,6 +39,11 @@ var warp_run: int = -1
 # it is placed on the zone after each step and is not pushed apart from the
 # body it climbs.
 var climbing: bool = false
+# Set by whoever owns a crawling body (EncounterPresenter with a
+# SurfaceCrawlerDriver, S3.F3e) while it holds a wall or ceiling: the
+# simulation neither moves nor turns it, and a boss brain picks only its
+# vs_overhead moves and never walks.
+var clinging: bool = false
 
 # mover(fighter: SimFighter, velocity: Vector3, scaled_dt: float, real_dt: float)
 # moves a scene body and writes the result back to xform. Empty = kinematic.
