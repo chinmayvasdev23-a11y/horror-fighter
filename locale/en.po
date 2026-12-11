@@ -69,3 +69,68 @@ msgstr "Crest"
 
 msgid "PART_PLACEHOLDER_PAULDRON"
 msgstr "Shoulder plate"
+
+# Captions (S4.9). Patterns take %s / %d in the order shown in the comment.
+# "Speaker: words"
+msgid "CAPTION_SPEECH_NAMED"
+msgstr "%s: %s"
+
+# "[Sound]"
+msgid "CAPTION_SOUND"
+msgstr "[%s]"
+
+# "[Sound, direction]"
+msgid "CAPTION_SOUND_DIR"
+msgstr "[%s, %s]"
+
+# "Source: [Sound, direction]"
+msgid "CAPTION_SOUND_FROM"
+msgstr "%s: %s"
+
+# "caption ×count", for a caption posted again while it shows
+msgid "CAPTION_REPEAT"
+msgstr "%s ×%d"
+
+msgid "CAPTION_DIR_AHEAD"
+msgstr "ahead"
+
+msgid "CAPTION_DIR_BEHIND"
+msgstr "behind you"
+
+msgid "CAPTION_DIR_LEFT"
+msgstr "left"
+
+msgid "CAPTION_DIR_RIGHT"
+msgstr "right"
+
+msgid "CAPTION_DIR_ABOVE"
+msgstr "above"
+
+msgid "CAPTION_DIR_BELOW"
+msgstr "below"
+
+msgid "CAPTION_DIR_NEAR"
+msgstr "close"
+
+# Sample captions: used by the capture scenario and the tests, and a model for
+# real ones.
+msgid "CAPTION_SAMPLE_SPEAKER"
+msgstr "Keeper"
+
+msgid "CAPTION_SAMPLE_SPEECH"
+msgstr "You should not have come down here."
+
+msgid "CAPTION_SAMPLE_SPEECH_LONG"
+msgstr "Every door in this house opens onto the same dark room, and something in it has been waiting for you the whole time."
+
+msgid "CAPTION_SAMPLE_GROWL"
+msgstr "Low growl"
+
+msgid "CAPTION_SAMPLE_FOOTSTEPS"
+msgstr "Heavy footsteps"
+
+msgid "CAPTION_SAMPLE_SKITTER"
+msgstr "Skittering"
+
+msgid "CAPTION_SAMPLE_SOURCE"
+msgstr "Giant"

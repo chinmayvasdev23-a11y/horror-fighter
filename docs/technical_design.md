@@ -465,7 +465,7 @@ Status: **Planned** (P4).
 - **Procedural placeholders** (also usable as final sounds): heartbeat synthesiser whose rate follows tension and player HP, drone with random-walk pitch modulation, Shepard–Risset riser, filtered noise wind, whisper bursts panned around the listener.
 - **Captions** for non-speech sounds (direction and source) through the subtitle system.
 
-Status: **Planned** (P4).
+Status: **Planned** (P4); captions **Built** (S4.9): `CaptionQueue` and `CaptionView` in `src/ui/captions` take speech and sound captions with a source and a direction (from the 3D camera), honour the `captions/*` settings live, merge repeats and keep speech from being dropped; no system posts captions yet (the audio director and story steps will).
 
 ### 10.3 Rendering
 
