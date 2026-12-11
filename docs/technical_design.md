@@ -472,9 +472,9 @@ Status: **Planned** (P4).
 - **Retro look**: the 3D scene renders at a reduced internal scale (`scaling_3d_mode = NEAREST`, scale 0.33–0.5) while the UI stays sharp. `PSXMaterial` shader: vertex snapping to a virtual resolution, optional affine texture mapping, ordered dithering, colour quantisation and distance fade to black ("melting into the dark").
 - **Distortion stack** (D-22): a full-screen canvas shader reading the screen texture: chromatic aberration, barrel and wave warp, vignette pulse, desaturation, grain and scanlines, with ghosting via a feedback buffer later. Parameters come from `DreadParams`.
 - **Telegraph overlay**: glints, trails and unblockable sigils render in a layer above the distortion stack.
-- **Flash limiter**: no more than 3 flashes per second, a cap on large luminance changes and on saturated-red flashes; a photosensitivity mode lowers every flash further (A6 and C17 to refine).
+- **Flash limiter**: no more than 3 flashes per second, a cap on large luminance changes and on saturated-red flashes; a photosensitivity mode lowers every flash further (A6 and C17 to refine). `FlashLimiter.request()` gates each requested flash (levels NORMAL, REDUCED, PHOTOSENSITIVE from the comfort settings); `FlashMonitor` measures drawn luminance against the W3C flash rule.
 
-Status: **Planned** (P4).
+Status: **Partial**: the flash limiter and monitor are Built (S4.7); the retro shader, distortion stack and telegraph overlay are Planned (P4).
 
 ### 10.4 Haptics
 
