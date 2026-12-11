@@ -21,6 +21,7 @@ TimeService="*res://src/core/time_service.gd"
 SaveService="*res://src/save/save_service.gd"
 SettingsService="*res://src/settings/settings_service.gd"
 InputSetup="*res://src/core/input_setup.gd"
+AudioDirector="*res://src/audio/audio_director.gd"
 
 [debug]
 
