@@ -465,7 +465,7 @@ Status: **Planned** (P4).
 - **Procedural placeholders** (also usable as final sounds): heartbeat synthesiser whose rate follows tension and player HP, drone with random-walk pitch modulation, Shepard–Risset riser, filtered noise wind, whisper bursts panned around the listener.
 - **Captions** for non-speech sounds (direction and source) through the subtitle system.
 
-Status: **Partial**: the `AudioDirector` API, `AudioEventDefinition` with parameter bindings, the native backend and `default_bus_layout.tres` are **Built** (S4.2; code in `src/audio/`, logic in `AudioDirectorCore`, backends behind `AudioBackend`). Planned: the synthesised placeholders (S4.3), music layers (S4.4) and captions (S4.9).
+Status: **Partial**: the `AudioDirector` API, `AudioEventDefinition` with parameter bindings, the native backend and `default_bus_layout.tres` are **Built** (S4.2; code in `src/audio/`, logic in `AudioDirectorCore`, backends behind `AudioBackend`). Captions are **Built** (S4.9): `CaptionQueue` and `CaptionView` in `src/ui/captions` take speech and sound captions with a source and a direction (from the 3D camera), honour the `captions/*` settings live, merge repeats and keep speech from being dropped; no system posts captions yet (the audio director and story steps will). Planned: the synthesised placeholders (S4.3) and music layers (S4.4).
 
 ### 10.3 Rendering
 

@@ -321,6 +321,49 @@ func _scenario_sandbox() -> void:
 	await close(sb)
 
 
+# Captions (S4.9) over the sandbox: speech with a speaker, three sounds with
+# directions (one from a world position, one repeated), then the large size
+# with no background, then speaker names and sound captions turned off.
+func _scenario_captions() -> void:
+	var sb: Node = await open_sandbox()
+	var saved: Dictionary = {}
+	for key: String in ["captions/size", "captions/background_opacity", "captions/speaker_names", "captions/sound_captions"]:
+		saved[key] = SettingsService.get_value(key)
+	# Start from the defaults, whatever an earlier run left in the saved settings.
+	SettingsService.reset_section("captions")
+	var view: CaptionView = CaptionView.new()
+	sb.add_child(view)
+	await frames(5)
+	view.post_speech("CAPTION_SAMPLE_SPEECH", "CAPTION_SAMPLE_SPEAKER", 60.0)
+	view.post_sound("CAPTION_SAMPLE_GROWL", CaptionQueue.DIR_BEHIND, 60.0, "CAPTION_SAMPLE_SOURCE")
+	view.post_sound_at("CAPTION_SAMPLE_FOOTSTEPS", Vector3(6.0, 0.0, -2.0), "", 60.0)
+	view.post_sound_at("CAPTION_SAMPLE_FOOTSTEPS", Vector3(6.0, 0.0, -2.0), "", 60.0)
+	await frames(5)
+	print("capture: captions default %s" % str(view.snapshot()))
+	await shot("default")
+	SettingsService.set_value("captions/size", 2.0)
+	SettingsService.set_value("captions/background_opacity", 0.0)
+	view.queue.clear()
+	view.post_speech("CAPTION_SAMPLE_SPEECH_LONG", "CAPTION_SAMPLE_SPEAKER", 60.0)
+	view.post_sound("CAPTION_SAMPLE_SKITTER", CaptionQueue.DIR_ABOVE, 60.0)
+	await frames(5)
+	print("capture: captions large %s" % str(view.snapshot()))
+	await shot("large_no_background")
+	SettingsService.set_value("captions/size", 1.0)
+	SettingsService.set_value("captions/background_opacity", 0.6)
+	SettingsService.set_value("captions/speaker_names", false)
+	SettingsService.set_value("captions/sound_captions", false)
+	await frames(5)
+	print("capture: captions sounds and names off %s" % str(view.snapshot()))
+	await shot("speech_only")
+	for key: String in saved.keys():
+		SettingsService.set_value(key, saved[key])
+	# quit() skips the delayed save; write the restored values now so the next
+	# run does not start from this scenario's last state.
+	SettingsService.save_now()
+	await close(sb)
+
+
 func _scenario_bodies() -> void:
 	var sb: Node = await open_sandbox()
 	var cycle: Array = (sb.get_script() as GDScript).get_script_constant_map()["BODY_CYCLE"]
