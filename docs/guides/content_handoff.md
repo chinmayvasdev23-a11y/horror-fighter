@@ -27,7 +27,7 @@ Sounds are posted as named events with parameters, so the same names work with t
 
 ## Art
 
-Low-poly 3D in the N64/PS1 style: the 3D scene renders at 1/2 or 1/3 resolution with nearest-neighbour upscaling (`display/retro_scale`), with a retro material (vertex snapping, affine textures, dithering) arriving in P4. Placeholder rigs are built in code, so art can arrive boss by boss.
+Low-poly 3D in the N64/PS1 style: the 3D scene renders at 1/2 or 1/3 resolution with nearest-neighbour upscaling (`display/retro_scale`), with a retro material (`src/render/psx_material.gdshader`: vertex snapping, optional affine textures, dithering, colour quantisation, distance fade, optional glow; see `PsxMaterial`) that art is drawn for from P4 on. Placeholder rigs are built in code, so art can arrive boss by boss.
 
 ## Progression (framework in P6)
 

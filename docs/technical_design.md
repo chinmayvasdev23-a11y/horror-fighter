@@ -474,7 +474,7 @@ Status: **Partial**: the `AudioDirector` API, `AudioEventDefinition` with parame
 - **Telegraph overlay**: glints, trails and unblockable sigils render in a layer above the distortion stack.
 - **Flash limiter**: no more than 3 flashes per second, a cap on large luminance changes and on saturated-red flashes; a photosensitivity mode lowers every flash further (A6 and C17 to refine).
 
-Status: **Planned** (P4).
+Status: **Partly built**: the retro look (S4.5: `psx_material.gdshader`, `PsxMaterial`, `RenderSettings`, `GlowDriver`; built, waiting for review). The distortion stack, telegraph overlay and flash limiter are S4.6 and S4.7 (planned).
 
 ### 10.4 Haptics
 
