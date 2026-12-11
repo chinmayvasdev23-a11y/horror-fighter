@@ -1986,3 +1986,51 @@ func _scenario_distortion() -> void:
 	overlay.queue_free()
 	camera.queue_free()
 	await close(stage)
+
+
+# Settings menu (S4.10) over the sandbox: the audio, display, comfort,
+# captions (with a big caption size and no background, to see the preview)
+# and controls tabs, then the controls tab after a swap and scrolled down.
+func _scenario_settings_menu() -> void:
+	var sb: Node = await open_sandbox()
+	var saved: Dictionary = SettingsService.settings.to_dict()
+	var menu: SettingsMenu = SettingsMenu.new()
+	menu.pause_game = false
+	sb.add_child(menu)
+	await frames(3)
+	menu.open()
+	await frames(5)
+	await shot("audio")
+	menu.show_tab(SettingsMenuModel.TAB_DISPLAY)
+	await frames(3)
+	await shot("display")
+	menu.show_tab(SettingsMenuModel.TAB_COMFORT)
+	var photo: Control = menu.control_for("comfort/photosensitivity_mode")
+	photo.focus_entered.emit()
+	await frames(3)
+	await shot("comfort")
+	menu.show_tab(SettingsMenuModel.TAB_CAPTIONS)
+	SettingsService.set_value("captions/size", 1.5)
+	SettingsService.set_value("captions/background_opacity", 0.3)
+	await frames(3)
+	print("capture: settings_menu caption preview %s" % str(menu.caption_preview()))
+	await shot("captions")
+	menu.show_tab(SettingsMenuModel.TAB_CONTROLS)
+	await frames(3)
+	await shot("controls")
+	menu.start_listening("jump", RebindModel.FAMILY_PAD)
+	menu.bind_input("dodge", {"type": "key", "code": int(KEY_Q)})
+	await frames(3)
+	for scroll: Node in menu.find_children("*", "ScrollContainer", true, false):
+		var container: ScrollContainer = scroll as ScrollContainer
+		if container.is_visible_in_tree():
+			container.scroll_vertical = 100000
+	await frames(3)
+	print("capture: settings_menu status '%s'" % menu.status_text())
+	await shot("controls_scrolled")
+	menu.close()
+	for key: String in saved.keys():
+		SettingsService.set_value(key, saved[key])
+	# quit() skips the delayed save; write the restored values now.
+	SettingsService.save_now()
+	await close(sb)
