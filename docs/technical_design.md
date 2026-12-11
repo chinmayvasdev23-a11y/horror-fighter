@@ -465,7 +465,7 @@ Status: **Planned** (P4).
 - **Procedural placeholders** (also usable as final sounds): heartbeat synthesiser whose rate follows tension and player HP, drone with random-walk pitch modulation, Shepard–Risset riser, filtered noise wind, whisper bursts panned around the listener.
 - **Captions** for non-speech sounds (direction and source) through the subtitle system.
 
-Status: **Partial**: the `AudioDirector` API, `AudioEventDefinition` with parameter bindings, the native backend and `default_bus_layout.tres` are **Built** (S4.2; code in `src/audio/`, logic in `AudioDirectorCore`, backends behind `AudioBackend`). The synthesised placeholders (heartbeat, drone, Shepard–Risset riser, wind, whispers) are **Built** (S4.3, `src/audio/synth/`; `SynthBed` follows the `SynthParams` director parameters, which the Dread Director will set). Planned: music layers (S4.4) and captions (S4.9).
+Status: **Partial**: the `AudioDirector` API, `AudioEventDefinition` with parameter bindings, the native backend and `default_bus_layout.tres` are **Built** (S4.2; code in `src/audio/`, logic in `AudioDirectorCore`, backends behind `AudioBackend`). The synthesised placeholders (heartbeat, drone, Shepard–Risset riser, wind, whispers) are **Built** (S4.3, `src/audio/synth/`; `SynthBed` follows the `SynthParams` director parameters, which the Dread Director will set). Captions are **Built** (S4.9): `CaptionQueue` and `CaptionView` in `src/ui/captions` take speech and sound captions with a source and a direction (from the 3D camera), honour the `captions/*` settings live, merge repeats and keep speech from being dropped; no system posts captions yet (the audio director and story steps will). Planned: music layers (S4.4).
 
 ### 10.3 Rendering
 
@@ -478,9 +478,9 @@ Status: **Partly built**: the retro look (S4.5: `psx_material.gdshader`, `PsxMat
 
 ### 10.4 Haptics
 
-Patterns per event (light tap, heavy thump, critical double hit, deflect crisp click, guard crackle), intensity scaled by damage, heartbeat rumble at low HP, started within 25–75 ms of the matching sound (B2). Uses `Input.start_joy_vibration`.
+Patterns per event (light tap, heavy thump, critical double hit, deflect crisp click, guard crackle), intensity scaled by damage, heartbeat rumble at low HP, started within 25–75 ms of the matching sound (B2). Uses `Input.start_joy_vibration`. `HapticPatterns` holds the patterns (also a climbing grip rumble and a colossus footstep by distance), `HapticPlayer` plays them and returns motor levels (pure logic, comfort settings applied), `HapticsDirector` listens to `EventBus.hit_resolved` and drives the pads.
 
-Status: **Planned** (P4).
+Status: **Built** (S4.8, reviewed); climbing and colossus footsteps still have to call it.
 
 ## 11. Story
 
