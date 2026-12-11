@@ -567,7 +567,7 @@ Status: **Partial**: debug overlay and hit-volume wireframes are Built (`DebugOv
 
 Settings groups: audio (bus volumes), display (resolution, retro scale), comfort (camera shake scale, distortion intensity per channel, flash reduction, photosensitivity mode, FOV), gameplay (boss vitals display, hold-or-toggle guard), captions (on, size, background), controls (remaps). Defaults favour comfort; the horror comes from content, not from punishing settings.
 
-Status: **Built** (service, defaults and persistence); menus later.
+Status: **Built** (service, defaults and persistence; S4.10 the menus): `SettingsMenu` in `src/ui/menus/` with tabs for audio, display, comfort, gameplay, captions and controls (remapping with swap rules in `RebindModel`), built from the schema so every setting has a row. Only the sandbox opens it (F10); the pause screen and title screen come with S6.5.
 
 ## 15. Tools
 

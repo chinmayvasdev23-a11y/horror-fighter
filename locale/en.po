@@ -134,3 +134,460 @@ msgstr "Skittering"
 
 msgid "CAPTION_SAMPLE_SOURCE"
 msgstr "Giant"
+
+# Settings menu (S4.10). Setting names are SETTING_<SECTION>_<NAME>, help lines SETTING_HELP_<SECTION>_<NAME>, options SETTING_OPT_<VALUE>.
+msgid "SETTINGS_TITLE"
+msgstr "Settings"
+
+msgid "SETTINGS_RESET_TAB"
+msgstr "Reset this tab"
+
+msgid "SETTINGS_CLOSE"
+msgstr "Close"
+
+msgid "SETTINGS_PREVIEW"
+msgstr "Caption preview"
+
+msgid "SETTING_ON"
+msgstr "On"
+
+msgid "SETTING_OFF"
+msgstr "Off"
+
+# a percentage
+msgid "SETTING_FMT_PERCENT"
+msgstr "%d%%"
+
+# degrees
+msgid "SETTING_FMT_DEGREES"
+msgstr "%d°"
+
+# a multiplier, such as 1.25×
+msgid "SETTING_FMT_MULTIPLIER"
+msgstr "%.2f×"
+
+msgid "SETTING_FMT_FPS"
+msgstr "%d fps"
+
+msgid "SETTING_FPS_UNLIMITED"
+msgstr "Unlimited"
+
+msgid "SETTINGS_TAB_AUDIO"
+msgstr "Audio"
+
+msgid "SETTINGS_TAB_DISPLAY"
+msgstr "Display"
+
+msgid "SETTINGS_TAB_COMFORT"
+msgstr "Comfort"
+
+msgid "SETTINGS_TAB_GAMEPLAY"
+msgstr "Gameplay"
+
+msgid "SETTINGS_TAB_CAPTIONS"
+msgstr "Captions"
+
+msgid "SETTINGS_TAB_CONTROLS"
+msgstr "Controls"
+
+msgid "SETTING_AUDIO_MASTER"
+msgstr "Master volume"
+
+msgid "SETTING_AUDIO_MUSIC"
+msgstr "Music"
+
+msgid "SETTING_AUDIO_SFX"
+msgstr "Sound effects"
+
+msgid "SETTING_AUDIO_VOICE"
+msgstr "Voices"
+
+msgid "SETTING_AUDIO_DREAD"
+msgstr "Dread sounds"
+
+msgid "SETTING_AUDIO_AMBIENCE"
+msgstr "Ambience"
+
+msgid "SETTING_AUDIO_UI"
+msgstr "Menu sounds"
+
+msgid "SETTING_DISPLAY_WINDOW_MODE"
+msgstr "Window mode"
+
+msgid "SETTING_DISPLAY_VSYNC"
+msgstr "Vertical sync"
+
+msgid "SETTING_DISPLAY_MAX_FPS"
+msgstr "Frame rate limit"
+
+msgid "SETTING_DISPLAY_RETRO_LOOK"
+msgstr "Retro look"
+
+msgid "SETTING_DISPLAY_RETRO_SCALE"
+msgstr "3D resolution"
+
+msgid "SETTING_DISPLAY_VERTEX_SNAP"
+msgstr "Vertex snapping"
+
+msgid "SETTING_DISPLAY_FOV"
+msgstr "Field of view"
+
+msgid "SETTING_COMFORT_CAMERA_SHAKE"
+msgstr "Camera shake"
+
+msgid "SETTING_COMFORT_DISTORTION"
+msgstr "Screen distortion"
+
+msgid "SETTING_COMFORT_WARP"
+msgstr "Warping"
+
+msgid "SETTING_COMFORT_CHROMATIC"
+msgstr "Colour fringing"
+
+msgid "SETTING_COMFORT_GHOSTING"
+msgstr "Ghosting"
+
+msgid "SETTING_COMFORT_VIGNETTE"
+msgstr "Vignette pulse"
+
+msgid "SETTING_COMFORT_GRAIN"
+msgstr "Film grain"
+
+msgid "SETTING_COMFORT_FOV_EFFECTS"
+msgstr "Field of view effects"
+
+msgid "SETTING_COMFORT_UNCANNY_MOTION"
+msgstr "Uncanny motion"
+
+msgid "SETTING_COMFORT_FLASH_REDUCTION"
+msgstr "Reduce flashes"
+
+msgid "SETTING_COMFORT_PHOTOSENSITIVITY_MODE"
+msgstr "Photosensitivity mode"
+
+msgid "SETTING_COMFORT_HAPTICS"
+msgstr "Controller vibration"
+
+msgid "SETTING_COMFORT_HEARTBEAT_HAPTICS"
+msgstr "Heartbeat vibration"
+
+msgid "SETTING_GAMEPLAY_BOSS_VITALS"
+msgstr "Boss health display"
+
+msgid "SETTING_GAMEPLAY_GUARD_MODE"
+msgstr "Guard"
+
+msgid "SETTING_GAMEPLAY_LOCK_ON_MODE"
+msgstr "Lock on"
+
+msgid "SETTING_GAMEPLAY_CAMERA_INVERT_X"
+msgstr "Invert camera horizontally"
+
+msgid "SETTING_GAMEPLAY_CAMERA_INVERT_Y"
+msgstr "Invert camera vertically"
+
+msgid "SETTING_GAMEPLAY_CAMERA_SENSITIVITY"
+msgstr "Stick camera speed"
+
+msgid "SETTING_GAMEPLAY_MOUSE_SENSITIVITY"
+msgstr "Mouse camera speed"
+
+msgid "SETTING_GAMEPLAY_SKIP_SEEN_CINEMATICS"
+msgstr "Skip cinematics already seen"
+
+msgid "SETTING_CAPTIONS_ENABLED"
+msgstr "Captions"
+
+msgid "SETTING_CAPTIONS_SOUND_CAPTIONS"
+msgstr "Sound captions"
+
+msgid "SETTING_CAPTIONS_SPEAKER_NAMES"
+msgstr "Speaker names"
+
+msgid "SETTING_CAPTIONS_SIZE"
+msgstr "Caption size"
+
+msgid "SETTING_CAPTIONS_BACKGROUND_OPACITY"
+msgstr "Caption background"
+
+msgid "SETTING_HELP_DISPLAY_RETRO_LOOK"
+msgstr "The chunky 1990s look: low resolution, wobbling corners, dithering. Off draws the 3D scene sharp."
+
+msgid "SETTING_HELP_DISPLAY_RETRO_SCALE"
+msgstr "How much of the window the 3D scene is drawn at. Lower is chunkier and lighter on the graphics card."
+
+msgid "SETTING_HELP_DISPLAY_VERTEX_SNAP"
+msgstr "How much corners wobble. Lower it if the wobble bothers your eyes."
+
+msgid "SETTING_HELP_COMFORT_DISTORTION"
+msgstr "Overall strength of the screen effects that rise with dread. The rows below set each effect on its own."
+
+msgid "SETTING_HELP_COMFORT_FOV_EFFECTS"
+msgstr "How much the view widens and narrows during hits and big moments."
+
+msgid "SETTING_HELP_COMFORT_UNCANNY_MOTION"
+msgstr "How strongly bodies twitch and stretch in unsettling ways. Attacks stay readable at any setting."
+
+msgid "SETTING_HELP_COMFORT_FLASH_REDUCTION"
+msgstr "Fewer and weaker screen flashes."
+
+msgid "SETTING_HELP_COMFORT_PHOTOSENSITIVITY_MODE"
+msgstr "The strictest limits on flashes and flickering, and no red flashes. Overrides Reduce flashes."
+
+msgid "SETTING_HELP_COMFORT_HEARTBEAT_HAPTICS"
+msgstr "A heartbeat in the controller when your health is low."
+
+msgid "SETTING_HELP_GAMEPLAY_BOSS_VITALS"
+msgstr "A bar on screen, a sign on the boss's body, or nothing."
+
+msgid "SETTING_HELP_GAMEPLAY_GUARD_MODE"
+msgstr "Hold: keep the button down to guard. Toggle: press once to start and again to stop."
+
+msgid "SETTING_HELP_GAMEPLAY_LOCK_ON_MODE"
+msgstr "Toggle: press to lock on and again to let go. Hold: locked on while the button is down."
+
+msgid "SETTING_HELP_GAMEPLAY_SKIP_SEEN_CINEMATICS"
+msgstr "Lets you skip a scene you have already watched."
+
+msgid "SETTING_HELP_CAPTIONS_SOUND_CAPTIONS"
+msgstr "Describes important sounds, with where they come from. Speech is always captioned while captions are on."
+
+msgid "SETTING_OPT_WINDOWED"
+msgstr "Windowed"
+
+msgid "SETTING_OPT_FULLSCREEN"
+msgstr "Fullscreen"
+
+msgid "SETTING_OPT_EXCLUSIVE_FULLSCREEN"
+msgstr "Exclusive fullscreen"
+
+msgid "SETTING_OPT_BAR"
+msgstr "Bar"
+
+msgid "SETTING_OPT_DIEGETIC"
+msgstr "On the boss"
+
+msgid "SETTING_OPT_HIDDEN"
+msgstr "Hidden"
+
+msgid "SETTING_OPT_HOLD"
+msgstr "Hold"
+
+msgid "SETTING_OPT_TOGGLE"
+msgstr "Toggle"
+
+msgid "CONTROLS_ACTION"
+msgstr "Action"
+
+msgid "CONTROLS_KEYBOARD"
+msgstr "Keyboard and mouse"
+
+msgid "CONTROLS_GAMEPAD"
+msgstr "Gamepad"
+
+msgid "CONTROLS_RESET_ACTION"
+msgstr "Reset"
+
+msgid "CONTROLS_PRESS_INPUT"
+msgstr "Press an input…"
+
+msgid "CONTROLS_HELP"
+msgstr "Select an input, then press the new key or button. Escape cancels."
+
+msgid "CONTROLS_RESET_DONE"
+msgstr "All controls are back to their defaults."
+
+# action, input
+msgid "CONTROLS_BOUND"
+msgstr "%s is now %s."
+
+# input, other action
+msgid "CONTROLS_TAKEN"
+msgstr "%s moved here from %s."
+
+# action, other action
+msgid "CONTROLS_SWAPPED"
+msgstr "%s and %s swapped inputs."
+
+# input, other action
+msgid "CONTROLS_REFUSED"
+msgstr "%s is the only input of %s, so it stays there."
+
+# action
+msgid "CONTROLS_ACTION_RESET"
+msgstr "%s is back to its default."
+
+msgid "ACTION_MOVE_LEFT"
+msgstr "Move left"
+
+msgid "ACTION_MOVE_RIGHT"
+msgstr "Move right"
+
+msgid "ACTION_MOVE_FORWARD"
+msgstr "Move forward"
+
+msgid "ACTION_MOVE_BACK"
+msgstr "Move back"
+
+msgid "ACTION_CAMERA_LEFT"
+msgstr "Camera left"
+
+msgid "ACTION_CAMERA_RIGHT"
+msgstr "Camera right"
+
+msgid "ACTION_CAMERA_UP"
+msgstr "Camera up"
+
+msgid "ACTION_CAMERA_DOWN"
+msgstr "Camera down"
+
+msgid "ACTION_ATTACK_LIGHT"
+msgstr "Light attack"
+
+msgid "ACTION_ATTACK_HEAVY"
+msgstr "Heavy attack"
+
+msgid "ACTION_GUARD"
+msgstr "Guard and deflect"
+
+msgid "ACTION_DODGE"
+msgstr "Dodge"
+
+msgid "ACTION_SPRINT"
+msgstr "Sprint"
+
+msgid "ACTION_JUMP"
+msgstr "Jump"
+
+msgid "ACTION_HEAL"
+msgstr "Heal"
+
+msgid "ACTION_SPECIAL"
+msgstr "Special"
+
+msgid "ACTION_LOCK_ON"
+msgstr "Lock on"
+
+msgid "ACTION_LOCK_SWITCH_LEFT"
+msgstr "Switch target left"
+
+msgid "ACTION_LOCK_SWITCH_RIGHT"
+msgstr "Switch target right"
+
+msgid "ACTION_INTERACT"
+msgstr "Interact"
+
+msgid "ACTION_PAUSE"
+msgstr "Pause and menu"
+
+msgid "ACTION_SKIP"
+msgstr "Skip scene"
+
+msgid "INPUT_PAD_A"
+msgstr "A"
+
+msgid "INPUT_PAD_B"
+msgstr "B"
+
+msgid "INPUT_PAD_X"
+msgstr "X"
+
+msgid "INPUT_PAD_Y"
+msgstr "Y"
+
+msgid "INPUT_PAD_BACK"
+msgstr "Back"
+
+msgid "INPUT_PAD_START"
+msgstr "Start"
+
+msgid "INPUT_PAD_LEFT_STICK"
+msgstr "Left stick click"
+
+msgid "INPUT_PAD_RIGHT_STICK"
+msgstr "Right stick click"
+
+msgid "INPUT_PAD_LB"
+msgstr "LB"
+
+msgid "INPUT_PAD_RB"
+msgstr "RB"
+
+msgid "INPUT_PAD_DPAD_UP"
+msgstr "D-pad up"
+
+msgid "INPUT_PAD_DPAD_DOWN"
+msgstr "D-pad down"
+
+msgid "INPUT_PAD_DPAD_LEFT"
+msgstr "D-pad left"
+
+msgid "INPUT_PAD_DPAD_RIGHT"
+msgstr "D-pad right"
+
+msgid "INPUT_PAD_LEFT_STICK_LEFT"
+msgstr "Left stick left"
+
+msgid "INPUT_PAD_LEFT_STICK_RIGHT"
+msgstr "Left stick right"
+
+msgid "INPUT_PAD_LEFT_STICK_UP"
+msgstr "Left stick up"
+
+msgid "INPUT_PAD_LEFT_STICK_DOWN"
+msgstr "Left stick down"
+
+msgid "INPUT_PAD_RIGHT_STICK_LEFT"
+msgstr "Right stick left"
+
+msgid "INPUT_PAD_RIGHT_STICK_RIGHT"
+msgstr "Right stick right"
+
+msgid "INPUT_PAD_RIGHT_STICK_UP"
+msgstr "Right stick up"
+
+msgid "INPUT_PAD_RIGHT_STICK_DOWN"
+msgstr "Right stick down"
+
+msgid "INPUT_PAD_LT"
+msgstr "LT"
+
+msgid "INPUT_PAD_RT"
+msgstr "RT"
+
+msgid "INPUT_MOUSE_LEFT"
+msgstr "Left click"
+
+msgid "INPUT_MOUSE_RIGHT"
+msgstr "Right click"
+
+msgid "INPUT_MOUSE_MIDDLE"
+msgstr "Middle click"
+
+msgid "INPUT_MOUSE_WHEEL_UP"
+msgstr "Wheel up"
+
+msgid "INPUT_MOUSE_WHEEL_DOWN"
+msgstr "Wheel down"
+
+msgid "INPUT_MOUSE_BACK"
+msgstr "Mouse back"
+
+msgid "INPUT_MOUSE_FORWARD"
+msgstr "Mouse forward"
+
+msgid "INPUT_UNKNOWN"
+msgstr "Unknown"
+
+msgid "INPUT_UNBOUND"
+msgstr "Not set"
+
+msgid "INPUT_MOUSE_NUMBERED"
+msgstr "Mouse button %d"
+
+msgid "INPUT_PAD_NUMBERED"
+msgstr "Pad button %d"
+
+msgid "INPUT_PAD_AXIS_NUMBERED"
+msgstr "Pad axis %d"
+
