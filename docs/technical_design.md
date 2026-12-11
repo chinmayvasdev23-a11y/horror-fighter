@@ -359,7 +359,7 @@ Status: **Built**.
 - **Arena scene**: floor, bounds, lighting and environment, spawn markers, combat anchor markers, swap groups, collectible slots.
 - **Sandbox** (`scenes/sandbox/sandbox_arena.tscn`, P1b): player versus a training dummy with debug overlays; the first thing to run locally.
 
-Status: **Partial**: `CombatActor` (body adapter), `CombatWorld` (steps the simulation each physics tick, broadcasts results, ray-cast line of sight), `PlayerInputDriver` (devices and lock-on) and the code-built sandbox are Built. Player and boss scenes with rigs arrive with P2-P3.
+Status: **Partial**: `CombatActor` (body adapter), `CombatWorld` (steps the simulation each physics tick, broadcasts results, ray-cast line of sight), `PlayerInputDriver` (devices and lock-on) and the code-built sandbox are Built. The five placeholder fights can be played with the keyboard or a pad from `scenes/sandbox/fight_select.tscn` (`FightSelect`, S3.F4; F4 in the sandbox). Player and boss scenes with rigs arrive with P2-P3.
 
 ## 8. Animation
 
