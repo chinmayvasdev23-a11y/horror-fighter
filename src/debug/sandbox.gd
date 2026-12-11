@@ -33,6 +33,8 @@ const BODY_CYCLE := [
 	[BossDefinition.BodyType.COLOSSUS, 30.0, 0],
 	[BossDefinition.BodyType.COLOSSUS, 30.0, 14],
 ]
+# F4 opens the playable placeholder fights (S3.F4).
+const FIGHT_SELECT_SCENE: String = "res://scenes/sandbox/fight_select.tscn"
 const DUMMY_COLOR: Color = Color(0.45, 0.08, 0.1)
 
 @export var dummy_first_delay: float = 1.0
@@ -120,6 +122,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			spawn_dummy((body_index + 1) % BODY_CYCLE.size())
 		elif key.physical_keycode == KEY_F3:
 			start_crawl()
+		elif key.physical_keycode == KEY_F4:
+			get_tree().change_scene_to_file.call_deferred(FIGHT_SELECT_SCENE)
 
 
 func _process(delta: float) -> void:
@@ -530,7 +534,7 @@ func _build_hint() -> void:
 	layer.name = "Hint"
 	layer.layer = 40
 	var label: Label = Label.new()
-	label.text = "Click to capture the mouse, Esc to release.\nMove WASD / left stick. Light LMB / RB. Heavy F / RT. Deflect (tap) and guard (hold) RMB / LB.\nDodge Space / B. Heal R / X. Special Q / Y (needs a full meter). Lock on Tab / middle mouse / R3.\nF2 next dummy body. F3 dummy crawls up the alcove wall (long-limbed body). F5 reset."
+	label.text = "Click to capture the mouse, Esc to release.\nMove WASD / left stick. Light LMB / RB. Heavy F / RT. Deflect (tap) and guard (hold) RMB / LB.\nDodge Space / B. Heal R / X. Special Q / Y (needs a full meter). Lock on Tab / middle mouse / R3.\nF2 next dummy body. F3 dummy crawls up the alcove wall (long-limbed body). F4 boss fights (M3). F5 reset."
 	label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var settings: LabelSettings = LabelSettings.new()
