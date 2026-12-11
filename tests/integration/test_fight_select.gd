@@ -61,3 +61,36 @@ func test_retry_replaces_the_stage_and_the_list_ends_it() -> void:
 	assert_null(select.stage)
 	await tree.process_frame
 	assert_eq(tree.get_nodes_in_group(CombatWorld.GROUP).size(), 0, "no CombatWorld is left behind")
+
+
+func test_back_during_a_load_leaves_the_list_usable() -> void:
+	# Not awaited: the list is closed while the duelist loads.
+	select.start_fight(0)
+	assert_true(select.stage != null, "the first fight started loading")
+	select.show_menu()
+	assert_null(select.stage)
+	var problems: PackedStringArray = await select.start_fight(1)
+	assert_empty(problems, "a new fight loads after a cut-short one")
+	assert_eq(select.current, 1)
+	assert_not_null(select.presenter.encounter)
+
+
+func test_debug_slow_motion_does_not_follow_into_the_fights() -> void:
+	TimeService.request(&"debug_slow", 0.25, TimeService.PRIORITY_DEBUG)
+	assert_almost(TimeService.current_scale(), 0.25, 0.001)
+	var scene: PackedScene = load("res://scenes/sandbox/fight_select.tscn")
+	var second: FightSelect = scene.instantiate() as FightSelect
+	tree.root.add_child(second)
+	assert_almost(TimeService.current_scale(), 1.0, 0.001, "FightSelect drops the sandbox's slow motion")
+	tree.root.remove_child(second)
+	second.queue_free()
+
+
+func test_the_overlay_releases_its_slow_motion_when_it_leaves() -> void:
+	var overlay: DebugOverlay = DebugOverlay.new()
+	tree.root.add_child(overlay)
+	overlay.set("_slow", true)
+	TimeService.request(&"debug_slow", 0.25, TimeService.PRIORITY_DEBUG)
+	tree.root.remove_child(overlay)
+	overlay.queue_free()
+	assert_almost(TimeService.current_scale(), 1.0, 0.001)

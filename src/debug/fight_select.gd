@@ -45,6 +45,8 @@ var _loading: bool = false
 
 
 func _ready() -> void:
+	# The sandbox's F2 slow motion must not carry into the fights.
+	TimeService.release(&"debug_slow")
 	_build_menu()
 	_build_overlay()
 	show_menu()
@@ -57,6 +59,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not (event as InputEventKey).pressed or (event as InputEventKey).echo:
 		return
 	var key: InputEventKey = event
+	# A fight is loading behind the black cover: retry and back wait for it,
+	# since freeing the stage mid-load would leave start_fight waiting forever.
+	if _loading and key.physical_keycode != KEY_ESCAPE:
+		return
 	if key.physical_keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif key.physical_keycode == KEY_F5 and current >= 0:
@@ -86,9 +92,9 @@ func show_menu() -> void:
 func start_fight(index: int) -> PackedStringArray:
 	if _loading or index < 0 or index >= LABELS.size():
 		return PackedStringArray(["no such fight, or one is loading"])
-	_loading = true
 	attempts = attempts + 1 if index == current else 0
 	_close_stage()
+	_loading = true
 	current = index
 	result = &""
 	_menu.visible = false
@@ -122,9 +128,16 @@ func start_fight(index: int) -> PackedStringArray:
 	driver.actor_path = player.get_path()
 	driver.camera_rig_path = rig.get_path()
 	stage.add_child(driver)
+	var built: Node3D = stage
 	await get_tree().process_frame
+	# Closed meanwhile (show_menu or another fight from code): that call owns
+	# the flags now.
+	if stage != built:
+		return PackedStringArray(["the fight was closed while it loaded"])
 	rig.camera.make_current()
 	var problems: PackedStringArray = await presenter.load_encounter(definition, PlaceholderBosses.roster(), world, player)
+	if stage != built:
+		return PackedStringArray(["the fight was closed while it loaded"])
 	_loading = false
 	if not problems.is_empty():
 		push_error("FightSelect: fight %d did not load: %s" % [index, str(problems)])
@@ -145,6 +158,8 @@ func _on_ended(outcome: StringName) -> void:
 # The stage leaves the tree before it is freed, so its CombatWorld and actors
 # unregister before the next fight's register (AGENTS.md).
 func _close_stage() -> void:
+	# A load cut short this way never returns from the presenter: start again.
+	_loading = false
 	if stage != null and is_instance_valid(stage):
 		remove_child(stage)
 		stage.queue_free()

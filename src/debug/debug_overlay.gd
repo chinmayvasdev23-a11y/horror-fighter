@@ -26,6 +26,14 @@ func _ready() -> void:
 	add_child(_label)
 
 
+# Leaving the scene (F4 to the fight list) must not take the debug slow
+# motion along: nothing outside the overlay can turn it off.
+func _exit_tree() -> void:
+	if _slow:
+		_slow = false
+		TimeService.release(&"debug_slow")
+
+
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed(InputActions.DEBUG_OVERLAY):
 		visible = not visible
