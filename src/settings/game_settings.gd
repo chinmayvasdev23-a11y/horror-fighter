@@ -17,6 +17,8 @@ const SPEC := {
 	"display/vsync": {"type": TYPE_BOOL, "default": true},
 	"display/max_fps": {"type": TYPE_INT, "default": 0, "min": 0, "max": 360},
 	"display/retro_scale": {"type": TYPE_FLOAT, "default": 0.5, "min": 0.2, "max": 1.0},
+	"display/retro_look": {"type": TYPE_BOOL, "default": true},
+	"display/vertex_snap": {"type": TYPE_FLOAT, "default": 1.0, "min": 0.0, "max": 1.0},
 	"display/fov": {"type": TYPE_FLOAT, "default": 70.0, "min": 55.0, "max": 100.0},
 	"comfort/camera_shake": {"type": TYPE_FLOAT, "default": 1.0, "min": 0.0, "max": 1.0},
 	"comfort/distortion": {"type": TYPE_FLOAT, "default": 1.0, "min": 0.0, "max": 1.0},
