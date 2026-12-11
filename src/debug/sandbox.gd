@@ -46,6 +46,7 @@ var dummy_body: CharacterBody3D
 var player_actor: CombatActor
 var dummy_actor: CombatActor
 var rig: CameraRig
+var haptics: HapticsDirector
 var hud: CombatHud
 var dummy_material: StandardMaterial3D
 var crawl_path: Path3D
@@ -102,6 +103,10 @@ func _ready() -> void:
 	crawler = SurfaceCrawlerDriver.new()
 	crawler.name = "SurfaceCrawler"
 	add_child(crawler)
+	haptics = HapticsDirector.new()
+	haptics.name = "Haptics"
+	add_child(haptics)
+	haptics.bind_health(player_actor.combatant().health)
 	crawler.landed.connect(_on_crawler_landed)
 	crawler.finished.connect(_on_crawler_finished)
 	if show_hint:
@@ -299,7 +304,7 @@ func reset_fighters() -> void:
 
 
 func _on_hit(r: HitResult) -> void:
-	# Feel: camera trauma and rumble when the player is involved (D-16).
+	# Feel: camera trauma when the player is involved (D-16).
 	if r.attacker_id != &"player" and r.defender_id != &"player":
 		return
 	var reaction: HitFeel.Reaction = r.reaction as HitFeel.Reaction
@@ -307,10 +312,6 @@ func _on_hit(r: HitResult) -> void:
 		reaction = HitFeel.Reaction.LIGHT
 	if r.landed() or r.blocked():
 		rig.add_trauma(HitFeel.trauma_for(reaction) * (1.0 if r.defender_id == &"player" else 0.5))
-		var rumble: Vector2 = HitFeel.rumble_for(reaction)
-		var strength: float = SettingsService.get_float("comfort/haptics")
-		for pad: int in Input.get_connected_joypads():
-			Input.start_joy_vibration(pad, rumble.x * strength, rumble.y * strength, 0.15)
 	if r.outcome == HitResult.Outcome.KILLED:
 		rig.punch_fov(6.0)
 
