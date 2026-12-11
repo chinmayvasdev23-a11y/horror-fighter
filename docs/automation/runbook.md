@@ -5,7 +5,7 @@ How the scheduled runs build this project. Every run starts in a fresh Claude wo
 ## The owner's choices (4–5 Dec 2026)
 
 - Builder and reviewer every hour (since 5 Dec 2026; every 4 hours before); models follow the build plan (builder Sonnet, reviewer Opus, Godot watch Sonnet).
-- **The owner merges, in batches when free.** Claude's safety checks do not let an AI merge pull requests (tried 4–5 Dec 2026, into `main` and into a side branch). So builders open pull requests into `main`, the reviewer approves good ones with the `ready-to-merge` label, and the owner merges them when free. The owner merges at least once or twice a day, so the builder keeps going until 8 step pull requests are unmerged.
+- **The reviewer merges (owner's decision, 11 Dec 2026: "Let's let Opus merge").** Builders open pull requests into `main`; the reviewer approves good ones with the `ready-to-merge` label and merges those it approved in an earlier run, in order, once the static check and tests pass on the merge result (see "Reviewer merges" below). Earlier (4–5 Dec 2026) Claude's safety checks refused AI merges into `main` and into a side branch: if the merge call is refused, the reviewer leaves the label, posts the refusal once on issue #1, and the owner merges by hand. The builder keeps going until 8 step pull requests are unmerged.
 - **The owner plays three milestones:** M3 (boss fights), M5 (a full run) and M7 (the final pass). M4 and M6 are checked by the reviewer from tests, screenshots, bot fights and their numbers.
 - **Milestones do not block.** Building carries on into the next stage while a milestone waits for the owner. What the owner reports becomes fix steps that go before anything else.
 - **Bot playtests.** A scripted player fights the placeholder bosses while frames are captured (step S3.16); the reviewer watches the sheets and checks the numbers.
@@ -35,7 +35,7 @@ GraphQL is blocked; use the REST API through `gh api`:
 - Open one (after pushing the branch): `gh api repos/chinmayvasdev23-a11y/horror-fighter/pulls -f title='S3.1 Move scorer' -f head='step/S3.1-move-scorer' -f base='main' -f body='...'`
 - Comment: `gh api repos/chinmayvasdev23-a11y/horror-fighter/issues/<n>/comments -f body='...'`
 - Approve: `gh api repos/chinmayvasdev23-a11y/horror-fighter/issues/<n>/labels -f "labels[]=ready-to-merge"`.
-- Never call the merge endpoint: Claude is not allowed to merge, and the owner merges.
+- Only the reviewer calls the merge endpoint, and only as described in "Reviewer merges"; builders never do.
 - Push with `git -c push.negotiate=true push -u origin <branch>`.
 
 Commits end with the attribution lines the session gives you.
@@ -74,6 +74,16 @@ One step per run. If tests cannot be made to pass, still open the pull request, 
 6. Keep `docs/plan/build_plan.md` and the project brief's status current. The Claude Project syncs this repository, so the repository is the copy that counts.
 7. Post a summary on issue #1: approved, sent back, built, and what is next. Start it with "To merge, in this order: #a, #b, ..." (oldest first; the order that avoids conflicts), so the owner can merge a batch in one sitting.
 
+## Reviewer merges
+
+Added 11 Dec 2026 on the owner's decision.
+
+1. Merge only a pull request that has `ready-to-merge` from an earlier run (never one the run changed or first approved), is not a draft, and passes the static check and full test suite on the current merge result.
+2. Oldest first. After each merge, merge `main` into the next branch if it is behind, push, re-run the checks, then merge. A conflict or failure removes the label.
+3. Plain merge commit: `gh api -X PUT repos/chinmayvasdev23-a11y/horror-fighter/pulls/<n>/merge -f merge_method=merge`.
+4. If a merge is refused or blocked, do not look for another way round: no push to `main`, no local merge, no side branch, no repeated attempts. Keep the label, post the refusal text once on issue #1, and leave the merge to the owner.
+5. The owner still plays M3, M5 and M7 and alone sets them to `passed`.
+
 ## Godot watch
 
 1. Search for, since the last watch comment on issue #1:
@@ -100,7 +110,7 @@ Gates never stop the builder: the next stage starts as soon as the current one i
 
 ## Never
 
-- Force-push, rewrite history, commit to `main`, or merge any pull request (the owner merges).
+- Force-push, rewrite history, commit to `main`, or merge a pull request in any way other than the reviewer's merge call described in "Reviewer merges". The builder and the Godot watch never merge.
 - Approve a pull request whose tests fail, or one this run changed.
 - Set M3, M5 or M7 to `passed`, or change these roles and schedules.
 - Delete branches.
