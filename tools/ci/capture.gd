@@ -1888,16 +1888,9 @@ func _scenario_retro() -> void:
 
 
 
-# Distortion stack and telegraph overlay (S4.6): the same three figures and a
-# checkered floor, then the full-screen distortion at several settings. Shots:
-# every channel off; each channel on its own at full (chromatic, warp,
-# vignette, desaturation, grain with scan lines); the whole stack at once; the
-# same with a telegraph open (warp drops to 20 %); the telegraph highlights
-# (a ring, a heavy double ring, a perilous sigil) drawn above the distortion;
-# and the photosensitivity level.
-func _scenario_distortion() -> void:
-	var stage: Node3D = Node3D.new()
-	add_child(stage)
+# The stage the distortion and dread scenarios share: a dark sky, a sun, a
+# checkered retro floor and three figures (grey, red, blue).
+func _build_feel_stage(stage: Node3D) -> void:
 	stage.add_child(_sky(Color(0.05, 0.06, 0.09), false))
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50.0, -30.0, 0.0)
@@ -1918,6 +1911,19 @@ func _scenario_distortion() -> void:
 		rig.position = Vector3(float(entry[0]), 0.0, 0.0)
 		stage.add_child(rig)
 		PsxMaterial.apply_to_tree(rig, PsxMaterial.create(entry[1] as Color))
+
+
+# Distortion stack and telegraph overlay (S4.6): the same three figures and a
+# checkered floor, then the full-screen distortion at several settings. Shots:
+# every channel off; each channel on its own at full (chromatic, warp,
+# vignette, desaturation, grain with scan lines); the whole stack at once; the
+# same with a telegraph open (warp drops to 20 %); the telegraph highlights
+# (a ring, a heavy double ring, a perilous sigil) drawn above the distortion;
+# and the photosensitivity level.
+func _scenario_distortion() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	_build_feel_stage(stage)
 	var camera: Camera3D = look_from(stage, Vector3(0.0, 2.2, 8.0), Vector3(0.0, 1.5, 0.0))
 	var stack: DistortionStack = DistortionStack.new()
 	add_child(stack)
@@ -1984,6 +1990,69 @@ func _scenario_distortion() -> void:
 	await shot("photosensitivity")
 	stack.queue_free()
 	overlay.queue_free()
+	camera.queue_free()
+	await close(stage)
+
+
+# Dread Director (S4.1): the distortion stage driven by a DreadDirector from
+# bus events instead of fixed channels, with the default profile. Shots: the
+# calm start (phase 1 baseline); after three hits on the player; after two
+# boss specials; the same with a boss telegraph open (warp drops to 20 %);
+# phase 2 (the change peaks at 1.0 and starts the refractory period) 4 s on;
+# and 20 s later, back near the phase 2 baseline. Each label carries the tension.
+func _scenario_dread() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	_build_feel_stage(stage)
+	var camera: Camera3D = look_from(stage, Vector3(0.0, 2.2, 8.0), Vector3(0.0, 1.5, 0.0))
+	var stack: DistortionStack = DistortionStack.new()
+	add_child(stack)
+	var director: DreadDirector = DreadDirector.new()
+	add_child(director)
+	director.distortion_stack = stack
+	# Held still: time is advanced by hand.
+	stack.set_process(false)
+	director.set_process(false)
+	director.start_for(&"")
+	var settle: Callable = func(seconds: float) -> void:
+		for i: int in int(seconds * 60.0):
+			director.step(1.0 / 60.0)
+			stack.step(1.0 / 60.0)
+	var label: Callable = func(name_: String) -> String:
+		return "%s_t%02d" % [name_, int(round(director.core.tension * 100.0))]
+	await frames(3)
+	settle.call(0.5)
+	await frames(2)
+	await shot(label.call("calm"))
+	for n: int in 3:
+		var r: HitResult = HitResult.new()
+		r.attacker_id = &"boss"
+		r.defender_id = director.player_id
+		r.outcome = HitResult.Outcome.HIT
+		r.hp_damage = 12.0
+		EventBus.hit_resolved.emit(r)
+		settle.call(0.3)
+	await frames(2)
+	await shot(label.call("three_hits"))
+	EventBus.special_confirmed.emit(&"boss", &"special")
+	EventBus.special_confirmed.emit(&"boss", &"special")
+	settle.call(0.5)
+	await frames(2)
+	await shot(label.call("two_specials"))
+	EventBus.telegraph_started.emit(&"boss", {"strength": 1.0, "lead_time": 2.0})
+	settle.call(0.5)
+	await frames(2)
+	await shot(label.call("telegraph_open"))
+	settle.call(2.0)
+	EventBus.boss_phase_changed.emit(&"boss", 1)
+	settle.call(4.0)
+	await frames(2)
+	await shot(label.call("phase2_4s"))
+	settle.call(20.0)
+	await frames(2)
+	await shot(label.call("phase2_24s"))
+	director.queue_free()
+	stack.queue_free()
 	camera.queue_free()
 	await close(stage)
 
