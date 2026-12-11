@@ -1755,4 +1755,3 @@ func _aim_wide(cam: Camera3D, presenter: EncounterPresenter, player: CombatActor
 func roster_height(roster: Dictionary, definition: EncounterDefinition, key: StringName) -> float:
 	var boss: BossDefinition = roster[definition.actor(key).boss_id]
 	return boss.height
-
