@@ -43,7 +43,7 @@ The code is layered. Lower layers never call upper layers; upper layers listen t
 | `SettingsService` | Loads, saves and exposes settings, including comfort and accessibility values | Built |
 | `SaveService` | Profile and run saves: JSON, versioned, migrated, written atomically | Built |
 | `RunService` | Owns the current run: playthrough index, run length, defeated bosses, seed | Planned (P5) |
-| `AudioDirector` | Audio events, parameters and states over a swappable backend | Built (S4.2); sounds come with S4.3 |
+| `AudioDirector` | Audio events, parameters and states over a swappable backend | Built (S4.2); synthesised placeholders built (S4.3, in review) |
 | `DreadDirector` | Tension model that drives sound, image, camera, UI and animation distortion | Planned (P4) |
 | `ProgressionService` | Hidden power, achievements, collectibles, rewards | Planned (P6) |
 
@@ -465,7 +465,7 @@ Status: **Planned** (P4).
 - **Procedural placeholders** (also usable as final sounds): heartbeat synthesiser whose rate follows tension and player HP, drone with random-walk pitch modulation, Shepard–Risset riser, filtered noise wind, whisper bursts panned around the listener.
 - **Captions** for non-speech sounds (direction and source) through the subtitle system.
 
-Status: **Partial**: the `AudioDirector` API, `AudioEventDefinition` with parameter bindings, the native backend and `default_bus_layout.tres` are **Built** (S4.2; code in `src/audio/`, logic in `AudioDirectorCore`, backends behind `AudioBackend`). Planned: the synthesised placeholders (S4.3), music layers (S4.4) and captions (S4.9).
+Status: **Partial**: the `AudioDirector` API, `AudioEventDefinition` with parameter bindings, the native backend and `default_bus_layout.tres` are **Built** (S4.2; code in `src/audio/`, logic in `AudioDirectorCore`, backends behind `AudioBackend`). The synthesised placeholders (heartbeat, drone, Shepard–Risset riser, wind, whispers) are **Built** (S4.3, `src/audio/synth/`; `SynthBed` follows the `SynthParams` director parameters, which the Dread Director will set). Planned: music layers (S4.4) and captions (S4.9).
 
 ### 10.3 Rendering
 
