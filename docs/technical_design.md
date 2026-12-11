@@ -480,7 +480,7 @@ Status: **Partly built**: the retro look (S4.5: `psx_material.gdshader`, `PsxMat
 
 Patterns per event (light tap, heavy thump, critical double hit, deflect crisp click, guard crackle), intensity scaled by damage, heartbeat rumble at low HP, started within 25–75 ms of the matching sound (B2). Uses `Input.start_joy_vibration`. `HapticPatterns` holds the patterns (also a climbing grip rumble and a colossus footstep by distance), `HapticPlayer` plays them and returns motor levels (pure logic, comfort settings applied), `HapticsDirector` listens to `EventBus.hit_resolved` and drives the pads.
 
-Status: **Built** (S4.8, waiting for review); climbing and colossus footsteps still have to call it.
+Status: **Built** (S4.8, reviewed); climbing and colossus footsteps still have to call it.
 
 ## 11. Story
 
