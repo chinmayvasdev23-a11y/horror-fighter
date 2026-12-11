@@ -470,7 +470,7 @@ Caps flash rate and large luminance changes; photosensitivity mode lowers them f
 **S4.8 Haptics** · Haiku
 Rumble patterns per hit tier and the low-HP heartbeat; obeys `comfort/haptics`. **(v2)** Plus a grip rumble while climbing and a colossus footstep pattern by distance.
 
-**S4.9 Captions** · Haiku · Built, waiting for review (11 Dec 2026, built by a Sonnet builder)
+**S4.9 Captions** · Haiku · Done (11 Dec 2026, reviewed; built by a Sonnet builder)
 Caption queue for speech and non-speech sounds (direction and source), honouring the caption settings.
 - As built: `CaptionQueue` (`src/ui/captions`, pure logic, takes the `GameSettings` to read) with `CaptionLine`, and `CaptionView` (a `CanvasLayer` on layer 25, bottom centre, three lines at most, 640 px wide so it clears the player panel). Honours `captions/enabled`, `sound_captions`, `speaker_names`, `size` (font scale) and `background_opacity`, live. Directions (ahead, behind, left, right, above, below, close) come from `CaptionQueue.direction_of(listener_pos, listener_forward, source_pos)`; `CaptionView.post_sound_at()` uses the current 3D camera. A sound posted again while it shows renews the line and counts (`×2`); a new sound replaces the oldest sound when full, or is dropped if only speech shows; speech is never dropped, it waits (up to 8) and shows in order. Reading time is 1.5 s plus 0.06 s per character, at most 7 s, or the caller's own.
 - Nothing posts captions yet. The audio director (S4.2, not merged when this was built) and the story steps (stage 5) call `post_sound`, `post_sound_at` and `post_speech`; the wiring is theirs. Sample keys `CAPTION_SAMPLE_*` in `locale/en.po` are for the capture and the tests.
