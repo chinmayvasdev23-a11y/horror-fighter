@@ -474,7 +474,7 @@ Status: **Partial**: the `AudioDirector` API, `AudioEventDefinition` with parame
 - **Telegraph overlay**: glints, trails and unblockable sigils render in a layer above the distortion stack.
 - **Flash limiter**: no more than 3 flashes per second, a cap on large luminance changes and on saturated-red flashes; a photosensitivity mode lowers every flash further (A6 and C17 to refine). `FlashLimiter.request()` gates each requested flash (levels NORMAL, REDUCED, PHOTOSENSITIVE from the comfort settings); `FlashMonitor` measures drawn luminance against the W3C flash rule.
 
-Status: **Partly built**: the retro look (S4.5: `psx_material.gdshader`, `PsxMaterial`, `RenderSettings`, `GlowDriver`) and the flash limiter and monitor (S4.7) are Done. The distortion stack and telegraph overlay are S4.6 (planned).
+Status: **Partly built**: the retro look (S4.5: `psx_material.gdshader`, `PsxMaterial`, `RenderSettings`, `GlowDriver`) and the flash limiter and monitor (S4.7) are Done. The distortion stack and telegraph overlay are **Built** (S4.6, waiting for review): `DistortionStack` with `distortion.gdshader` (layer 10), `DistortionMixer` (comfort scales and the 20% warp and ghosting mask while a telegraph is open), `DistortionParams`, and `TelegraphOverlay` (layer 15, glow moves only). Ghosting is carried but not drawn (needs the feedback buffer), and the Dread Director (S4.1) still has to fill the channels.
 
 ### 10.4 Haptics
 
