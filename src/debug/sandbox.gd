@@ -47,6 +47,8 @@ var player_actor: CombatActor
 var dummy_actor: CombatActor
 var rig: CameraRig
 var haptics: HapticsDirector
+# F10 opens the settings menu (S4.10); it pauses the game while open.
+var settings_menu: SettingsMenu
 var hud: CombatHud
 var dummy_material: StandardMaterial3D
 var crawl_path: Path3D
@@ -107,6 +109,9 @@ func _ready() -> void:
 	haptics.name = "Haptics"
 	add_child(haptics)
 	haptics.bind_health(player_actor.combatant().health)
+	settings_menu = SettingsMenu.new()
+	settings_menu.name = "SettingsMenu"
+	add_child(settings_menu)
 	crawler.landed.connect(_on_crawler_landed)
 	crawler.finished.connect(_on_crawler_finished)
 	if show_hint:
@@ -129,6 +134,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			start_crawl()
 		elif key.physical_keycode == KEY_F4:
 			get_tree().change_scene_to_file.call_deferred(FIGHT_SELECT_SCENE)
+		elif key.physical_keycode == KEY_F10:
+			settings_menu.toggle()
 
 
 func _process(delta: float) -> void:
@@ -535,7 +542,7 @@ func _build_hint() -> void:
 	layer.name = "Hint"
 	layer.layer = 40
 	var label: Label = Label.new()
-	label.text = "Click to capture the mouse, Esc to release.\nMove WASD / left stick. Light LMB / RB. Heavy F / RT. Deflect (tap) and guard (hold) RMB / LB.\nDodge Space / B. Heal R / X. Special Q / Y (needs a full meter). Lock on Tab / middle mouse / R3.\nF2 next dummy body. F3 dummy crawls up the alcove wall (long-limbed body). F4 boss fights (M3). F5 reset."
+	label.text = "Click to capture the mouse, Esc to release.\nMove WASD / left stick. Light LMB / RB. Heavy F / RT. Deflect (tap) and guard (hold) RMB / LB.\nDodge Space / B. Heal R / X. Special Q / Y (needs a full meter). Lock on Tab / middle mouse / R3.\nF2 next dummy body. F3 dummy crawls up the alcove wall (long-limbed body). F4 boss fights (M3). F5 reset. F10 settings."
 	label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var settings: LabelSettings = LabelSettings.new()
