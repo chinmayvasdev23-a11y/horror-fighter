@@ -455,7 +455,7 @@ Status: **Partial**: orbit, lock-on scoring and cycling (`LockOnSelector`), sphe
 - **Outputs**: a `DreadParams` set of channels: audio (drone gain, modulation depth, heartbeat rate, whisper density, music intensity), image (chromatic aberration, warp, vignette pulse, desaturation, grain, ghosting), camera (FOV breathing, roll drift), animation (uncanny intensity), UI (glitch). Each channel = profile curve(T) × the player's comfort scale for that channel × the fairness mask.
 - **Fairness mask**: during a telegraph (from `telegraph_started` until the first active frame) warp, ghosting and double vision drop to 20% and no fake telegraph audio plays; telegraph highlights draw above the distortion layer (A3, A4 two-stage readability).
 
-Status: **Planned** (P4).
+Status: **Built** (S4.1, reviewed): `DreadProfile` (`src/data/dread/`, baselines per phase, impulses, refractory, channel gains and curves, `validate()`), `DreadDirectorCore` (tension model, channels, comfort and telegraph mask for non-image channels, D-44) and the `DreadDirector` node (`src/presentation/dread/`: listens to `EventBus`, polls bound health pools, sets the `SynthParams` and `MusicParams.INTENSITY` director parameters, feeds a `DistortionStack` and emits `EventBus.dread_changed`). No fight scene adds the node yet; nothing emits `telegraph_started` yet, so telegraphs reach the director only once the boss AI emits it.
 
 ### 10.2 Audio
 
