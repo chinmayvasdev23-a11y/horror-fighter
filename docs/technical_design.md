@@ -43,7 +43,7 @@ The code is layered. Lower layers never call upper layers; upper layers listen t
 | `SettingsService` | Loads, saves and exposes settings, including comfort and accessibility values | Built |
 | `SaveService` | Profile and run saves: JSON, versioned, migrated, written atomically | Built |
 | `RunService` | Owns the current run: playthrough index, run length, defeated bosses, seed | Planned (P5) |
-| `AudioDirector` | Audio events, parameters and states over a swappable backend | Planned (P4) |
+| `AudioDirector` | Audio events, parameters and states over a swappable backend | Built (S4.2); sounds come with S4.3 |
 | `DreadDirector` | Tension model that drives sound, image, camera, UI and animation distortion | Planned (P4) |
 | `ProgressionService` | Hidden power, achievements, collectibles, rewards | Planned (P6) |
 
@@ -465,7 +465,7 @@ Status: **Planned** (P4).
 - **Procedural placeholders** (also usable as final sounds): heartbeat synthesiser whose rate follows tension and player HP, drone with random-walk pitch modulation, Shepard–Risset riser, filtered noise wind, whisper bursts panned around the listener.
 - **Captions** for non-speech sounds (direction and source) through the subtitle system.
 
-Status: **Planned** (P4); captions **Built** (S4.9): `CaptionQueue` and `CaptionView` in `src/ui/captions` take speech and sound captions with a source and a direction (from the 3D camera), honour the `captions/*` settings live, merge repeats and keep speech from being dropped; no system posts captions yet (the audio director and story steps will).
+Status: **Partial**: the `AudioDirector` API, `AudioEventDefinition` with parameter bindings, the native backend and `default_bus_layout.tres` are **Built** (S4.2; code in `src/audio/`, logic in `AudioDirectorCore`, backends behind `AudioBackend`). Captions are **Built** (S4.9): `CaptionQueue` and `CaptionView` in `src/ui/captions` take speech and sound captions with a source and a direction (from the 3D camera), honour the `captions/*` settings live, merge repeats and keep speech from being dropped; no system posts captions yet (the audio director and story steps will). Planned: the synthesised placeholders (S4.3) and music layers (S4.4).
 
 ### 10.3 Rendering
 
@@ -474,7 +474,7 @@ Status: **Planned** (P4); captions **Built** (S4.9): `CaptionQueue` and `Caption
 - **Telegraph overlay**: glints, trails and unblockable sigils render in a layer above the distortion stack.
 - **Flash limiter**: no more than 3 flashes per second, a cap on large luminance changes and on saturated-red flashes; a photosensitivity mode lowers every flash further (A6 and C17 to refine).
 
-Status: **Planned** (P4).
+Status: **Partly built**: the retro look (S4.5: `psx_material.gdshader`, `PsxMaterial`, `RenderSettings`, `GlowDriver`; built, waiting for review). The distortion stack, telegraph overlay and flash limiter are S4.6 and S4.7 (planned).
 
 ### 10.4 Haptics
 
