@@ -1888,6 +1888,106 @@ func _scenario_retro() -> void:
 
 
 
+# Distortion stack and telegraph overlay (S4.6): the same three figures and a
+# checkered floor, then the full-screen distortion at several settings. Shots:
+# every channel off; each channel on its own at full (chromatic, warp,
+# vignette, desaturation, grain with scan lines); the whole stack at once; the
+# same with a telegraph open (warp drops to 20 %); the telegraph highlights
+# (a ring, a heavy double ring, a perilous sigil) drawn above the distortion;
+# and the photosensitivity level.
+func _scenario_distortion() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	stage.add_child(_sky(Color(0.05, 0.06, 0.09), false))
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50.0, -30.0, 0.0)
+	stage.add_child(sun)
+	var checker: Image = Image.create(8, 8, false, Image.FORMAT_RGB8)
+	for y: int in 8:
+		for x: int in 8:
+			checker.set_pixel(x, y, Color(0.75, 0.7, 0.62) if (x + y) % 2 == 0 else Color(0.18, 0.16, 0.2))
+	var floor_material: ShaderMaterial = PsxMaterial.create(Color.WHITE, ImageTexture.create_from_image(checker))
+	var floor_mesh: MeshInstance3D = MeshInstance3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(60.0, 60.0)
+	floor_mesh.mesh = plane
+	floor_mesh.material_override = floor_material
+	stage.add_child(floor_mesh)
+	for entry: Array in [[-3.0, Color(0.55, 0.5, 0.45)], [0.0, Color(0.7, 0.12, 0.12)], [3.0, Color(0.35, 0.5, 0.75)]]:
+		var rig: Node3D = MannequinFactory.humanoid()
+		rig.position = Vector3(float(entry[0]), 0.0, 0.0)
+		stage.add_child(rig)
+		PsxMaterial.apply_to_tree(rig, PsxMaterial.create(entry[1] as Color))
+	var camera: Camera3D = look_from(stage, Vector3(0.0, 2.2, 8.0), Vector3(0.0, 1.5, 0.0))
+	var stack: DistortionStack = DistortionStack.new()
+	add_child(stack)
+	var overlay: TelegraphOverlay = TelegraphOverlay.new()
+	add_child(overlay)
+	# Held still: the pulse and the grain are advanced by hand.
+	stack.set_process(false)
+	overlay.set_process(false)
+	var settle: Callable = func(seconds: float) -> void:
+		for i: int in int(seconds * 60.0):
+			stack.step(1.0 / 60.0)
+	await frames(3)
+	stack.set_channels(DistortionParams.new())
+	settle.call(0.1)
+	await frames(2)
+	await shot("off")
+	for channel: StringName in [&"chromatic", &"warp", &"vignette", &"desaturation"]:
+		stack.set_channels(DistortionParams.from_dict({channel: 1.0}))
+		settle.call(1.0)
+		await frames(2)
+		await shot(String(channel))
+	stack.set_channels(DistortionParams.from_dict({&"grain": 1.0, &"scanlines": 1.0}))
+	settle.call(0.2)
+	await frames(2)
+	await shot("grain_scanlines")
+	var everything: DistortionParams = DistortionParams.from_dict({
+		&"chromatic": 0.8, &"warp": 1.0, &"vignette": 0.9, &"desaturation": 0.5,
+		&"grain": 0.6, &"scanlines": 0.3, &"pulse_rate": 1.2,
+	})
+	stack.set_channels(everything)
+	settle.call(1.0)
+	await frames(2)
+	await shot("stack_full")
+	stack.open_telegraph(&"boss")
+	settle.call(0.5)
+	await frames(2)
+	await shot("stack_telegraph_open")
+	var ring: TelegraphCue = TelegraphCue.new()
+	ring.glow = true
+	ring.lead_time = 0.5
+	var heavy: TelegraphCue = TelegraphCue.new()
+	heavy.glow = true
+	heavy.lead_time = 0.5
+	heavy.danger = TelegraphCue.Danger.HEAVY
+	var perilous: TelegraphCue = TelegraphCue.new()
+	perilous.glow = true
+	perilous.lead_time = 0.5
+	perilous.danger = TelegraphCue.Danger.PERILOUS
+	overlay.open(&"left", ring, TelegraphOverlay.screen_point_of(camera, Vector3(-3.0, 1.2, 0.0)))
+	overlay.open(&"mid", heavy, TelegraphOverlay.screen_point_of(camera, Vector3(0.0, 1.2, 0.0)))
+	overlay.open(&"right", perilous, TelegraphOverlay.screen_point_of(camera, Vector3(3.0, 1.2, 0.0)))
+	overlay.advance(0.3)
+	await frames(2)
+	await shot("telegraph_highlights_closing")
+	overlay.advance(0.2)
+	await frames(2)
+	await shot("telegraph_highlights_at_hit")
+	var settings: GameSettings = GameSettings.new()
+	settings.set_value("comfort/photosensitivity_mode", true)
+	stack.mixer.apply_settings(settings)
+	stack.close_telegraph(&"boss")
+	settle.call(1.0)
+	await frames(2)
+	await shot("photosensitivity")
+	stack.queue_free()
+	overlay.queue_free()
+	camera.queue_free()
+	await close(stage)
+
+
 # Settings menu (S4.10) over the sandbox: the audio, display, comfort,
 # captions (with a big caption size and no background, to see the preview)
 # and controls tabs, then the controls tab after a swap and scrolled down.
