@@ -1598,6 +1598,27 @@ func _crawler_live() -> void:
 	await close(stage)
 
 
+# --- Playable fights (S3.F4) ---------------------------------------------------
+# The list of placeholder fights, then the colossus and the duelist staged with
+# the keyboard/pad player (nobody presses anything): the HUD, the hint and the
+# game camera as the owner will see them at the M3 play.
+func _scenario_play_fights() -> void:
+	var select: FightSelect = (load("res://scenes/sandbox/fight_select.tscn") as PackedScene).instantiate() as FightSelect
+	add_child(select)
+	await frames(5)
+	await shot("list")
+	for i: int in [3, 0]:
+		var problems: PackedStringArray = await select.start_fight(i)
+		print("capture: play_fights %d loaded, problems %s" % [i, str(problems)])
+		await frames(40)
+		await shot("fight_%d" % i)
+	select.show_menu()
+	await frames(3)
+	await shot("list_again")
+	remove_child(select)
+	await close(select)
+
+
 # --- Bot playtests (S3.16) -----------------------------------------------------
 # The S3.11 player bot fights each placeholder boss in its arena, through the
 # same encounter presenter, special director and HUD the game uses, for up to

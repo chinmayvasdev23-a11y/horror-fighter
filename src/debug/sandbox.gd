@@ -33,6 +33,8 @@ const BODY_CYCLE := [
 	[BossDefinition.BodyType.COLOSSUS, 30.0, 0],
 	[BossDefinition.BodyType.COLOSSUS, 30.0, 14],
 ]
+# F4 opens the playable placeholder fights (S3.F4).
+const FIGHT_SELECT_SCENE: String = "res://scenes/sandbox/fight_select.tscn"
 const DUMMY_COLOR: Color = Color(0.45, 0.08, 0.1)
 
 @export var dummy_first_delay: float = 1.0
@@ -44,6 +46,7 @@ var dummy_body: CharacterBody3D
 var player_actor: CombatActor
 var dummy_actor: CombatActor
 var rig: CameraRig
+var haptics: HapticsDirector
 var hud: CombatHud
 var dummy_material: StandardMaterial3D
 var crawl_path: Path3D
@@ -100,6 +103,10 @@ func _ready() -> void:
 	crawler = SurfaceCrawlerDriver.new()
 	crawler.name = "SurfaceCrawler"
 	add_child(crawler)
+	haptics = HapticsDirector.new()
+	haptics.name = "Haptics"
+	add_child(haptics)
+	haptics.bind_health(player_actor.combatant().health)
 	crawler.landed.connect(_on_crawler_landed)
 	crawler.finished.connect(_on_crawler_finished)
 	if show_hint:
@@ -120,6 +127,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			spawn_dummy((body_index + 1) % BODY_CYCLE.size())
 		elif key.physical_keycode == KEY_F3:
 			start_crawl()
+		elif key.physical_keycode == KEY_F4:
+			get_tree().change_scene_to_file.call_deferred(FIGHT_SELECT_SCENE)
 
 
 func _process(delta: float) -> void:
@@ -295,7 +304,7 @@ func reset_fighters() -> void:
 
 
 func _on_hit(r: HitResult) -> void:
-	# Feel: camera trauma and rumble when the player is involved (D-16).
+	# Feel: camera trauma when the player is involved (D-16).
 	if r.attacker_id != &"player" and r.defender_id != &"player":
 		return
 	var reaction: HitFeel.Reaction = r.reaction as HitFeel.Reaction
@@ -303,10 +312,6 @@ func _on_hit(r: HitResult) -> void:
 		reaction = HitFeel.Reaction.LIGHT
 	if r.landed() or r.blocked():
 		rig.add_trauma(HitFeel.trauma_for(reaction) * (1.0 if r.defender_id == &"player" else 0.5))
-		var rumble: Vector2 = HitFeel.rumble_for(reaction)
-		var strength: float = SettingsService.get_float("comfort/haptics")
-		for pad: int in Input.get_connected_joypads():
-			Input.start_joy_vibration(pad, rumble.x * strength, rumble.y * strength, 0.15)
 	if r.outcome == HitResult.Outcome.KILLED:
 		rig.punch_fov(6.0)
 
@@ -530,7 +535,7 @@ func _build_hint() -> void:
 	layer.name = "Hint"
 	layer.layer = 40
 	var label: Label = Label.new()
-	label.text = "Click to capture the mouse, Esc to release.\nMove WASD / left stick. Light LMB / RB. Heavy F / RT. Deflect (tap) and guard (hold) RMB / LB.\nDodge Space / B. Heal R / X. Special Q / Y (needs a full meter). Lock on Tab / middle mouse / R3.\nF2 next dummy body. F3 dummy crawls up the alcove wall (long-limbed body). F5 reset."
+	label.text = "Click to capture the mouse, Esc to release.\nMove WASD / left stick. Light LMB / RB. Heavy F / RT. Deflect (tap) and guard (hold) RMB / LB.\nDodge Space / B. Heal R / X. Special Q / Y (needs a full meter). Lock on Tab / middle mouse / R3.\nF2 next dummy body. F3 dummy crawls up the alcove wall (long-limbed body). F4 boss fights (M3). F5 reset."
 	label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var settings: LabelSettings = LabelSettings.new()
