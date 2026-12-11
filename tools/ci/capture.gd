@@ -1734,3 +1734,91 @@ func _aim_wide(cam: Camera3D, presenter: EncounterPresenter, player: CombatActor
 func roster_height(roster: Dictionary, definition: EncounterDefinition, key: StringName) -> float:
 	var boss: BossDefinition = roster[definition.actor(key).boss_id]
 	return boss.height
+
+
+# Retro look (S4.5): the retro material on a checkered floor and mannequins,
+# with the 3D view at half resolution (nearest). Shots: the look on at the
+# default strength; the same with strong dithering, few colours and a coarse
+# snap grid so the effects can be judged; the look turned off; the glow term
+# at 0 and 1; and the distance fade.
+func _scenario_retro() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	stage.add_child(_sky(Color(0.05, 0.06, 0.09), false))
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50.0, -30.0, 0.0)
+	stage.add_child(sun)
+	var checker: Image = Image.create(8, 8, false, Image.FORMAT_RGB8)
+	for y: int in 8:
+		for x: int in 8:
+			checker.set_pixel(x, y, Color(0.75, 0.7, 0.62) if (x + y) % 2 == 0 else Color(0.18, 0.16, 0.2))
+	var floor_material: ShaderMaterial = PsxMaterial.create(Color.WHITE, ImageTexture.create_from_image(checker))
+	var floor_mesh: MeshInstance3D = MeshInstance3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(60.0, 60.0)
+	plane.subdivide_width = 24
+	plane.subdivide_depth = 24
+	floor_mesh.mesh = plane
+	floor_mesh.material_override = floor_material
+	stage.add_child(floor_mesh)
+	var materials: Array[ShaderMaterial] = [floor_material]
+	var body_materials: Array[ShaderMaterial] = []
+	for entry: Array in [[-3.0, Color(0.55, 0.5, 0.45)], [0.0, Color(0.5, 0.1, 0.12)], [3.0, Color(0.4, 0.45, 0.55)]]:
+		var rig: Node3D = MannequinFactory.humanoid()
+		rig.position = Vector3(float(entry[0]), 0.0, 0.0)
+		stage.add_child(rig)
+		var material: ShaderMaterial = PsxMaterial.create(entry[1] as Color)
+		PsxMaterial.apply_to_tree(rig, material)
+		body_materials.append(material)
+	materials.append_array(body_materials)
+	var giant: Node3D = MannequinFactory.giant(9.0)
+	giant.position = Vector3(0.0, 0.0, -14.0)
+	stage.add_child(giant)
+	var giant_material: ShaderMaterial = PsxMaterial.create(Color(0.45, 0.4, 0.38))
+	PsxMaterial.apply_to_tree(giant, giant_material)
+	materials.append(giant_material)
+	var camera: Camera3D = look_from(stage, Vector3(0.0, 2.4, 9.0), Vector3(0.0, 1.6, 0.0))
+	var viewport: Viewport = get_viewport()
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
+	viewport.scaling_3d_scale = 0.5
+	for material: ShaderMaterial in materials:
+		PsxMaterial.apply_params(material, RenderSettings.psx_params_for(true, 1.0))
+		PsxMaterial.apply_params(material, {PsxMaterial.AFFINE: true, PsxMaterial.FADE_START: 30.0, PsxMaterial.FADE_END: 60.0})
+	await frames(4)
+	await shot("look_on")
+	for material: ShaderMaterial in materials:
+		PsxMaterial.apply_params(material, {
+			PsxMaterial.SNAP_RESOLUTION: Vector2(96.0, 54.0),
+			PsxMaterial.DITHER: 1.0,
+			PsxMaterial.COLOR_LEVELS: 5.0,
+		})
+	await frames(4)
+	await shot("look_strong")
+	for material: ShaderMaterial in materials:
+		PsxMaterial.apply_params(material, RenderSettings.psx_params_for(false, 1.0))
+		PsxMaterial.apply_params(material, {PsxMaterial.AFFINE: false, PsxMaterial.SNAP_RESOLUTION: RenderSettings.SNAP_RESOLUTION})
+	viewport.scaling_3d_scale = 1.0
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	await frames(4)
+	await shot("look_off")
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
+	viewport.scaling_3d_scale = 0.5
+	for material: ShaderMaterial in materials:
+		PsxMaterial.apply_params(material, RenderSettings.psx_params_for(true, 1.0))
+	PsxMaterial.set_glow(body_materials[0], 0.0)
+	PsxMaterial.set_glow(body_materials[1], 0.5)
+	PsxMaterial.set_glow(body_materials[2], 1.0)
+	await frames(4)
+	await shot("glow_0_half_1")
+	PsxMaterial.set_glow(body_materials[0], 0.0)
+	PsxMaterial.set_glow(body_materials[1], 0.0)
+	PsxMaterial.set_glow(body_materials[2], 0.0)
+	for material: ShaderMaterial in materials:
+		PsxMaterial.apply_params(material, {PsxMaterial.FADE_START: 6.0, PsxMaterial.FADE_END: 22.0})
+	await frames(4)
+	await shot("distance_fade")
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.scaling_3d_scale = 1.0
+	camera.queue_free()
+	await close(stage)
+
