@@ -531,7 +531,7 @@ M4 asks that dread sound and distortion respond to the fight, but no fight added
 - Found while testing: a capture that changes a setting must put it back and call `SettingsService.save_now()`; a saved `comfort/distortion` of 0 made `test_distortion_scene` fail in later runs in the same workspace (that test reads the saved settings).
 - Not done here (for later steps or the M4 check): the bot fights in `tools/ci/capture.gd` still run without the feel; the director is not switched off in intros and phase cutscenes (`set_active`); arm-group executors (many-armed bosses) are not watched; camera FOV breathing, uncanny intensity and UI glitch still have no listener of `dread_changed`; the retro material (S4.5), haptics (S4.8) and the flash limiter (S4.7) are not wired in.
 
-**S4.F2 Finish wiring the stage-4 systems into the fights** · Sonnet · Fix (found in the M4 gate check, 12 Dec 2026) · Needs: S4.F1
+**S4.F2 Finish wiring the stage-4 systems into the fights** · Sonnet · Fix (found in the M4 gate check, 12 Dec 2026) · Needs: S4.F1 · Done (12 Dec 2026)
 The second M4 check passed on dread sound and distortion (see S4.11), but some stage-4 systems and settings still do nothing in the playable fights (`FightSelect`, F4 in the sandbox). Wire them through `FightFeel` (or nodes it owns), without changing the systems themselves:
 - Haptics: add a `HapticsDirector` and bind the player's health, as `src/debug/sandbox.gd` already does. The "Controller vibration" and "Heartbeat vibration" sliders then act in fights.
 - `dread_changed` listeners: camera FOV breathing and roll on the fight camera (`CameraRig`, scaled by `comfort/fov_effects`, already applied by `DreadDirectorCore`), and uncanny intensity on the boss mannequins' uncanny layers (scaled by `comfort/uncanny_motion`). Until now the "Field of view effects" and "Uncanny motion" sliders had nothing to act on.
@@ -540,6 +540,19 @@ The second M4 check passed on dread sound and distortion (see S4.11), but some s
 - Capture: the five bot fights in `tools/ci/capture.gd` run with the feel (without sound), so the sheets show what a player sees; add `feel_fight` shots with FOV and uncanny effects at high tension and with both sliders at 0.
 - Tests: haptics bound in the duelist fight; FOV offset and uncanny intensity rise with tension and are 0 with their sliders at 0; the synth bed levels follow tension (the reviewer's check below is a starting point).
 Not in this step: arm-group executors for many-armed bosses, UI glitch, ghosting's feedback buffer, weapon trails.
+
+As built (12 Dec 2026, by Sonnet):
+- `FightFeel` adds a `HapticsDirector` (bound to the player's health) and a `RetroDresser`, and takes a `camera_rig` (set by `FightSelect` and the bot fights). On `EventBus.dread_changed` it sets `dread_scale` on every boss mannequin's uncanny layers (summons included) to the `uncanny` channel, and drives `DreadCameraMotion` (`src/presentation/dread/`, pure): FOV swing up to 2.5° over 4.6 s and roll up to 1.2° over 11 s, each times its channel, into the new `CameraRig.dread_fov_deg` and `dread_roll` (a cinematic shot covers them). Comfort is already in the channels: `fov_effects` scales the breath, `camera_shake` the roll, `uncanny_motion` the layers.
+- Retro look: `RetroDresser` (`src/render/retro_dresser.gd`) gives every opaque, lit `StandardMaterial3D` mesh under the fight a `PsxMaterial` of the same colour as an override, including meshes added later (summons, arena swaps, devices); unshaded, transparent and glowing ones (bolts, markers) stay. `display/retro_look` off takes the overrides off; `vertex_snap` and `retro_scale` apply live. The distance fade runs from half the arena's fog depth to the fog depth (the default 40-80 m would black out the colossus field).
+- Cutscenes: `FightFeel.in_cutscene()` (the encounter's INTRO, a phase transition a boss is waiting on, or the player in a cinematic, which covers specials, clashes and cutscene arena swaps). Walking between arenas is play, so the director stays on. No placeholder boss has an intro or phase sequence yet, so only specials and the giant's arena change can trigger it.
+- One change to a system: `psx_material.gdshader` no longer snaps vertices in the shadow pass (`IN_SHADOW_PASS`). On the arenas, which cast shadows (the `retro` capture does not), snapping there detached the player's shadow and shadowed the colossus's own leg.
+- Capture: the five bot fights run with the feel, without sound; `feel_fight` has three more shots (FOV and uncanny at high tension, the sliders at 0, the retro look off). Bot fights: 0 rule breaks and the same outcomes and times as before.
+- Tests (15 new, 1137 in all): `test_dread_camera_motion`, `test_retro_dresser`, `test_fight_feel_wiring`.
+- For review and the owner:
+  - The uncanny layers now follow tension, so a boss at the start of a fight (T 0.15) moves far less strangely than before (scale 0.15, was 1.0). A per-boss `channel_curves["uncanny"]` can raise the floor.
+  - The retro shader quantises surface colours in linear space, so very dark colours (the crawler's vault walls, floors) dither into visible speckle and get darker. Quantising in display space would be a small shader change; not made here.
+  - A low-HP impulse that falls while the director is off (during a special) is lost.
+  - Still not called: `HapticsDirector.set_climbing()` and `on_footstep()`, `PsxGlowBinding`, `FlashLimiter`.
 
 **S4.11 Gate M4** · Opus review, you test.
 - Gate check 1 (11 Dec 2026, reviewer): not passed. Nothing in a fight responded (fix S4.F1).
@@ -580,8 +593,18 @@ As built (12 Dec 2026): twelve steps in `src/data/cinematic/steps/`: `WaitForInp
 - A presentation mode the sequence switched on and did not switch off is switched off when the sequence ends or aborts. Music is not: the next state replaces it.
 - Not done here: the `WorldState` and `Predicate` classes (S5.2) are not used, so `BranchStep` takes a flag or a choice only; a predicate-based branch can come with the transition director (S5.4). Panels, lines and choices have no visible presenter until S5.6 and S5.10, so there is nothing to capture yet.
 
-**S5.6 Comic presenter** · Sonnet · Needs: S5.5
+**S5.6 Comic presenter** · Sonnet · Needs: S5.5 · Done (12 Dec 2026)
 Panel pages with reveal transitions, parallax, line-boil shader, live 3D panels, balloons with auto-fit, collectible hotspots.
+
+As built (12 Dec 2026):
+- Page data in `src/data/comic/`: `ComicPageDef`, `ComicPanelDef`, `ComicLayerDef` (a texture or an inked shape with a parallax depth), `ComicBalloonSlot`, `ComicLetteringDef`, `ComicHotspotDef`, each with `validate()`. Places are fractions of the page or panel; sizes are pixels at a 720 high page, and the page keeps 16:9.
+- `ComicPresenter` (`src/presentation/comic/`, layer 22) with `ComicPanelView`, `ComicBalloon` (speech, thought, shout, narration), `ComicReveal` (fade, slide, page turn, bleed), `ComicTextFit` and `comic_line_boil.gdshader` (10 fps). A live panel is a `SubViewport` with its own world, sized to the window's stretch. The presenter also shows choices with a timer bar, the input hint and sound-effect lettering.
+- `ComicStage` (`src/cinematic/comic_stage.gd`) is the `SequenceStage` for panel, line, hint and choice steps, and sends presses, skip, choices and finds back; a find posts `EventBus.collectible_found`. S5.10's story stage can extend it.
+- Placeholder pages in code: `PlaceholderComic` (two pages, four panels, one live, two collectibles, one choice). Capture scenario `comic`. Tests: `test_comic_data` (5), `test_comic_layout` (14), `test_comic_presenter` (15).
+- Rules the card left open (D-49).
+- Not done here: nothing in the game opens a page yet (S5.10 ticks the sequencer and adds the pages); presentation modes do not restyle panels (S5.8); found collectibles are not saved (S6.3 owns that; `set_found()` takes the saved list); there are no `.tres` pages in `content/`, so `validate_content.gd` has none to check; the placeholders have no art, so texture layers are covered by a test with a generated picture and do not show in the capture.
+- Review fixes (12 Dec 2026, 04:42 reviewer run): (1) the balloon's smallest text was 15 px while captions draw at 20 px, so at every caption size a long line read smaller than the captions, against D-49. The floor is now the caption size itself (`CaptionView.BASE_FONT_SIZE` × `captions/size`, `ComicPresenter.balloon_min_font()`), with a test at sizes 0.75 to 2. (2) A balloon pushed to the top of the page left the speaker's name tag off screen; the layout now keeps room for it (`ComicBalloon.speaker_tag_size()`). (3) A balloon too big to sit by its speaker now steps sideways before up or down, so it does not cover the speaker (seen at 150 % caption size).
+- Looked up: under the `canvas_items` stretch mode a `SubViewportContainer` renders at the design resolution ([forum](https://forum.godotengine.org/t/excluding-subviewportcontainer-from-canvas-item-scaling-mode/142100), godot #77149), so the live panel sizes its own `SubViewport`; a canvas shader that resamples `TEXTURE` keeps the node's modulate by passing `COLOR` from `vertex()` (as in the CC0 [Squigglevision](https://godotshaders.com/shader/squigglevision/) shader, read, not copied), confirmed by rendering both ways in 4.7.2.
 
 **S5.7 First-person path scenes** · Sonnet · Needs: S5.5 · Built, waiting for review (12 Dec 2026)
 `Path3D` camera with limited look, gaze dwell interactions and choices, hotspots.

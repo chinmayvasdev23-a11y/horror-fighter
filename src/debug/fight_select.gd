@@ -36,7 +36,8 @@ var player: CombatActor = null
 var rig: CameraRig = null
 var presenter: EncounterPresenter = null
 var result: StringName = &""
-# Dread Director, distortion, telegraph overlay, dread sounds and music (S4.F1).
+# Dread Director, distortion, telegraph overlay, dread sounds and music (S4.F1),
+# rumble, camera and uncanny motion and the retro look (S4.F2).
 var feel: FightFeel = null
 
 var _menu: CanvasLayer = null
@@ -150,6 +151,7 @@ func start_fight(index: int) -> PackedStringArray:
 	feel.name = "FightFeel"
 	feel.music_track = PlaceholderMusic.build_track()
 	feel.music_section = PlaceholderMusic.SECTION_FIGHT
+	feel.camera_rig = rig
 	stage.add_child(feel)
 	feel.bind(presenter, rig.camera)
 	fight_loaded.emit(index)
