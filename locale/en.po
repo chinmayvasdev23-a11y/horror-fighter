@@ -28,6 +28,42 @@ msgstr "Special"
 msgid "ENCOUNTER_LOADING"
 msgstr "Loading"
 
+msgid "COMIC_CONTINUE_HINT"
+msgstr "%s: continue"
+
+msgid "COMIC_SPEAKER_KEEPER"
+msgstr "Keeper"
+
+msgid "COMIC_DEMO_DOOR"
+msgstr "The door at the end of the hall was never locked."
+
+msgid "COMIC_DEMO_WHO"
+msgstr "Who let you in?"
+
+msgid "COMIC_DEMO_LONG"
+msgstr "I kept the house for forty winters. Every night I counted the doors, and every night there was one more than the night before. Do not tell me you came here by accident."
+
+msgid "COMIC_DEMO_SHOUT"
+msgstr "Get away from that door!"
+
+msgid "COMIC_DEMO_THOUGHT"
+msgstr "It knows my name."
+
+msgid "COMIC_DEMO_PROMPT"
+msgstr "Something breathes behind the door."
+
+msgid "COMIC_DEMO_OPEN"
+msgstr "Open it"
+
+msgid "COMIC_DEMO_LEAVE"
+msgstr "Walk away"
+
+msgid "COMIC_SFX_CREAK"
+msgstr "CREAK"
+
+msgid "COMIC_SFX_THUD"
+msgstr "THUD"
+
 msgid "DEVICE_LEVER"
 msgstr "Throw the lever"
 
@@ -590,40 +626,3 @@ msgstr "Pad button %d"
 
 msgid "INPUT_PAD_AXIS_NUMBERED"
 msgstr "Pad axis %d"
-
-
-msgid "COMIC_CONTINUE_HINT"
-msgstr "%s: continue"
-
-msgid "COMIC_SPEAKER_KEEPER"
-msgstr "Keeper"
-
-msgid "COMIC_DEMO_DOOR"
-msgstr "The door at the end of the hall was never locked."
-
-msgid "COMIC_DEMO_WHO"
-msgstr "Who let you in?"
-
-msgid "COMIC_DEMO_LONG"
-msgstr "I kept the house for forty winters. Every night I counted the doors, and every night there was one more than the night before. Do not tell me you came here by accident."
-
-msgid "COMIC_DEMO_SHOUT"
-msgstr "Get away from that door!"
-
-msgid "COMIC_DEMO_THOUGHT"
-msgstr "It knows my name."
-
-msgid "COMIC_DEMO_PROMPT"
-msgstr "Something breathes behind the door."
-
-msgid "COMIC_DEMO_OPEN"
-msgstr "Open it"
-
-msgid "COMIC_DEMO_LEAVE"
-msgstr "Walk away"
-
-msgid "COMIC_SFX_CREAK"
-msgstr "CREAK"
-
-msgid "COMIC_SFX_THUD"
-msgstr "THUD"
