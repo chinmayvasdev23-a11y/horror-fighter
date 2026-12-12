@@ -2,7 +2,7 @@ class_name ParallelStep
 extends SequenceStep
 # Runs its steps at the same time (S3.6) and finishes when every one of them
 # that waits for completion has finished. Labels and jumps are not allowed
-# inside.
+# inside, nor branches and choices (they jump).
 
 @export var steps: Array[SequenceStep] = []
 
@@ -15,6 +15,6 @@ func validate() -> PackedStringArray:
 		if step == null:
 			errors.append("step %d is empty" % i)
 			continue
-		DataValidation.check(errors, not (step is JumpStep or step is LabelStep), "step %d: no labels or jumps inside a parallel step" % i)
+		DataValidation.check(errors, not (step is JumpStep or step is LabelStep or step is BranchStep or step is ChoiceStep), "step %d: no labels, jumps, branches or choices inside a parallel step" % i)
 		DataValidation.merge(errors, "step %d" % i, step.validate())
 	return errors

@@ -55,6 +55,7 @@ Godot developers discuss engine behaviour openly. Before relying on how the engi
 - Never copy a `uid=` header from another file. The static check reports duplicate UIDs.
 - Prefer building placeholder content in code (`src/placeholder/`) and exporting it with `tools/headless/export_placeholders.gd` over writing large `.tres` files by hand.
 - Never pass an array literal straight to a parameter typed `Array[T]`; build a typed local first (`var list: Array[T] = [...]`) or type the parameter as `Array`.
+- A class must not hold a typed array of its own class (`Array[Predicate]` inside `Predicate`): the script then references itself and 4.7.2 reports "1 resources still in use at exit" for it on every run (found in S5.2 review). Type the member with the base class (`Array[Resource]`), cast each element with `as`, and fill it with `assign()`.
 - To replace an actor at runtime, `remove_child()` its body before `queue_free()`, so its `CombatActor` unregisters before the new one registers under the same id.
 - Script constants are not properties: `node.get("CONST")` returns null. Use `get_script().get_script_constant_map()`.
 - Skeleton modifier order on a mannequin: `DeadBlendModifier`, `ReactionLayerModifier`, surface or leg IK (or the serpent chain), `AngularLimitModifier`, then the uncanny layers. `MannequinSetup.attach()` builds it; follow it when adding modifiers.
