@@ -554,13 +554,19 @@ As built (12 Dec 2026, by Sonnet):
   - A low-HP impulse that falls while the director is off (during a special) is lost.
   - Still not called: `HapticsDirector.set_climbing()` and `on_footstep()`, `PsxGlowBinding`, `FlashLimiter`.
 
-**S4.11 Gate M4** · Opus review, you test.
+**S4.11 Gate M4** · Opus review, you test. · Done (12 Dec 2026, M4 passed by the reviewer)
 - Gate check 1 (11 Dec 2026, reviewer): not passed. Nothing in a fight responded (fix S4.F1).
 - Gate check 2 (12 Dec 2026, 02:41 reviewer run, on `main` after S4.F1): **dread sound and distortion respond to the fight: yes.**
   - Capture `feel_fight`: tension 0.15 at the start with almost no distortion; about 0.75 after hits, with grain, vignette and desaturation; while a duelist telegraph is open, the warp drops to 0.13 and the boss stays sharp; with comfort distortion at 0 the image is clean. Sheets `dread`, `distortion` (including photosensitivity and the telegraph rings) and `settings_menu` look right. The bot fights had 0 rule breaks.
   - Sound (a scratch headless test in the duelist fight; the dummy audio driver plays nothing, so it renders the synth sources directly, one second each): at tension 0.15, drone RMS 0.054, heartbeat 0.024 at 73 bpm, wind 0.030, music intensity 0.15. After six hits, at tension 0.59: drone 0.195, heartbeat 0.114 at 107 bpm, wind 0.207, music intensity 0.59. Whispers stay silent up to 0.59. The `audio/dread` slider at 0 puts the Dread bus at -80 dB, and back at 1 it returns to 0 dB.
   - **Comfort sliders work: only partly.** Distortion and its channels, camera shake, flash reduction and photosensitivity mode act in fights. Controller vibration, heartbeat vibration, field-of-view effects and uncanny motion have nothing to act on there (no haptics node, no `dread_changed` listener), and the retro look is not applied in fights. This became fix step S4.F2. M4 stays `open`; the next check after S4.F2 is merged should be short.
   - Still for the owner's ears and hands (not checkable headless): how loud and how good the bed and music are on a real driver, and how the rumble feels on a real pad. These go in the M5 play list.
+- Gate check 3 (12 Dec 2026, 07:42 reviewer run, on `main` after S4.F2): **passed.** Dread sound and distortion respond (check 2, unchanged), and now every comfort slider acts in the fights:
+  - Field of view effects, camera shake (roll) and uncanny motion: capture `feel_fight` at tension 0.98 shows FOV +2.3°, roll 0.6° and uncanny scale 0.83-0.87; with the three sliders at 0, at tension 0.81-0.87, all three are 0 (`test_fight_feel_wiring` checks the same).
+  - Retro look: on, the fight's figures and floor wear the PSX material (blocky, dithered); off, they render smooth (`feel_fight_07`, `test_the_retro_look_covers_the_fight`).
+  - Controller vibration and heartbeat vibration (a scratch headless probe in the duelist fight, motors read through the director's sink): at 10 % HP the heartbeat peaks at 0.417, 0.000 with "Heartbeat vibration" off, and 0.208 with "Controller vibration" at 50 %; a critical hit at full HP peaks at 0.667, and 0.333 at 50 %.
+  - Full capture (32 sheets) and bot fights: 0 rule breaks, the same outcomes and times as before.
+  - Still for the owner (M5 play list): the sound on a real driver, the rumble on a real pad, how calm the uncanny motion is early in a fight (S4.F2), and the speckle the retro look gives very dark surfaces.
 
 ## Stage 5: Story framework
 
@@ -647,6 +653,12 @@ Persistent record of storylets, pairs, choices and endings in the profile save.
 
 **S5.10 Placeholder run** · Sonnet · Needs: S5.1-S5.9, S3.10
 30 placeholder boss stubs (the five bodies from S3.10 with different tags, colours, tiers and stats), template bridges, and a playable run of each length.
+
+**S5.F1 A run never writes over an unreadable profile** · Sonnet · Fix (found in the S5.9 review, 12 Dec 2026) · Needs: S5.9
+`RunSession._read()` returns `{}` when `profile.json` exists but cannot be read (damaged with no good backup, or written by a newer version), and `end_run()` then writes `{"playthroughs": n}` over it. Since S5.9 the profile also holds the codex (`story`, `story_history`), so a completed run would erase everything the player has seen, which D-52 promises never happens.
+- Make `RunSession` follow D-52: tell "missing" (start from an empty profile) apart from "unreadable" (do not write the profile; log it once). `_playthroughs_done()` on an unreadable profile counts as 0 for the new run's playthrough number but must not write.
+- Tests in `test_run_session`: a damaged profile (and one with a newer version) survives a completed run byte for byte; a missing profile is created with `playthroughs` 1; other keys (`story`, `story_history`) survive a normal completed run.
+- Nothing visible, no capture scenario.
 
 **S5.11 Gate M5** · Opus review, you test.
 
