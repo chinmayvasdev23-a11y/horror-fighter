@@ -66,12 +66,14 @@ func layout(area: Rect2, aim: Vector2, bounds: Rect2, font: Font, max_font: int,
 	var body_size: Vector2 = (fitted.text_size + Vector2(pad, pad) * 2.0) * factor
 	var center: Vector2 = area.get_center()
 	var half: Vector2 = body_size * 0.5
-	# Keep the whole shape, spikes included, on screen.
+	# Keep the whole shape, spikes and the speaker's name tag included, on
+	# screen.
 	var reach: Vector2 = half + Vector2.ONE * _depth() * pixel_scale
-	center.x = clampf(center.x, bounds.position.x + reach.x, maxf(bounds.end.x - reach.x, bounds.position.x + reach.x))
-	center.y = clampf(center.y, bounds.position.y + reach.y, maxf(bounds.end.y - reach.y, bounds.position.y + reach.y))
+	var room_bounds: Rect2 = bounds.grow_side(SIDE_TOP, -speaker_tag_size().y)
+	center.x = clampf(center.x, room_bounds.position.x + reach.x, maxf(room_bounds.end.x - reach.x, room_bounds.position.x + reach.x))
+	center.y = clampf(center.y, room_bounds.position.y + reach.y, maxf(room_bounds.end.y - reach.y, room_bounds.position.y + reach.y))
 	if not narration and aim.is_finite():
-		center = ComicBalloon.clear_of(center, reach, aim, SPEAKER_GAP * pixel_scale, bounds)
+		center = ComicBalloon.clear_of(center, reach, aim, SPEAKER_GAP * pixel_scale, room_bounds)
 	body = Rect2(center - half, body_size)
 	text_rect = Rect2(center - fitted.text_size * 0.5, fitted.text_size)
 	outline = ComicBalloon.body_outline(body, balloon_style, pixel_scale)
@@ -82,26 +84,26 @@ func layout(area: Rect2, aim: Vector2, bounds: Rect2, font: Font, max_font: int,
 
 
 # Where to put a balloon reaching `reach` from `center` so that it leaves `gap`
-# around `aim`: the shortest move left, right, down or up that stays inside
-# `bounds`, or `center` unchanged when it is already clear or nothing fits.
+# around `aim`: the shortest move left or right that stays inside `bounds`
+# (beside the speaker, the balloon hides less of them), else the shortest move
+# down or up, or `center` unchanged when it is already clear or nothing fits.
 static func clear_of(center: Vector2, reach: Vector2, aim: Vector2, gap: float, bounds: Rect2) -> Vector2:
 	var keep_out: Vector2 = reach + Vector2(gap, gap)
 	if absf(aim.x - center.x) >= keep_out.x or absf(aim.y - center.y) >= keep_out.y:
 		return center
-	var moves: Array[Vector2] = [
-		Vector2(aim.x - keep_out.x, center.y),
-		Vector2(aim.x + keep_out.x, center.y),
-		Vector2(center.x, aim.y + keep_out.y),
-		Vector2(center.x, aim.y - keep_out.y),
-	]
-	var best: Vector2 = center
-	var shortest: float = INF
+	var sideways: Array[Vector2] = [Vector2(aim.x - keep_out.x, center.y), Vector2(aim.x + keep_out.x, center.y)]
+	var vertical: Array[Vector2] = [Vector2(center.x, aim.y + keep_out.y), Vector2(center.x, aim.y - keep_out.y)]
 	var allowed: Rect2 = Rect2(bounds.position + reach, bounds.size - reach * 2.0).grow(0.5)
-	for move: Vector2 in moves:
-		if allowed.has_point(move) and center.distance_to(move) < shortest:
-			shortest = center.distance_to(move)
-			best = move
-	return best
+	for moves: Array[Vector2] in [sideways, vertical]:
+		var best: Vector2 = center
+		var shortest: float = INF
+		for move: Vector2 in moves:
+			if allowed.has_point(move) and center.distance_to(move) < shortest:
+				shortest = center.distance_to(move)
+				best = move
+		if shortest < INF:
+			return best
+	return center
 
 
 static func body_outline(area: Rect2, shape: ComicBalloonSlot.BalloonStyle, pixel_scale: float = 1.0) -> PackedVector2Array:
@@ -215,9 +217,21 @@ func _draw_thought_dots(fill: Color, width: float) -> void:
 		draw_circle(at, radius, fill)
 
 
+# The speaker's name tag over the body's top edge (zero when there is no name).
+func speaker_tag_size() -> Vector2:
+	if speaker == "" or _font == null or fitted == null:
+		return Vector2.ZERO
+	var name_size: Vector2 = _font.get_string_size(speaker, HORIZONTAL_ALIGNMENT_LEFT, -1.0, _speaker_font_size())
+	return name_size + Vector2(12.0, 2.0) * _scale
+
+
+func _speaker_font_size() -> int:
+	return maxi(int(round(float(fitted.font_size) * 0.75)), 10)
+
+
 func _draw_speaker() -> void:
-	var size_px: int = maxi(int(round(float(fitted.font_size) * 0.75)), 10)
-	var name_size: Vector2 = _font.get_string_size(speaker, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size_px)
-	var tag: Rect2 = Rect2(Vector2(body.position.x + 8.0 * _scale, body.position.y - name_size.y), name_size + Vector2(12.0, 2.0) * _scale)
+	var size_px: int = _speaker_font_size()
+	var tag_size: Vector2 = speaker_tag_size()
+	var tag: Rect2 = Rect2(Vector2(body.position.x + 8.0 * _scale, body.position.y - (tag_size.y - 2.0 * _scale)), tag_size)
 	draw_rect(tag, INK)
 	draw_string(_font, tag.position + Vector2(6.0 * _scale, 1.0 * _scale + _font.get_ascent(size_px)), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size_px, SPEAKER_TEXT)

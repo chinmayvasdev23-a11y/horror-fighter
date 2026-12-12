@@ -22,7 +22,10 @@ const REFERENCE_HEIGHT: float = 720.0
 const PAGE_ASPECT: float = 16.0 / 9.0
 const PAGE_MARGIN: float = 14.0
 const BALLOON_FONT: int = 24
-const BALLOON_MIN_FONT: int = 15
+# Balloon text never shrinks below the captions' own size (D-49), worked out
+# the way `CaptionView` does it, so a long line reads at least as large as the
+# captions the player set up.
+const BALLOON_MIN_FONT: int = CaptionView.BASE_FONT_SIZE
 # Where a line goes when its panel has no slot for it (page fractions).
 const DEFAULT_LINE_AREA: Rect2 = Rect2(0.2, 0.72, 0.6, 0.25)
 # Panels already read are dimmed to this.
@@ -531,13 +534,20 @@ func _layout_balloon() -> void:
 	_balloon.speaker = tr(_speaker_key) if _speaker_key != "" and SettingsService.get_bool("captions/speaker_names") else ""
 	_balloon.size = _root.size
 	_balloon.visible = true
-	_balloon.layout(area, aim, page, ThemeDB.fallback_font, _text_size(BALLOON_FONT), _text_size(BALLOON_MIN_FONT), pixel_scale())
+	_balloon.layout(area, aim, page, ThemeDB.fallback_font, _text_size(BALLOON_FONT), balloon_min_font(), pixel_scale())
 
 
 # Balloon and choice text follows the caption size setting, the smallest size
 # included: a player who asks for large text never gets less than that.
 func _text_size(reference: int) -> int:
 	return int(round(float(reference) * pixel_scale() * SettingsService.settings.get_float("captions/size")))
+
+
+# The smallest balloon text: the caption size as `CaptionView` draws it, or the
+# same size scaled with the page when that is larger.
+func balloon_min_font() -> int:
+	var caption: int = roundi(float(BALLOON_MIN_FONT) * SettingsService.settings.get_float("captions/size"))
+	return maxi(caption, _text_size(BALLOON_MIN_FONT))
 
 
 func _layout_hint() -> void:

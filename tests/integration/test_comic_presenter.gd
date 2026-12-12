@@ -180,6 +180,23 @@ func test_lines_go_into_the_speakers_balloon() -> void:
 	await _close(presenter)
 
 
+# D-49: the caption size is the floor, not a size below it.
+func test_a_long_line_never_reads_smaller_than_the_captions() -> void:
+	var presenter: ComicPresenter = _open()
+	presenter.show_panel(PlaceholderComic.PAGE_ONE, &"keeper", ComicReveal.FADE)
+	presenter.complete_reveals()
+	presenter.show_line(PlaceholderComic.SPEAKER, "COMIC_DEMO_LONG")
+	var balloon: ComicBalloon = presenter.balloon()
+	for caption_scale: float in [1.0, 0.75, 1.5, 2.0]:
+		SettingsService.set_value("captions/size", caption_scale)
+		var caption: int = roundi(float(CaptionView.BASE_FONT_SIZE) * caption_scale)
+		assert_true(balloon.fitted.font_size >= caption, "size %s: balloon %d below captions %d" % [caption_scale, balloon.fitted.font_size, caption])
+		assert_true(presenter.page_rect().grow(1.0).encloses(balloon.body), "size %s: balloon leaves the page" % caption_scale)
+		assert_gt(balloon.speaker_tag_size().y, 0.0)
+		assert_true(balloon.body.position.y - balloon.speaker_tag_size().y >= presenter.page_rect().position.y - 1.0, "size %s: the speaker's name leaves the page" % caption_scale)
+	await _close(presenter)
+
+
 func test_choices_answer_and_the_timer_runs_down() -> void:
 	var presenter: ComicPresenter = _open()
 	presenter.show_panel(PlaceholderComic.PAGE_ONE, &"eye", ComicReveal.FADE)
