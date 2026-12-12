@@ -531,7 +531,7 @@ M4 asks that dread sound and distortion respond to the fight, but no fight added
 - Found while testing: a capture that changes a setting must put it back and call `SettingsService.save_now()`; a saved `comfort/distortion` of 0 made `test_distortion_scene` fail in later runs in the same workspace (that test reads the saved settings).
 - Not done here (for later steps or the M4 check): the bot fights in `tools/ci/capture.gd` still run without the feel; the director is not switched off in intros and phase cutscenes (`set_active`); arm-group executors (many-armed bosses) are not watched; camera FOV breathing, uncanny intensity and UI glitch still have no listener of `dread_changed`; the retro material (S4.5), haptics (S4.8) and the flash limiter (S4.7) are not wired in.
 
-**S4.F2 Finish wiring the stage-4 systems into the fights** · Sonnet · Fix (found in the M4 gate check, 12 Dec 2026) · Needs: S4.F1
+**S4.F2 Finish wiring the stage-4 systems into the fights** · Sonnet · Fix (found in the M4 gate check, 12 Dec 2026) · Needs: S4.F1 · Built, waiting for review (12 Dec 2026)
 The second M4 check passed on dread sound and distortion (see S4.11), but some stage-4 systems and settings still do nothing in the playable fights (`FightSelect`, F4 in the sandbox). Wire them through `FightFeel` (or nodes it owns), without changing the systems themselves:
 - Haptics: add a `HapticsDirector` and bind the player's health, as `src/debug/sandbox.gd` already does. The "Controller vibration" and "Heartbeat vibration" sliders then act in fights.
 - `dread_changed` listeners: camera FOV breathing and roll on the fight camera (`CameraRig`, scaled by `comfort/fov_effects`, already applied by `DreadDirectorCore`), and uncanny intensity on the boss mannequins' uncanny layers (scaled by `comfort/uncanny_motion`). Until now the "Field of view effects" and "Uncanny motion" sliders had nothing to act on.
@@ -540,6 +540,19 @@ The second M4 check passed on dread sound and distortion (see S4.11), but some s
 - Capture: the five bot fights in `tools/ci/capture.gd` run with the feel (without sound), so the sheets show what a player sees; add `feel_fight` shots with FOV and uncanny effects at high tension and with both sliders at 0.
 - Tests: haptics bound in the duelist fight; FOV offset and uncanny intensity rise with tension and are 0 with their sliders at 0; the synth bed levels follow tension (the reviewer's check below is a starting point).
 Not in this step: arm-group executors for many-armed bosses, UI glitch, ghosting's feedback buffer, weapon trails.
+
+As built (12 Dec 2026, by Sonnet):
+- `FightFeel` adds a `HapticsDirector` (bound to the player's health) and a `RetroDresser`, and takes a `camera_rig` (set by `FightSelect` and the bot fights). On `EventBus.dread_changed` it sets `dread_scale` on every boss mannequin's uncanny layers (summons included) to the `uncanny` channel, and drives `DreadCameraMotion` (`src/presentation/dread/`, pure): FOV swing up to 2.5° over 4.6 s and roll up to 1.2° over 11 s, each times its channel, into the new `CameraRig.dread_fov_deg` and `dread_roll` (a cinematic shot covers them). Comfort is already in the channels: `fov_effects` scales the breath, `camera_shake` the roll, `uncanny_motion` the layers.
+- Retro look: `RetroDresser` (`src/render/retro_dresser.gd`) gives every opaque, lit `StandardMaterial3D` mesh under the fight a `PsxMaterial` of the same colour as an override, including meshes added later (summons, arena swaps, devices); unshaded, transparent and glowing ones (bolts, markers) stay. `display/retro_look` off takes the overrides off; `vertex_snap` and `retro_scale` apply live. The distance fade runs from half the arena's fog depth to the fog depth (the default 40-80 m would black out the colossus field).
+- Cutscenes: `FightFeel.in_cutscene()` (the encounter's INTRO, a phase transition a boss is waiting on, or the player in a cinematic, which covers specials, clashes and cutscene arena swaps). Walking between arenas is play, so the director stays on. No placeholder boss has an intro or phase sequence yet, so only specials and the giant's arena change can trigger it.
+- One change to a system: `psx_material.gdshader` no longer snaps vertices in the shadow pass (`IN_SHADOW_PASS`). On the arenas, which cast shadows (the `retro` capture does not), snapping there detached the player's shadow and shadowed the colossus's own leg.
+- Capture: the five bot fights run with the feel, without sound; `feel_fight` has three more shots (FOV and uncanny at high tension, the sliders at 0, the retro look off). Bot fights: 0 rule breaks and the same outcomes and times as before.
+- Tests (15 new, 1137 in all): `test_dread_camera_motion`, `test_retro_dresser`, `test_fight_feel_wiring`.
+- For review and the owner:
+  - The uncanny layers now follow tension, so a boss at the start of a fight (T 0.15) moves far less strangely than before (scale 0.15, was 1.0). A per-boss `channel_curves["uncanny"]` can raise the floor.
+  - The retro shader quantises surface colours in linear space, so very dark colours (the crawler's vault walls, floors) dither into visible speckle and get darker. Quantising in display space would be a small shader change; not made here.
+  - A low-HP impulse that falls while the director is off (during a special) is lost.
+  - Still not called: `HapticsDirector.set_climbing()` and `on_footstep()`, `PsxGlowBinding`, `FlashLimiter`.
 
 **S4.11 Gate M4** · Opus review, you test.
 - Gate check 1 (11 Dec 2026, reviewer): not passed. Nothing in a fight responded (fix S4.F1).

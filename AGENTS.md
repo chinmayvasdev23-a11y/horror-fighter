@@ -48,6 +48,7 @@ Godot developers discuss engine behaviour openly. Before relying on how the engi
 - Gameplay randomness goes through `DeterministicRng` seeded from the run; presentation randomness uses a separate generator (§3.4 of the technical design).
 - Every boss attack needs a readable telegraph: no static wind-up hold over 0.9 s without an escalating charge, at least 0.12 s of visible forward swing (D-17). `ActionDefinition.validate()` enforces it.
 - Distortion effects must never hide a telegraph (D-22).
+- A spatial shader that moves vertices on a screen grid (vertex snapping) must skip it in the shadow map (`!IN_SHADOW_PASS`): snapping there is as coarse as the whole shadow distance and tears the shadows (found in S4.F2). Test a new material in a scene whose light casts shadows.
 
 ## Files written outside the editor
 
