@@ -659,7 +659,7 @@ Persistent record of storylets, pairs, choices and endings in the profile save.
 - Make `RunSession` follow D-52: tell "missing" (start from an empty profile) apart from "unreadable" (do not write the profile; log it once). `_playthroughs_done()` on an unreadable profile counts as 0 for the new run's playthrough number but must not write.
 - Tests in `test_run_session`: a damaged profile (and one with a newer version) survives a completed run byte for byte; a missing profile is created with `playthroughs` 1; other keys (`story`, `story_history`) survive a normal completed run.
 - Nothing visible, no capture scenario.
-- Status: Built, waiting for review (12 Dec 2026, Sonnet builder).
+- Status: Done (12 Dec 2026, Sonnet builder; reviewed by the 10:42 reviewer run).
 - As built: `RunSession` reads the profile through `_read_profile()`, which tells a missing profile (empty) from an unreadable one (never written, counts as 0 playthroughs, logged once per session). A damaged profile with a good backup is still restored and counted. Differs from the card: `SaveStore.read()` also changed. It reported `missing` when the main file was gone and only a damaged backup was left, so `RunSession` (and `Codex`) would have written a new profile over the slot; it now reports that as unreadable. Tests: 7 new in `test_run_session`, 1 in `test_save_store`.
 
 **S5.11 Gate M5** · Opus review, you test.
