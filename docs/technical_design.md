@@ -444,7 +444,7 @@ Modes on a stack with blend times: FREE (orbit), LOCK_ON, CINEMATIC (specials an
 
 Camera for scale (S3.14, D-29): lock-on framing by scale tier (`ScaleFraming.solve`: per-tier pull-back, anchor raise and FOV bonus; S and M keep the ordinary lock-on, L pulls back and raises, XL frames the player and the locked part together and lets the part sit at most 10° off-screen when nothing better exists), overhead targets that widen the pitch range down to −60° instead of breaking the lock, lock points with priority and retargeting when a point is disabled, a climb frame (`ClimbFrame`) that tilts the rig with the climbed surface, smoothed, and a device view that blends to a mounted weapon's eye (aimed since S3.15d). Locks end only past a 3D break distance.
 
-Status: **Partial**: orbit, lock-on scoring and cycling (`LockOnSelector`), sphere-cast spring arm, trauma shake (`CameraShake`) and the camera for scale (S3.14: `ScaleFraming`, `ClimbFrame`, tier framing, overhead pitch, climb and device views in `CameraRig`) are Built. While climbing with a face provider (S3.F3b), the rig turns behind the climber on the grab and again after the look input rests (`climb_recenter_delay`). The CINEMATIC mode is Built for specials (S3.7d: a shot laid over the orbit with blend in and back, shake kept, the eye pulled out of walls). Occluder dithering arrives with P3, and the RAIL mode and cutscene use with P5.
+Status: **Partial**: orbit, lock-on scoring and cycling (`LockOnSelector`), sphere-cast spring arm, trauma shake (`CameraShake`) and the camera for scale (S3.14: `ScaleFraming`, `ClimbFrame`, tier framing, overhead pitch, climb and device views in `CameraRig`) are Built. While climbing with a face provider (S3.F3b), the rig turns behind the climber on the grab and again after the look input rests (`climb_recenter_delay`). The CINEMATIC mode is Built for specials (S3.7d: a shot laid over the orbit with blend in and back, shake kept, the eye pulled out of walls). Occluder dithering arrives with P3 and cutscene use with P5. The RAIL mode is `RailView`'s own camera (S5.7, §11.5), made current while a path scene is open, not a mode of `CameraRig`.
 
 ## 10. Feel: dread, audio, rendering, haptics
 
@@ -528,7 +528,7 @@ Status: **Built** (S5.6), with placeholder pages; no content pages and nothing o
 
 `RailScene`: a `Path3D` with a `PathFollow3D` camera at a capped speed, limited look (yaw and pitch ranges, no roll), gaze interaction by raycast with a dwell time, choices made by looking at or selecting objects, and collectible hotspots found by looking.
 
-Status: **Planned** (P5).
+Status: **Built** (S5.7, D-51): `RailSceneDef` data in `src/data/rail`; `RailView`, `RailMotion`, `RailLook`, `GazeTracker` and `RailHud` in `src/presentation/rail`; `RailStage` and `RailScene` in `src/cinematic`; the `TravelStep` sequence step. The gaze is a ray against each object's sphere (nearest wins) plus a world-layer ray-cast so walls hide things. Speed is capped at 2.5 m/s. Nothing in a run opens one yet (S5.10).
 
 ### 11.6 Presentation modes
 

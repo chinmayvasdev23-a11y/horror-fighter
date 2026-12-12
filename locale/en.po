@@ -639,3 +639,51 @@ msgstr "Hallucination"
 
 msgid "PRESENTATION_DELUSION"
 msgstr "Delusion"
+
+msgid "RAIL_NARRATOR"
+msgstr "Narrator"
+
+msgid "RAIL_CONTINUE_HINT"
+msgstr "%s to go on"
+
+msgid "RAIL_PORTRAIT"
+msgstr "Portrait"
+
+msgid "RAIL_PORTRAIT_NOTE"
+msgstr "The paint is still wet around the eyes."
+
+msgid "RAIL_DOLL_FOUND"
+msgstr "Found: a porcelain doll."
+
+msgid "RAIL_LEFT_DOOR"
+msgstr "Left door"
+
+msgid "RAIL_RIGHT_DOOR"
+msgstr "Right door"
+
+msgid "RAIL_WHICH_DOOR"
+msgstr "Which way?"
+
+msgid "RAIL_OPEN_LEFT"
+msgstr "Open the left door"
+
+msgid "RAIL_OPEN_RIGHT"
+msgstr "Open the right door"
+
+msgid "RAIL_WAIT"
+msgstr "Stay where you are"
+
+msgid "RAIL_LINE_PORTRAIT"
+msgstr "Someone hung this here for you to see on the way down."
+
+msgid "RAIL_LINE_DOORS"
+msgstr "Two doors. Only one of them was open a moment ago."
+
+msgid "RAIL_LINE_LEFT"
+msgstr "The left door gives way without a sound."
+
+msgid "RAIL_LINE_RIGHT"
+msgstr "Something on the other side of the right door knocks back."
+
+msgid "RAIL_LINE_WAIT"
+msgstr "You wait. After a while, the doors stop waiting too."
