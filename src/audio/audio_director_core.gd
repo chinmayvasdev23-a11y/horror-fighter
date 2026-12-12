@@ -35,6 +35,9 @@ var _states: Dictionary = {}
 var _last_start: Dictionary = {}
 var _last_stream: Dictionary = {}
 var _muffle_sent: Dictionary = {}
+# Bus -> cutoff a presentation mode asks for (S5.8); the lowest of these and
+# the voices' cutoffs wins.
+var _muffle_floors: Dictionary = {}
 var _unknown_reported: Dictionary = {}
 var _next_handle: int = 1
 
@@ -237,10 +240,25 @@ func _push(voice: Voice) -> void:
 	_backend.update_voice(voice.handle, mix.x, mix.y)
 
 
-# Each Muffle bus follows the lowest cutoff any of its playing voices asks
-# for, and opens again when none does.
+# Sets the low-pass cutoffs presentation modes ask for (bus name -> Hz),
+# replacing the earlier set; an empty dictionary lets every bus open again
+# (unless a voice's own binding still muffles it).
+func set_muffle_floors(floors: Dictionary) -> void:
+	var next: Dictionary = {}
+	for key: Variant in floors.keys():
+		var hz: float = float(floors[key])
+		if hz < AudioBusSetup.LOWPASS_OPEN_HZ:
+			next[StringName(str(key))] = clampf(hz, AudioBusSetup.LOWPASS_FLOOR_HZ, AudioBusSetup.LOWPASS_OPEN_HZ)
+	if next == _muffle_floors:
+		return
+	_muffle_floors = next
+	_refresh_muffles()
+
+
+# Each Muffle bus follows the lowest cutoff any of its playing voices (or a
+# presentation mode) asks for, and opens again when none does.
 func _refresh_muffles() -> void:
-	var wanted: Dictionary = {}
+	var wanted: Dictionary = _muffle_floors.duplicate()
 	for key: Variant in _voices.keys():
 		var voice: Voice = _voices[key] as Voice
 		for b: AudioParamBinding in voice.def.bindings:

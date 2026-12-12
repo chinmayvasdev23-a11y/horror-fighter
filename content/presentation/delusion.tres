@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="PresentationMode" format=3]
+
+[ext_resource type="Script" path="res://src/data/presentation/presentation_mode.gd" id="1_pdlpu"]
+
+[resource]
+script = ExtResource("1_pdlpu")
+mode_id = &"delusion"
+name_key = "PRESENTATION_DELUSION"
+default_fade = 1.0
+image = {
+&"chromatic": 0.15,
+&"desaturation": 0.35,
+&"pulse_rate": 0.8,
+&"scanlines": 0.2,
+&"vignette": 0.7,
+&"warp": 0.1
+}
+bus_muffle = {
+&"Music": 1500.0,
+&"Voice": 1200.0
+}
+panel_tint = Color(0.8, 0.3, 0.3, 0.4)
+panel_saturation = 0.9
+panel_line_boil = 0.35
+ui_tint = Color(0.8, 0.3, 0.3, 0.3)
+ui_glitch = 0.2
