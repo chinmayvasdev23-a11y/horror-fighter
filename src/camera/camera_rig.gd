@@ -19,6 +19,9 @@ extends Node3D
 #   and again whenever the climbed body turns under them, after the player
 #   has left the look stick alone for climb_recenter_delay seconds.
 # - Device camera (set_device_view): blends to a mounted weapon's eye.
+# Dread (S4.F2): `dread_fov_deg` and `dread_roll` are added to the orbit view
+# (the fight's feel sets them from the Dread Director's camera channels, which
+# already carry their comfort scales). A cinematic shot covers them.
 # Cinematic shots (set_cinematic_shot, S3.7d): a fixed eye that keeps looking
 # at its target, laid over the orbit; end_cinematic() blends back. The orbit
 # goes on underneath (it follows the player), but ignores look input.
@@ -54,6 +57,9 @@ var camera: Camera3D
 # The last lock framing solved (null when not locked or while climbing).
 var framing: ScaleFraming.Result = null
 var climb: ClimbFrame = ClimbFrame.new()
+var dread_fov_deg: float = 0.0
+# Radians about the view axis, so the centre of the screen does not move.
+var dread_roll: float = 0.0
 
 # lock_target() -> Dictionary with "position" (Vector3) and optional
 # "giant" (bool); an empty Dictionary means no target.
@@ -278,11 +284,11 @@ func advance(delta: float) -> void:
 	_pivot.rotation = Vector3(-pitch, 0.0, 0.0)
 	camera.transform = Transform3D.IDENTITY
 	var offset: Vector3 = shake.tick(delta)
-	camera.rotation = offset
+	camera.rotation = offset + Vector3(0.0, 0.0, dread_roll)
 	_fov_punch = move_toward(_fov_punch, 0.0, 40.0 * delta)
 	_fov_bonus = lerpf(_fov_bonus, _want_fov_bonus, _blend(0.15, delta))
 	var fov_scale: float = SettingsService.get_float("comfort/fov_effects")
-	camera.fov = SettingsService.get_float("display/fov") + (_fov_bonus + _fov_punch) * fov_scale
+	camera.fov = SettingsService.get_float("display/fov") + (_fov_bonus + _fov_punch) * fov_scale + dread_fov_deg
 	_apply_device_view(delta)
 	_apply_cinematic(delta, offset)
 
