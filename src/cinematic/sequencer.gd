@@ -22,6 +22,8 @@ extends RefCounted
 # option's label; Branch jumps on a flag or an earlier choice; SetFlag keeps
 # its flag for later Branch steps. Presentation modes a sequence turned on are
 # turned off when it ends.
+# Travel (S5.7) waits for the walk along a first-person path and then puts the
+# camera at the mark, whether it arrived or the step was skipped.
 #
 # Lifetime: waiting steps are connected to `ticked`, which keeps this object
 # alive. Abort a sequence before dropping its sequencer; abort wakes every
@@ -366,6 +368,12 @@ func _run_step(step: SequenceStep, strand: Strand, generation: int) -> void:
 	elif step is MusicStep:
 		var music: MusicStep = step as MusicStep
 		stage.set_music(music.music_state, music.fade_time)
+	elif step is TravelStep:
+		var travel: TravelStep = step as TravelStep
+		var travel_time: float = stage.travel_to(travel.mark, travel.speed)
+		await _wait(strand, travel_time, skippable, generation)
+		if _alive(generation):
+			stage.end_travel(travel.mark)
 	elif step is PresentationStep:
 		var presentation: PresentationStep = step as PresentationStep
 		_presentations[presentation.mode_id] = presentation.enabled

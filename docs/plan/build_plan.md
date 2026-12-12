@@ -583,8 +583,19 @@ As built (12 Dec 2026): twelve steps in `src/data/cinematic/steps/`: `WaitForInp
 **S5.6 Comic presenter** · Sonnet · Needs: S5.5
 Panel pages with reveal transitions, parallax, line-boil shader, live 3D panels, balloons with auto-fit, collectible hotspots.
 
-**S5.7 First-person path scenes** · Sonnet · Needs: S5.5
+**S5.7 First-person path scenes** · Sonnet · Needs: S5.5 · Built, waiting for review (12 Dec 2026)
 `Path3D` camera with limited look, gaze dwell interactions and choices, hotspots.
+
+As built (12 Dec 2026):
+- Data (`src/data/rail/`): `RailSceneDef` (path, eye height, walking speed, look limits, marks, objects, sequence; `validate()` also checks that travel steps name marks and choice objects name offered options), `RailMarkDef` (distance along the path and the side the view turns to), `RailObjectDef` (a sphere to look at: an answer to a choice, a hidden collectible, or something to examine with a note and a flag).
+- One new step, `TravelStep` (walk to a mark), with `SequenceStage.travel_to()` and `end_travel()`; a skip arrives at once. The card did not list it: without it a sequence cannot move the walk.
+- `src/presentation/rail/`: `RailView` (`Path3D` + `PathFollow3D` camera; mouse, right stick or the move keys look; wall ray-cast), with the pure `RailMotion` (eased walk whose fastest point is the set speed), `RailLook` (limits, no roll, the resting view turns at most 60° a second) and `GazeTracker` (nearest sphere, dwell that drains when looked away, once until looked away from), and `RailHud` (reticle and dwell ring, line, note, hint, answer names).
+- `src/cinematic/`: `RailStage` (connects the view to the `Sequencer`) and `RailScene` (the node to add to a 3D world; `play(scene, found)`, `finished`).
+- Placeholder: `PlaceholderRail` (a corridor with a portrait, a doll hidden behind a chair and two doors); run `scenes/sandbox/rail_demo.tscn` to try it by hand.
+- Choices (D-51): every answer is given by looking, or by selecting (`interact` or light attack) while looking. An answer with no object, or with one the player could not look at from the stop, gets a spot ahead with its name, so a choice cannot be stuck. No buttons, so the mouse stays captured and mouse look keeps working.
+- Tests (36 new): `test_rail_logic` (10), `test_rail_data` (8), `test_rail_scene` (18). Capture scenario `rail` (11 shots).
+- Not done here: nothing in a run opens a path scene yet (S5.10 does, and it must hold the collectibles found and put the flags in `WorldState`); the stage does not forward audio, music or presentation modes; collectibles are only reported on `EventBus.collectible_found` (S6.3 stores them). The walk's feel and mouse look are untested by hand.
+- Looked up: [ray-casting](https://docs.godotengine.org/en/4.7/tutorials/physics/ray-casting.html) (ray-cast from `_physics_process`), [PathFollow3D](https://docs.godotengine.org/en/4.3/classes/class_pathfollow3d.html), [InputEventMouseMotion](https://docs.godotengine.org/en/4.5/classes/class_inputeventmousemotion.html). Found by running: `PathFollow3D.cubic_interp` (on by default) made the walk peak about 2 % over its speed on a straight path, so it is off.
 
 **S5.8 Presentation modes** · Haiku · Done (12 Dec 2026, built by Sonnet; reviewed)
 Flashback, dream, hallucination and delusion presets as resources applied by a step.

@@ -149,3 +149,16 @@ func set_music(_music_state: StringName, _fade_time: float) -> void:
 
 func set_presentation(_mode_id: StringName, _enabled: bool, _fade_time: float) -> void:
 	pass
+
+
+# --- First-person path scenes (S5.7). RailStage overrides them.
+
+# Starts walking the camera to a mark on its path and returns the seconds the
+# walk takes. `speed` 0 means the scene's own speed.
+func travel_to(_mark: StringName, _speed: float) -> float:
+	return 0.0
+
+
+# The travel step to `mark` has ended, on arrival or by a skip: be there.
+func end_travel(_mark: StringName) -> void:
+	pass
