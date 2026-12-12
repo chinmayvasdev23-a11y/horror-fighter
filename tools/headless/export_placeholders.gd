@@ -26,6 +26,7 @@ func _initialize() -> void:
 	failures += _save(PlaceholderMoves.dummy_stats(), ROOT.path_join("dummy/dummy_stats.tres"))
 	failures += _export_bosses()
 	failures += _export_arenas()
+	failures += _export_presentation_modes()
 	print("export_placeholders: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -49,6 +50,15 @@ func _export_arenas() -> int:
 	DirAccess.make_dir_recursive_absolute(PlaceholderArenas.DIR)
 	for id: StringName in PlaceholderArenas.ids():
 		failures += _save(PlaceholderArenas.pack(id), PlaceholderArenas.path_of(id))
+	return failures
+
+
+# The four presentation mode presets (S5.8), under res://content/presentation.
+func _export_presentation_modes() -> int:
+	var failures: int = 0
+	DirAccess.make_dir_recursive_absolute(PlaceholderPresentationModes.DIR)
+	for mode: PresentationMode in PlaceholderPresentationModes.all_modes():
+		failures += _save(mode, PlaceholderPresentationModes.path_of(mode.mode_id))
 	return failures
 
 

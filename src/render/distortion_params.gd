@@ -49,6 +49,17 @@ func copy() -> DistortionParams:
 	return p
 
 
+# The larger of each channel of this and `other` (and the faster pulse): two
+# sources that both want an image effect, the Dread Director and a
+# presentation mode (S5.8), show whichever asks for more of it.
+func max_with(other: DistortionParams) -> DistortionParams:
+	var p: DistortionParams = DistortionParams.new()
+	for name_: StringName in CHANNELS:
+		p.set(name_, maxf(get_channel(name_), other.get_channel(name_)))
+	p.pulse_rate = maxf(pulse_rate, other.pulse_rate)
+	return p
+
+
 # True when nothing would be drawn, so the stack can skip the screen copy.
 func is_idle(epsilon: float = 0.001) -> bool:
 	for name_: StringName in CHANNELS:

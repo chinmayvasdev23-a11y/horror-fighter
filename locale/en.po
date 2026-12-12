@@ -627,3 +627,15 @@ msgstr "Pad button %d"
 msgid "INPUT_PAD_AXIS_NUMBERED"
 msgstr "Pad axis %d"
 
+
+msgid "PRESENTATION_FLASHBACK"
+msgstr "Flashback"
+
+msgid "PRESENTATION_DREAM"
+msgstr "Dream"
+
+msgid "PRESENTATION_HALLUCINATION"
+msgstr "Hallucination"
+
+msgid "PRESENTATION_DELUSION"
+msgstr "Delusion"
