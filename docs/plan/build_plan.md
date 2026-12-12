@@ -552,7 +552,7 @@ Salience, priority, repeat rules and effects.
 **S5.4 Transition director** · Opus · Needs: S5.2, S5.3
 Resolution + bridge + intro; template bridges from shared tags; next-boss candidates offered as choices.
 
-**S5.5 Story steps** · Sonnet · Needs: S3.6 · Built, waiting for review (12 Dec 2026)
+**S5.5 Story steps** · Sonnet · Needs: S3.6 · Done (12 Dec 2026, reviewed)
 Sequencer steps: panel, line, choice, branch, set flag, presentation mode, music.
 
 As built (12 Dec 2026): twelve steps in `src/data/cinematic/steps/`: `WaitForInputStep`, `FaceStep`, `CameraShakeStep`, `PanelStep`, `LineStep`, `ChoiceStep` (with `ChoiceOption`), `BranchStep`, `SetFlagStep`, `EmitStep`, `AudioStep`, `MusicStep`, `PresentationStep`. `Sequencer` runs them (`press(action)` advances a line, panel or wait; `choose(index)` answers a choice; `choice(choice_id)` reads the answer) and `SequenceStage` has a do-nothing hook for each, so the story stage (S5.10) and the presenters (S5.6, S5.7) override only what they show.
