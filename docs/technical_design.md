@@ -503,7 +503,7 @@ Status: **Built** (`RunConfig`; `RunPlan`, `RunSession` and `RunService` in S5.1
 - **Next-boss candidates**: from the remaining roster, score = relation strength(A, B) + unseen-pair bonus + pacing constraints (tiers, set pieces at fixed positions) + seeded noise. The top 2–3 become the transition's choices; which choice leads where is hidden but learnable across playthroughs.
 - **Codex** (persistent): storylets seen, pairs seen, choices made, endings reached, per-playthrough history.
 
-Status: **Partial** (S5.2): `WorldState` and `Predicate` (all kinds above plus DEVICE_FOUND and DEVICE_USED, D-47) are Built in `src/narrative`. The codex record is Built (S5.9, D-52): `Codex` keeps the keys above, the profile variables and a history per run in the `profile` save, and `CodexRecorder` writes it from `EventBus`. `Storylet`, selection, the transition director, the codex screens and `BridgeTemplate` are Planned (P5). Pending A7 for selection details.
+Status: **Partial** (S5.2, S5.3, S5.9): `WorldState` and `Predicate` (all kinds above plus DEVICE_FOUND and DEVICE_USED, D-47) are Built in `src/narrative`. `Storylet`, `StoryletEffect` and `StoryletSelector` are Built (S5.3, D-50): priority, then salience, then specificity, then a seeded pick; a storylet's choices are steps of its sequence. The codex record is Built (S5.9, D-52): `Codex` keeps the keys above, the profile variables and a history per run in the `profile` save, and `CodexRecorder` writes it from `EventBus`. The transition director, the codex screens and `BridgeTemplate` are Planned (S5.4 and later). A7 may still tune selection.
 
 ### 11.3 Sequencer
 
