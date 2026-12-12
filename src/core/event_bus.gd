@@ -14,6 +14,9 @@ signal special_confirmed(attacker_id: StringName, special_id: StringName)
 signal special_finished(attacker_id: StringName, special_id: StringName, reason: StringName)
 signal actor_died(actor_id: StringName)
 signal telegraph_started(actor_id: StringName, cue: Dictionary)
+# The telegraph of actor_id's action closed: its first active frame came, or the
+# action ended or was replaced first (S4.F1).
+signal telegraph_ended(actor_id: StringName)
 signal part_broken(actor_id: StringName, part_id: StringName)
 
 # Encounter

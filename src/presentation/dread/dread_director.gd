@@ -18,6 +18,10 @@ const PROFILE_DIR: String = "res://content/dread"
 # Telegraph left open this long at most if its cue gives no lead time.
 const DEFAULT_TELEGRAPH_TIME: float = 0.6
 const WHISPER_MAX_DENSITY: float = 3.0
+# A cue marked "tracked" (S4.F1) is closed by `EventBus.telegraph_ended` at the
+# action's first active frame, however slow its clock runs; the timer is only a
+# safety net for a close that never comes.
+const TRACKED_TELEGRAPH_MAX: float = 5.0
 
 @export var player_id: StringName = &"player"
 @export var drive_music_section: bool = false
@@ -44,6 +48,7 @@ func _ready() -> void:
 	EventBus.hit_resolved.connect(_on_hit_resolved)
 	EventBus.special_confirmed.connect(_on_special_confirmed)
 	EventBus.telegraph_started.connect(_on_telegraph_started)
+	EventBus.telegraph_ended.connect(_on_telegraph_ended)
 
 
 func _exit_tree() -> void:
@@ -57,6 +62,8 @@ func _exit_tree() -> void:
 		EventBus.special_confirmed.disconnect(_on_special_confirmed)
 	if EventBus.telegraph_started.is_connected(_on_telegraph_started):
 		EventBus.telegraph_started.disconnect(_on_telegraph_started)
+	if EventBus.telegraph_ended.is_connected(_on_telegraph_ended):
+		EventBus.telegraph_ended.disconnect(_on_telegraph_ended)
 
 
 func _process(delta: float) -> void:
@@ -176,7 +183,21 @@ func _on_telegraph_started(actor_id: StringName, cue: Dictionary) -> void:
 		return
 	var strength: float = float(cue.get("strength", 1.0))
 	var lead: float = float(cue.get("lead_time", DEFAULT_TELEGRAPH_TIME))
+	if bool(cue.get("tracked", false)):
+		lead = TRACKED_TELEGRAPH_MAX
 	core.open_telegraph(actor_id, strength)
 	_telegraph_timers[actor_id] = maxf(lead, 0.0)
 	if distortion_stack != null:
 		distortion_stack.open_telegraph(actor_id)
+
+
+# Sent by whoever tracks the action's own time (S4.F1 `FightFeel`): closes the
+# mask at the first active frame, or when the move ends early. The lead-time
+# timer above stays as the fallback for a sender that never closes.
+func _on_telegraph_ended(actor_id: StringName) -> void:
+	if not _telegraph_timers.has(actor_id):
+		return
+	_telegraph_timers.erase(actor_id)
+	core.close_telegraph(actor_id)
+	if distortion_stack != null:
+		distortion_stack.close_telegraph(actor_id)
