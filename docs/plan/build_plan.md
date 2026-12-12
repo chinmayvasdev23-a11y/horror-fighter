@@ -586,7 +586,7 @@ Panel pages with reveal transitions, parallax, line-boil shader, live 3D panels,
 **S5.7 First-person path scenes** · Sonnet · Needs: S5.5
 `Path3D` camera with limited look, gaze dwell interactions and choices, hotspots.
 
-**S5.8 Presentation modes** · Haiku · Built, waiting for review (12 Dec 2026, built by Sonnet)
+**S5.8 Presentation modes** · Haiku · Done (12 Dec 2026, built by Sonnet; reviewed)
 Flashback, dream, hallucination and delusion presets as resources applied by a step.
 
 As built (12 Dec 2026):
