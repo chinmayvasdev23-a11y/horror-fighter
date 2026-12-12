@@ -9,6 +9,9 @@ signal finished(reason: StringName)
 var view: RailView = null
 var stage: RailStage = null
 var sequencer: Sequencer = Sequencer.new()
+# func(view: RailView, driver: Sequencer) -> RailStage, for a stage of the
+# owner's own (the story's, S5.10); a plain RailStage otherwise.
+var stage_factory: Callable = Callable()
 
 
 func _init() -> void:
@@ -26,7 +29,10 @@ func play(scene: RailSceneDef, found: Array = []) -> void:
 	view.load_scene(scene)
 	view.set_found(found)
 	view.open()
-	stage = RailStage.new(view, sequencer)
+	if stage_factory.is_valid():
+		stage = stage_factory.call(view, sequencer) as RailStage
+	else:
+		stage = RailStage.new(view, sequencer)
 	sequencer.play(scene.sequence, stage)
 
 

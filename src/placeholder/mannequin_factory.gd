@@ -328,6 +328,15 @@ static func _fill_centers(specs: Array[Dictionary]) -> void:
 		spec["center"] = center
 
 
+# Changes the colour of a mannequin built here (all its boxes share one
+# material).
+static func recolor(mannequin: Node3D, color: Color) -> void:
+	for node: Node in mannequin.find_children("*", "MeshInstance3D", true, false):
+		var mesh: BoxMesh = (node as MeshInstance3D).mesh as BoxMesh
+		if mesh != null and mesh.material is StandardMaterial3D:
+			(mesh.material as StandardMaterial3D).albedo_color = color
+
+
 static func _assemble(specs: Array[Dictionary], color: Color) -> Node3D:
 	var root: Node3D = Node3D.new()
 	root.name = "Mannequin"

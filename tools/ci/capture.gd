@@ -2458,3 +2458,140 @@ func _scenario_comic() -> void:
 	# quit() skips the delayed save; write the restored value now.
 	SettingsService.save_now()
 	await close(sb)
+
+
+# The placeholder run (S5.10): menu, opening, choices, a bridge between two
+# stubs, their fights in their own colours, the halfway path scene, the ending
+# and the end screen, on a save store of its own. Fights are won by the debug
+# key; the stretches between are played headless.
+func _scenario_run() -> void:
+	var dir: String = "user://capture_run_%d" % Time.get_ticks_usec()
+	var previous: RunSession = RunService.session
+	RunService.use_session(RunSession.new(SaveStore.new(dir)))
+	var demo: RunDemo = (load("res://scenes/sandbox/run_demo.tscn") as PackedScene).instantiate() as RunDemo
+	demo.seed_override = 21
+	add_child(demo)
+	await frames(5)
+	await shot("menu")
+	demo.start_run(13)
+	await _run_settle(demo)
+	await shot("opening")
+	await _run_read(demo, RunDemo.Screen.CHOICE)
+	await _run_settle(demo)
+	await shot("first_choice")
+	demo.sequencer.choose(0)
+	await _run_read(demo, RunDemo.Screen.STORY)
+	await _run_settle(demo)
+	await shot("introduction")
+	await _run_to_fight(demo)
+	await shot("first_stub")
+	demo.debug_win()
+	await frames(3)
+	await shot("victory")
+	demo._process(RunDemo.RESULT_DELAY)
+	demo.press_on()
+	await _run_settle(demo)
+	await shot("resolution")
+	await _run_read(demo, RunDemo.Screen.CHOICE)
+	await _run_settle(demo)
+	await shot("choice_by_clue")
+	demo.sequencer.choose(0)
+	await _run_read(demo, RunDemo.Screen.STORY)
+	await _run_settle(demo)
+	await shot("bridge")
+	await _run_to_fight(demo)
+	await shot("second_stub")
+
+	# Half way: the path scene.
+	demo.show_menu()
+	await frames(3)
+	await shot("menu_continue")
+	_run_play_headless(demo.flow, 7)
+	demo.continue_run()
+	for i: int in 300:
+		if demo.rail != null:
+			break
+		demo.sequencer.press(InputActions.INTERACT)
+		await frames(1)
+	await physics(60)
+	await frames(3)
+	await shot("halfway_path")
+	await _run_read(demo, RunDemo.Screen.CHOICE)
+
+	# The last fight and the ending.
+	demo.show_menu()
+	_run_play_headless(demo.flow, 12)
+	demo.continue_run()
+	await _run_to_fight(demo)
+	await shot("last_stub")
+	demo.debug_win()
+	demo._process(RunDemo.RESULT_DELAY)
+	demo.press_on()
+	for i: int in 300:
+		if demo.sequencer.sequence != null and demo.sequencer.sequence.sequence_id == PlaceholderStory.ENDING_FIRST:
+			break
+		demo.sequencer.press(InputActions.INTERACT)
+		await frames(1)
+	await _run_settle(demo)
+	await shot("ending")
+	await _run_read(demo, RunDemo.Screen.END)
+	await frames(3)
+	await shot("end_screen")
+
+	await close(demo)
+	RunService.use_session(previous)
+	for file: String in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(file))
+	DirAccess.remove_absolute(dir)
+
+
+# Waits for a line or a choice on the comic page, its panels revealed.
+func _run_settle(demo: RunDemo) -> void:
+	for i: int in 200:
+		if demo.comic.balloon().visible or not demo.comic.choice_buttons().is_empty():
+			break
+		await frames(1)
+	demo.comic.complete_reveals()
+	await frames(3)
+
+
+# Presses through the story until the screen is `wanted` (or a fight begins).
+func _run_read(demo: RunDemo, wanted: RunDemo.Screen) -> void:
+	for i: int in 600:
+		await frames(1)
+		if demo.screen == wanted or demo.screen == RunDemo.Screen.LOADING or demo.screen == RunDemo.Screen.FIGHT:
+			return
+		if demo.rail != null:
+			demo.rail.sequencer.press(InputActions.INTERACT)
+			demo.rail.sequencer.skip()
+			demo.rail.sequencer.choose(0)
+		elif demo.comic.choice_buttons().is_empty():
+			demo.sequencer.press(InputActions.INTERACT)
+		else:
+			demo.sequencer.choose(0)
+
+
+func _run_to_fight(demo: RunDemo) -> void:
+	await _run_read(demo, RunDemo.Screen.FIGHT)
+	for i: int in 600:
+		if demo.screen == RunDemo.Screen.FIGHT:
+			break
+		await frames(1)
+	await physics(50)
+	await frames(3)
+	print("capture: run fights %s (attempt %d)" % [demo.flow.next_boss, demo.stage.presenter.attempt])
+
+
+# Plays the run on without showing it, until `bosses` are beaten.
+func _run_play_headless(flow: RunFlow, bosses: int) -> void:
+	flow.resume()
+	while flow.session.boss_index() < bosses:
+		if flow.step() == RunFlow.Step.AFTERMATH:
+			for beat: RunBeat in flow.aftermath():
+				flow.beat_played(beat)
+			flow.finish_aftermath()
+		if flow.step() == RunFlow.Step.CHOOSE:
+			flow.choose(flow.candidates()[0].boss_id)
+		flow.finish_approach()
+		flow.begin_fight()
+		flow.finish_fight(Encounter.OUTCOME_VICTORY)

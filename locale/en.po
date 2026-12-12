@@ -687,3 +687,246 @@ msgstr "Something on the other side of the right door knocks back."
 
 msgid "RAIL_LINE_WAIT"
 msgstr "You wait. After a while, the doors stop waiting too."
+
+msgid "BOSS_STUB_01"
+msgstr "Blade Fencer"
+
+msgid "BOSS_STUB_02"
+msgstr "Stone Hulk"
+
+msgid "BOSS_STUB_03"
+msgstr "Veil Sisters"
+
+msgid "BOSS_STUB_04"
+msgstr "Ash Colossus"
+
+msgid "BOSS_STUB_05"
+msgstr "Salt Crawler"
+
+msgid "BOSS_STUB_06"
+msgstr "Bell Fencer"
+
+msgid "BOSS_STUB_07"
+msgstr "Mirror Hulk"
+
+msgid "BOSS_STUB_08"
+msgstr "Rope Sisters"
+
+msgid "BOSS_STUB_09"
+msgstr "Moth Colossus"
+
+msgid "BOSS_STUB_10"
+msgstr "Candle Crawler"
+
+msgid "BOSS_STUB_11"
+msgstr "Bone Fencer"
+
+msgid "BOSS_STUB_12"
+msgstr "Water Hulk"
+
+msgid "BOSS_STUB_13"
+msgstr "Blade Sisters"
+
+msgid "BOSS_STUB_14"
+msgstr "Stone Colossus"
+
+msgid "BOSS_STUB_15"
+msgstr "Veil Crawler"
+
+msgid "BOSS_STUB_16"
+msgstr "Ash Fencer"
+
+msgid "BOSS_STUB_17"
+msgstr "Salt Hulk"
+
+msgid "BOSS_STUB_18"
+msgstr "Bell Sisters"
+
+msgid "BOSS_STUB_19"
+msgstr "Mirror Colossus"
+
+msgid "BOSS_STUB_20"
+msgstr "Rope Crawler"
+
+msgid "BOSS_STUB_21"
+msgstr "Moth Fencer"
+
+msgid "BOSS_STUB_22"
+msgstr "Candle Hulk"
+
+msgid "BOSS_STUB_23"
+msgstr "Bone Sisters"
+
+msgid "BOSS_STUB_24"
+msgstr "Water Colossus"
+
+msgid "BOSS_STUB_25"
+msgstr "Blade Crawler"
+
+msgid "BOSS_STUB_26"
+msgstr "Stone Fencer"
+
+msgid "BOSS_STUB_27"
+msgstr "Veil Hulk"
+
+msgid "BOSS_STUB_28"
+msgstr "Ash Sisters"
+
+msgid "BOSS_STUB_29"
+msgstr "Salt Colossus"
+
+msgid "BOSS_STUB_30"
+msgstr "Bell Crawler"
+
+msgid "TAG_BLADE"
+msgstr "blade"
+
+msgid "TAG_STONE"
+msgstr "stone"
+
+msgid "TAG_VEIL"
+msgstr "veil"
+
+msgid "TAG_ASH"
+msgstr "ash"
+
+msgid "TAG_SALT"
+msgstr "salt"
+
+msgid "TAG_BELL"
+msgstr "bell"
+
+msgid "TAG_MIRROR"
+msgstr "mirror"
+
+msgid "TAG_ROPE"
+msgstr "rope"
+
+msgid "TAG_MOTH"
+msgstr "moth"
+
+msgid "TAG_CANDLE"
+msgstr "candle"
+
+msgid "TAG_BONE"
+msgstr "bone"
+
+msgid "TAG_WATER"
+msgstr "water"
+
+msgid "RUN_AFTER_1"
+msgstr "The {from_name} will not get up again."
+
+msgid "RUN_AFTER_2"
+msgstr "Where the {from_name} stood, the floor is still warm."
+
+msgid "RUN_AFTER_3"
+msgstr "You leave the {from_name} to the dark."
+
+msgid "RUN_INTRO_FENCER"
+msgstr "The {to_name} waits with its blade lowered."
+
+msgid "RUN_INTRO_HULK"
+msgstr "The {to_name} fills the doorway."
+
+msgid "RUN_INTRO_SISTERS"
+msgstr "The {to_name} did not come alone."
+
+msgid "RUN_INTRO_COLOSSUS"
+msgstr "The {to_name} has stood here longer than the walls."
+
+msgid "RUN_INTRO_CRAWLER"
+msgstr "Look up. The {to_name} is already above you."
+
+msgid "RUN_BRIDGE_BLADE"
+msgstr "The {shared} carried by the {from_name} was ground for the {to_name}."
+
+msgid "RUN_BRIDGE_STONE"
+msgstr "The {shared} under the {from_name} runs on to the bed of the {to_name}."
+
+msgid "RUN_BRIDGE_VEIL"
+msgstr "Behind one {shared}, the {from_name}. Behind the next, the {to_name}."
+
+msgid "RUN_BRIDGE_ASH"
+msgstr "The {shared} left by the {from_name} drifts toward the {to_name}."
+
+msgid "RUN_BRIDGE_SALT"
+msgstr "A line of {shared} leads from the {from_name} to the {to_name}."
+
+msgid "RUN_BRIDGE_BELL"
+msgstr "The {shared} that rang for the {from_name} has started again for the {to_name}."
+
+msgid "RUN_BRIDGE_MIRROR"
+msgstr "In the {shared} where the {from_name} fell, you can see the {to_name} waiting."
+
+msgid "RUN_BRIDGE_ROPE"
+msgstr "Cut the {shared} on the {from_name} and something pulls at the {to_name}."
+
+msgid "RUN_BRIDGE_MOTH"
+msgstr "Each {shared} leaving the {from_name} will settle on the {to_name}."
+
+msgid "RUN_BRIDGE_CANDLE"
+msgstr "The {shared} beside the {from_name} goes out. Another is lit near the {to_name}."
+
+msgid "RUN_BRIDGE_BONE"
+msgstr "A {shared} is missing from the {from_name}, and the {to_name} can spare one."
+
+msgid "RUN_BRIDGE_WATER"
+msgstr "The {shared} around the {from_name} drains toward the {to_name}."
+
+msgid "RUN_BRIDGE_ANY"
+msgstr "Nothing ties the {from_name} to the {to_name} but the road."
+
+msgid "RUN_ENDING_FIRST_1"
+msgstr "That was the last of them."
+
+msgid "RUN_ENDING_FIRST_2"
+msgstr "The house is quiet. It will not stay quiet."
+
+msgid "RUN_ENDING_AGAIN_1"
+msgstr "You have ended this before."
+
+msgid "RUN_ENDING_AGAIN_2"
+msgstr "The doors remember the way you came."
+
+msgid "RUN_CLUE"
+msgstr "Something of {a} and {b}"
+
+msgid "RUN_CHOICE_PROMPT"
+msgstr "Which way?"
+
+msgid "RUN_TITLE"
+msgstr "Placeholder run"
+
+msgid "RUN_NEW"
+msgstr "New run: %d bosses"
+
+msgid "RUN_CONTINUE"
+msgstr "Continue the saved run"
+
+msgid "RUN_MENU_HINT"
+msgstr "1-4: new run. C: continue. F4: back to the sandbox. F10: settings."
+
+msgid "RUN_FIGHT_HINT"
+msgstr "Light LMB / RB. Heavy F / RT. Deflect (tap) and guard (hold) RMB / LB.\nDodge Space / B. Heal R / X. Special Q / Y (full meter). Lock on Tab / R3.\nF4: run menu (the run is saved). F8 (debug): count the fight as won. F10: settings."
+
+msgid "RUN_COUNT"
+msgstr "Fight %d of %d"
+
+msgid "RUN_VICTORY"
+msgstr "Victory"
+
+msgid "RUN_DEFEAT"
+msgstr "Defeat. You will face it again."
+
+msgid "RUN_PRESS_ON"
+msgstr "Interact or Enter to go on."
+
+msgid "RUN_COMPLETE"
+msgstr "The run is complete."
+
+msgid "RUN_END_BEATEN"
+msgstr "Bosses beaten: %d"
+
+msgid "RUN_LOAD_FAILED"
+msgstr "The fight did not load (see the log). F4 for the run menu."

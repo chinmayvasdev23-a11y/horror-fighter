@@ -132,6 +132,23 @@ func test_a_resumed_run_goes_on_and_a_replaced_one_is_abandoned() -> void:
 	assert_eq(again.history[1]["outcome"], "")
 
 
+# S5.10: the ending plays after run_ended has closed the run.
+func test_the_ending_of_a_completed_run_stays_in_its_history() -> void:
+	codex.begin_run(1, 13)
+	codex.record_storylet(&"a")
+	codex.end_run(RunPlan.OUTCOME_COMPLETE)
+	assert_true(codex.record_ending(&"first"))
+	codex.save_profile()
+	var runs: Array[Dictionary] = _reloaded().history
+	assert_eq(runs[0]["entries"], ["storylet:a", "ending:first"])
+	codex.record_storylet(&"b")
+	assert_eq(codex.history[0]["entries"], ["storylet:a", "ending:first"], "only the ending")
+	codex.begin_run(2, 13)
+	codex.end_run(RunPlan.OUTCOME_ABANDONED)
+	codex.record_ending(&"second")
+	assert_eq(codex.history[1]["entries"], [], "an abandoned run takes no more")
+
+
 func test_history_is_capped_but_the_keys_stay() -> void:
 	for i: int in Codex.MAX_HISTORY + 3:
 		codex.begin_run(i + 1, 13)

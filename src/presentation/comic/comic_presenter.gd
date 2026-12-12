@@ -38,6 +38,9 @@ const DRIFT_PERIOD: float = 11.0
 const DRIFT_SIZE: float = 0.35
 const HINT_COLOR: Color = Color(0.93, 0.9, 0.84)
 
+# Values for the {placeholders} of line texts (D-53), already translated.
+var text_fill: Dictionary = {}
+
 var _pages: Dictionary = {}
 var _found: Dictionary = {}
 var _page: ComicPageDef = null
@@ -531,6 +534,8 @@ func _layout_balloon() -> void:
 			aim = panel.position + slot.tail * panel.size
 			_balloon.balloon_style = slot.style
 	_balloon.words = tr(_line_key)
+	if not text_fill.is_empty():
+		_balloon.words = _balloon.words.format(text_fill)
 	_balloon.speaker = tr(_speaker_key) if _speaker_key != "" and SettingsService.get_bool("captions/speaker_names") else ""
 	_balloon.size = _root.size
 	_balloon.visible = true
