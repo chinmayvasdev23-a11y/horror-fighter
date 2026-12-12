@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PresentationMode" format=3]
+
+[ext_resource type="Script" path="res://src/data/presentation/presentation_mode.gd" id="1_d0roj"]
+
+[resource]
+script = ExtResource("1_d0roj")
+mode_id = &"hallucination"
+name_key = "PRESENTATION_HALLUCINATION"
+default_fade = 0.6
+image = {
+&"chromatic": 0.6,
+&"ghosting": 0.5,
+&"grain": 0.3,
+&"pulse_rate": 1.2,
+&"vignette": 0.4,
+&"warp": 0.5
+}
+bus_muffle = {
+&"Ambience": 3000.0,
+&"Voice": 1800.0
+}
+panel_tint = Color(0.5, 0.9, 0.6, 0.35)
+panel_saturation = 1.4
+panel_line_boil = 0.8
+ui_glitch = 0.35

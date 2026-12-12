@@ -2159,6 +2159,62 @@ func _scenario_dread() -> void:
 	await close(stage)
 
 
+# Presentation modes (S5.8): the same three figures under each preset, drawn
+# by a PresentationModeDirector through the distortion stack. Shots: no mode;
+# flashback, dream, hallucination and delusion at full strength; dream and
+# flashback on together (the larger image value of each channel shows); and
+# hallucination with a telegraph open (warp and ghosting drop to 20 %).
+# Panel tint, UI tint and the audio low-pass are numbers only for now: the
+# comic presenter and the UI read them later (S5.6), so there is nothing to see.
+func _scenario_presentation_modes() -> void:
+	var stage: Node3D = Node3D.new()
+	add_child(stage)
+	_build_feel_stage(stage)
+	var camera: Camera3D = look_from(stage, Vector3(0.0, 2.2, 8.0), Vector3(0.0, 1.5, 0.0))
+	var stack: DistortionStack = DistortionStack.new()
+	add_child(stack)
+	var director: PresentationModeDirector = PresentationModeDirector.new()
+	add_child(director)
+	director.distortion_stack = stack
+	director.drive_audio = false
+	# Held still: time is advanced by hand.
+	stack.set_process(false)
+	director.set_process(false)
+	var settle: Callable = func(seconds: float) -> void:
+		for i: int in int(seconds * 60.0):
+			director.step(1.0 / 60.0)
+			stack.step(1.0 / 60.0)
+	await frames(3)
+	settle.call(0.2)
+	await frames(2)
+	await shot("off")
+	for id: StringName in PlaceholderPresentationModes.ids():
+		director.set_mode(id, true, 0.5)
+		settle.call(1.0)
+		await frames(2)
+		await shot(String(id))
+		director.set_mode(id, false, 0.0)
+		settle.call(0.1)
+	director.set_mode(&"dream", true, 0.0)
+	director.set_mode(&"flashback", true, 0.0)
+	settle.call(1.0)
+	await frames(2)
+	await shot("dream_and_flashback")
+	director.controller.clear(0.0)
+	settle.call(0.1)
+	director.set_mode(&"hallucination", true, 0.0)
+	settle.call(1.0)
+	stack.open_telegraph(&"boss")
+	settle.call(0.5)
+	await frames(2)
+	await shot("hallucination_telegraph_open")
+	stack.close_telegraph(&"boss")
+	director.queue_free()
+	stack.queue_free()
+	camera.queue_free()
+	await close(stage)
+
+
 # Settings menu (S4.10) over the sandbox: the audio, display, comfort,
 # captions (with a big caption size and no background, to see the preview)
 # and controls tabs, then the controls tab after a swap and scrolled down.

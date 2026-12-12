@@ -63,6 +63,11 @@ func get_state(group: StringName) -> StringName:
 	return core.get_state(group)
 
 
+# Low-pass cutoffs asked for by presentation modes (S5.8): bus name -> Hz.
+func set_muffle_floors(floors: Dictionary) -> void:
+	core.set_muffle_floors(floors)
+
+
 func stop(handle: int, fade: float = 0.0) -> void:
 	core.stop(handle, fade)
 

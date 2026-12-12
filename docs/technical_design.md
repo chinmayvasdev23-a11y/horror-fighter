@@ -529,7 +529,7 @@ Status: **Planned** (P5).
 
 `PresentationMode` presets (flashback, dream, hallucination, delusion) bundle post-processing values, audio filters, panel styling and UI style; sequences switch them on and off.
 
-Status: **Planned** (P5).
+Status: **Built** (S5.8, D-48): `PresentationMode` resources in `content/presentation/`, `PresentationModeController` (fades and order-free blending), `PresentationModeDirector` (feeds `DistortionStack.overlay` and `AudioDirectorCore.set_muffle_floors()`). Panels and UI read `PresentationLook` when S5.6 and the story stage exist; the sequence step that calls it is S5.5.
 
 ## 12. Meta
 
