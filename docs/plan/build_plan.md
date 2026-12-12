@@ -591,7 +591,7 @@ Salience, priority, repeat rules and effects.
 - Review note for S5.4 and A7: salience ranks above specificity, so a general bridge with one requirement beats a bespoke `from_boss` -> `to_boss` bridge with none. If bespoke bridges should always win, give them a priority tier (or count named bosses in salience).
 - Looked up: Godot's `Array.sort_custom` is not stable ([class reference](https://docs.godotengine.org/en/stable/classes/class_array.html#class-array-method-sort-custom)), so `candidates()` uses an insertion sort to keep pool order among equals; that makes the no-generator pick predictable.
 
-**S5.4 Transition director** · Opus · Needs: S5.2, S5.3 · Built, waiting for review (12 Dec 2026, built by the 09:42 reviewer run)
+**S5.4 Transition director** · Opus · Needs: S5.2, S5.3 · Done (12 Dec 2026, built by the 09:42 reviewer run; reviewed by the 10:42 run)
 Resolution + bridge + intro; template bridges from shared tags; next-boss candidates offered as choices.
 
 - As built: `TransitionDirector` (`src/narrative/transition_director.gd`, `RefCounted`, story layer) takes the storylet pool and the `BridgeTemplate` pool. `compose(world, A, B, rng)` returns a `TransitionPlan` (resolution for A, read from A's outcome through the storylets' BOSS_OUTCOME requirements; a bridge storylet or else a template; intro for B; `fill` for template text) with `sequences()`, `storylet_ids()` and `mark_shown(world)`. `candidates(world, A, remaining, rng, fight_index)` returns up to `choice_count` `BossCandidate`s with their score parts and a `clue_tag`. `register_boss(world, definition, tier)` copies a `BossDefinition`'s tags and name key. D-53 has the rules and the weights.
