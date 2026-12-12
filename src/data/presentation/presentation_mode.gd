@@ -21,6 +21,13 @@ const MIN_MUFFLE_HZ: float = 300.0
 # A tint over the HUD stays light so the bars and prompts read through it.
 const MAX_UI_TINT: float = 0.5
 const MAX_UI_GLITCH: float = 0.5
+# Copies of `DistortionParams.CHANNELS`, `AudioBusSetup.MUFFLE_BUSES` and
+# `AudioBusSetup.LOWPASS_OPEN_HZ`: this is foundation data and must not call the
+# render or audio layers above it (like `DreadProfile.CHANNELS`).
+# `test_presentation_modes` checks that the copies match.
+const IMAGE_CHANNELS := [&"chromatic", &"warp", &"vignette", &"desaturation", &"grain", &"scanlines", &"ghosting"]
+const MUFFLE_BUSES := ["Music", "SFX", "Voice", "Dread", "Ambience"]
+const LOWPASS_OPEN_HZ: float = 20500.0
 
 @export var mode_id: StringName = &""
 # Translation key of the mode's name (codex and captions).
@@ -28,10 +35,10 @@ const MAX_UI_GLITCH: float = 0.5
 # Seconds to fade in or out when the step does not say.
 @export var default_fade: float = 0.8
 
-# Image channel (`DistortionParams.CHANNELS`) -> 0..1, and `pulse_rate`.
+# Image channel (`IMAGE_CHANNELS`) -> 0..1, and `pulse_rate`.
 # Channels left out are 0.
 @export var image: Dictionary = {}
-# Audio bus (`AudioBusSetup.MUFFLE_BUSES`) -> low-pass cutoff in Hz.
+# Audio bus (`MUFFLE_BUSES`) -> low-pass cutoff in Hz.
 @export var bus_muffle: Dictionary = {}
 
 # Comic panels. The tint's alpha is its strength (0 = none). Saturation is a
@@ -52,16 +59,6 @@ func image_value(channel: StringName) -> float:
 		var v: float = float(image[channel])
 		return v
 	return 0.0
-
-
-# The image channels as one `DistortionParams` (a copy; `pulse_rate` is 0 when
-# the mode does not ask for one, so it never raises the director's own).
-func image_params() -> DistortionParams:
-	var p: DistortionParams = DistortionParams.new()
-	for channel: StringName in DistortionParams.CHANNELS:
-		p.set(channel, clampf(image_value(channel), 0.0, 1.0))
-	p.pulse_rate = maxf(image_value(&"pulse_rate"), 0.0)
-	return p
 
 
 # True when the mode changes nothing.
@@ -87,7 +84,7 @@ func validate() -> PackedStringArray:
 	DataValidation.check(errors, default_fade >= 0.0, "default_fade must not be negative")
 	for key: Variant in image.keys():
 		var channel: StringName = StringName(str(key))
-		if channel != &"pulse_rate" and not DistortionParams.CHANNELS.has(channel):
+		if channel != &"pulse_rate" and not IMAGE_CHANNELS.has(channel):
 			errors.append("image names unknown channel '%s'" % key)
 			continue
 		if not (image[key] is float or image[key] is int):
@@ -99,7 +96,7 @@ func validate() -> PackedStringArray:
 		else:
 			DataValidation.check(errors, v >= 0.0 and v <= 1.0, "image['%s'] must be 0 to 1" % key)
 	for key: Variant in bus_muffle.keys():
-		if not AudioBusSetup.MUFFLE_BUSES.has(str(key)):
+		if not MUFFLE_BUSES.has(str(key)):
 			errors.append("bus_muffle names bus '%s', which has no Muffle filter" % key)
 			continue
 		if not (bus_muffle[key] is float or bus_muffle[key] is int):
@@ -107,7 +104,7 @@ func validate() -> PackedStringArray:
 			continue
 		var hz: float = float(bus_muffle[key])
 		DataValidation.check(
-			errors, hz >= MIN_MUFFLE_HZ and hz < AudioBusSetup.LOWPASS_OPEN_HZ,
+			errors, hz >= MIN_MUFFLE_HZ and hz < LOWPASS_OPEN_HZ,
 			"bus_muffle['%s'] must be %s Hz or more and below the open value" % [key, MIN_MUFFLE_HZ])
 	DataValidation.check(errors, panel_saturation >= 0.0 and panel_saturation <= 2.0, "panel_saturation must be 0 to 2")
 	DataValidation.check(errors, panel_line_boil >= 0.0 and panel_line_boil <= 1.0, "panel_line_boil must be 0 to 1")

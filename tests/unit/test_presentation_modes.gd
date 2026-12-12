@@ -105,12 +105,11 @@ func test_a_mode_that_changes_nothing_is_rejected() -> void:
 	assert_false(c.has_mode(&"blank"))
 
 
-func test_image_params_copy_the_channels_and_leave_pulse_zero_when_unset() -> void:
-	var p: DistortionParams = _mode(&"a", {&"warp": 0.4}).image_params()
-	assert_almost(p.warp, 0.4)
-	assert_almost(p.pulse_rate, 0.0, 0.0001, "no pulse of its own")
-	var q: DistortionParams = _mode(&"b", {&"vignette": 0.4, &"pulse_rate": 1.5}).image_params()
-	assert_almost(q.pulse_rate, 1.5)
+func test_mode_constants_match_the_render_and_audio_layers() -> void:
+	# PresentationMode is foundation data and keeps its own copies (layer rule).
+	assert_eq(PresentationMode.IMAGE_CHANNELS, DistortionParams.CHANNELS)
+	assert_eq(PresentationMode.MUFFLE_BUSES, AudioBusSetup.MUFFLE_BUSES)
+	assert_almost(PresentationMode.LOWPASS_OPEN_HZ, AudioBusSetup.LOWPASS_OPEN_HZ)
 
 
 # --- Controller: fades --------------------------------------------------------
