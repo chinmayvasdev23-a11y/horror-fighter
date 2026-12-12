@@ -626,3 +626,4 @@ msgstr "Pad button %d"
 
 msgid "INPUT_PAD_AXIS_NUMBERED"
 msgstr "Pad axis %d"
+
