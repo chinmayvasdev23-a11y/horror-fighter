@@ -35,6 +35,9 @@ func _ready() -> void:
 		_scenario = name_
 		_count = 0
 		await call("_scenario_" + name_)
+		# A fight's retro look (S4.F2) sets the viewport's 3D scale.
+		get_viewport().scaling_3d_scale = 1.0
+		get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		print("capture: %s done, %d shot(s)" % [name_, _count])
 	get_tree().quit()
 
@@ -1671,8 +1674,43 @@ func _scenario_feel_fight() -> void:
 	# a saved 0 would switch the distortion off in later runs and tests.
 	SettingsService.set_value("comfort/distortion", distortion_before)
 	SettingsService.save_now()
+	await _feel_motion_shots(select)
 	remove_child(select)
 	await close(select)
+
+
+# S4.F2: the camera breath and roll and the boss's uncanny motion at high
+# tension, then with their sliders at 0, then the fight with the retro look
+# off. Labels carry the FOV offset (f, tenths of a degree), the roll (r, tenths
+# of a degree) and the uncanny scale (u, percent) at the moment of the shot.
+func _feel_motion_shots(select: FightSelect) -> void:
+	await select.start_fight(0)
+	var feel: FightFeel = select.feel
+	var label: Callable = func(name_: String) -> String:
+		var u: float = feel.uncanny_layers()[0].dread_scale if not feel.uncanny_layers().is_empty() else -1.0
+		return "%s_t%02d_f%02d_r%02d_u%03d" % [name_, int(round(feel.dread.core.tension * 100.0)), int(round(feel.camera_motion.fov_deg * 10.0)), int(round(rad_to_deg(feel.camera_motion.roll) * 10.0)), int(round(u * 100.0))]
+	feel.dread.core.tension = 0.95
+	# Near the top of a breath.
+	for f: int in 300:
+		await get_tree().process_frame
+		if feel.camera_motion.fov_deg > 0.9 * DreadCameraMotion.BREATH_FOV_DEG * feel.camera_motion.breathing and feel.camera_motion.breathing > 0.7:
+			break
+	await shot(label.call("motion_high"))
+	var keys: PackedStringArray = ["comfort/fov_effects", "comfort/camera_shake", "comfort/uncanny_motion", "display/retro_look"]
+	var before: Array = []
+	for key: String in keys:
+		before.append(SettingsService.get_value(key))
+	for key: String in ["comfort/fov_effects", "comfort/camera_shake", "comfort/uncanny_motion"]:
+		SettingsService.set_value(key, 0.0)
+	feel.dread.core.tension = 0.95
+	await frames(20)
+	await shot(label.call("motion_sliders_0"))
+	SettingsService.set_value("display/retro_look", false)
+	await frames(5)
+	await shot(label.call("retro_off"))
+	for i: int in keys.size():
+		SettingsService.set_value(keys[i], before[i])
+	SettingsService.save_now()
 
 
 # --- Bot playtests (S3.16) -----------------------------------------------------
@@ -1751,6 +1789,12 @@ func _bot_fight(definition: EncounterDefinition) -> void:
 	if not problems.is_empty():
 		await close(stage)
 		return
+	# What a player sees (S4.F2): the fight's feel, without its sound.
+	var feel: FightFeel = FightFeel.new()
+	feel.with_sound = false
+	feel.camera_rig = rig
+	stage.add_child(feel)
+	feel.bind(presenter, rig.camera)
 	var driver: BotFightDriver = BotFightDriver.new()
 	stage.add_child(driver)
 	driver.bind(world, presenter.encounter, director, player)
@@ -1812,6 +1856,8 @@ func _bot_fight(definition: EncounterDefinition) -> void:
 				wide.make_current()
 			else:
 				rig.camera.make_current()
+			# The telegraph ring is placed by the camera in use.
+			feel.camera = wide if use_wide else rig.camera
 			RenderingServer.render_loop_enabled = true
 			await frames(1)
 			await shot(name_)

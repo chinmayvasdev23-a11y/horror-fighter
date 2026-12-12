@@ -57,7 +57,10 @@ void vertex() {
 	// POSITION must be written on every path: once a shader writes it, a
 	// vertex that does not gets clip position 0 and the triangle vanishes.
 	vec4 final_position = clip;
-	if (snap_amount > 0.0 && clip.w > 0.0001) {
+	// Not in the shadow map (S4.F2): snapping there moves the caster on a
+	// grid as coarse as the whole shadow distance, which tears the shadows.
+	// https://docs.godotengine.org/en/4.7/tutorials/shaders/shader_reference/spatial_shader.html
+	if (!IN_SHADOW_PASS && snap_amount > 0.0 && clip.w > 0.0001) {
 		vec4 snapped = clip;
 		snapped.xyz = clip.xyz / clip.w;
 		vec2 grid = max(snap_resolution * 0.5, vec2(1.0));
