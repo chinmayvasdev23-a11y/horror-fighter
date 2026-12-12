@@ -54,6 +54,17 @@ func test_corrupt_file_falls_back_to_backup() -> void:
 	assert_eq(int(result["data"]["v"]), 1)
 
 
+func test_damaged_backup_alone_is_not_missing() -> void:
+	var store: SaveStore = SaveStore.new(dir)
+	DirAccess.make_dir_recursive_absolute(dir)
+	var f: FileAccess = FileAccess.open(store.path_for("run") + ".bak", FileAccess.WRITE)
+	f.store_string("{ not json")
+	f.close()
+	var result: Dictionary = store.read("run", "run")
+	assert_false(result["ok"])
+	assert_false(result["missing"], "there is a file, it just cannot be read")
+
+
 func test_wrong_kind_is_rejected() -> void:
 	var store: SaveStore = SaveStore.new(dir)
 	store.write("slot", "profile", {})

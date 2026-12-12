@@ -54,6 +54,29 @@ func _win(id: StringName) -> void:
 	service.finish_encounter(id, Encounter.OUTCOME_VICTORY)
 
 
+func _complete_run() -> void:
+	assert_true(service.start_run(13, 5))
+	for i: int in 13:
+		_win(StringName("boss_%d" % i))
+	assert_eq(service.plan.outcome, RunPlan.OUTCOME_COMPLETE)
+
+
+func _write_text(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+func _profile_errors() -> int:
+	# Log lines that name this test's profile (its directory is unique).
+	var count: int = 0
+	for line: String in GameLog.recent(GameLog.HISTORY_SIZE):
+		if line.begins_with("[ERROR] run:") and line.contains(store.path_for(RunSession.SLOT_PROFILE)):
+			count += 1
+	return count
+
+
 func test_no_run_before_start() -> void:
 	assert_false(service.is_running())
 	assert_eq(service.boss_index(), 0)
@@ -199,6 +222,79 @@ func test_profile_keys_of_other_systems_survive() -> void:
 	var profile: Dictionary = _profile()
 	assert_true(profile.has("codex"))
 	assert_eq(int(profile[RunSession.PROFILE_PLAYTHROUGHS]), 1)
+
+
+func test_a_damaged_profile_survives_a_completed_run() -> void:
+	var path: String = store.path_for(RunSession.SLOT_PROFILE)
+	_write_text(path, "{\"playthroughs\": 4, \"story\": {\"codex\": [\"storylet:a\"]")
+	var before: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	_complete_run()
+	assert_eq(service.plan.playthrough, 1, "an unreadable profile counts as no playthroughs")
+	assert_eq(events.back(), ["ended", RunPlan.OUTCOME_COMPLETE])
+	assert_false(store.exists(RunSession.SLOT_RUN), "the run still ends as usual")
+	assert_eq(FileAccess.get_file_as_bytes(path), before)
+	assert_false(FileAccess.file_exists(path + ".bak"), "nothing was written")
+
+
+func test_a_newer_profile_survives_a_completed_run() -> void:
+	var path: String = store.path_for(RunSession.SLOT_PROFILE)
+	_write_text(path, "{\"kind\": \"profile\", \"schema_version\": 99, \"playthroughs\": 4}")
+	var before: PackedByteArray = FileAccess.get_file_as_bytes(path)
+	_complete_run()
+	assert_eq(service.plan.playthrough, 1)
+	assert_eq(FileAccess.get_file_as_bytes(path), before)
+	assert_false(FileAccess.file_exists(path + ".bak"))
+
+
+func test_a_damaged_backup_without_a_profile_survives_a_completed_run() -> void:
+	var path: String = store.path_for(RunSession.SLOT_PROFILE)
+	_write_text(path + ".bak", "{ not json")
+	var before: PackedByteArray = FileAccess.get_file_as_bytes(path + ".bak")
+	_complete_run()
+	assert_eq(FileAccess.get_file_as_bytes(path + ".bak"), before)
+	assert_false(FileAccess.file_exists(path), "no new profile hides the damaged one")
+
+
+func test_an_unreadable_profile_is_logged_once() -> void:
+	_write_text(store.path_for(RunSession.SLOT_PROFILE), "{ not json")
+	_complete_run()
+	_complete_run()
+	assert_eq(_profile_errors(), 1)
+
+
+func test_a_missing_profile_is_created_by_a_completed_run() -> void:
+	assert_false(store.exists(RunSession.SLOT_PROFILE))
+	_complete_run()
+	assert_eq(int(_profile()[RunSession.PROFILE_PLAYTHROUGHS]), 1)
+	assert_eq(_profile_errors(), 0, "a missing profile is not an error")
+
+
+func test_the_codex_entries_survive_a_completed_run() -> void:
+	store.write(RunSession.SLOT_PROFILE, RunSession.SLOT_PROFILE, {
+		"playthroughs": 2,
+		"story": {"codex": ["storylet:a"]},
+		"story_history": [{"playthrough": 2, "outcome": "complete"}],
+	})
+	_complete_run()
+	assert_eq(service.plan.playthrough, 3)
+	var profile: Dictionary = _profile()
+	assert_eq(int(profile[RunSession.PROFILE_PLAYTHROUGHS]), 3)
+	assert_eq(profile["story"], {"codex": ["storylet:a"]})
+	var history: Array = profile["story_history"]
+	assert_eq(history.size(), 1)
+	assert_eq(str(history[0]["outcome"]), "complete")
+
+
+func test_a_damaged_profile_with_a_good_backup_is_restored() -> void:
+	var data: Dictionary = {"playthroughs": 2, "story": {"codex": ["storylet:a"]}}
+	store.write(RunSession.SLOT_PROFILE, RunSession.SLOT_PROFILE, data)
+	store.write(RunSession.SLOT_PROFILE, RunSession.SLOT_PROFILE, data)
+	_write_text(store.path_for(RunSession.SLOT_PROFILE), "{ not json")
+	_complete_run()
+	assert_eq(service.plan.playthrough, 3)
+	var profile: Dictionary = _profile()
+	assert_eq(int(profile[RunSession.PROFILE_PLAYTHROUGHS]), 3)
+	assert_eq(profile["story"], {"codex": ["storylet:a"]})
 
 
 func test_autoload_forwards_the_signals_to_the_event_bus() -> void:
