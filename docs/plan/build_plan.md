@@ -564,8 +564,17 @@ As built (12 Dec 2026): twelve steps in `src/data/cinematic/steps/`: `WaitForInp
 - A presentation mode the sequence switched on and did not switch off is switched off when the sequence ends or aborts. Music is not: the next state replaces it.
 - Not done here: the `WorldState` and `Predicate` classes (S5.2) are not used, so `BranchStep` takes a flag or a choice only; a predicate-based branch can come with the transition director (S5.4). Panels, lines and choices have no visible presenter until S5.6 and S5.10, so there is nothing to capture yet.
 
-**S5.6 Comic presenter** · Sonnet · Needs: S5.5
+**S5.6 Comic presenter** · Sonnet · Needs: S5.5 · Built, waiting for review (12 Dec 2026)
 Panel pages with reveal transitions, parallax, line-boil shader, live 3D panels, balloons with auto-fit, collectible hotspots.
+
+As built (12 Dec 2026):
+- Page data in `src/data/comic/`: `ComicPageDef`, `ComicPanelDef`, `ComicLayerDef` (a texture or an inked shape with a parallax depth), `ComicBalloonSlot`, `ComicLetteringDef`, `ComicHotspotDef`, each with `validate()`. Places are fractions of the page or panel; sizes are pixels at a 720 high page, and the page keeps 16:9.
+- `ComicPresenter` (`src/presentation/comic/`, layer 22) with `ComicPanelView`, `ComicBalloon` (speech, thought, shout, narration), `ComicReveal` (fade, slide, page turn, bleed), `ComicTextFit` and `comic_line_boil.gdshader` (10 fps). A live panel is a `SubViewport` with its own world, sized to the window's stretch. The presenter also shows choices with a timer bar, the input hint and sound-effect lettering.
+- `ComicStage` (`src/cinematic/comic_stage.gd`) is the `SequenceStage` for panel, line, hint and choice steps, and sends presses, skip, choices and finds back; a find posts `EventBus.collectible_found`. S5.10's story stage can extend it.
+- Placeholder pages in code: `PlaceholderComic` (two pages, four panels, one live, two collectibles, one choice). Capture scenario `comic`. Tests: `test_comic_data` (5), `test_comic_layout` (14), `test_comic_presenter` (15).
+- Rules the card left open (D-49).
+- Not done here: nothing in the game opens a page yet (S5.10 ticks the sequencer and adds the pages); presentation modes do not restyle panels (S5.8); found collectibles are not saved (S6.3 owns that; `set_found()` takes the saved list); there are no `.tres` pages in `content/`, so `validate_content.gd` has none to check; the placeholders have no art, so texture layers are covered by a test with a generated picture and do not show in the capture.
+- Looked up: under the `canvas_items` stretch mode a `SubViewportContainer` renders at the design resolution ([forum](https://forum.godotengine.org/t/excluding-subviewportcontainer-from-canvas-item-scaling-mode/142100), godot #77149), so the live panel sizes its own `SubViewport`; a canvas shader that resamples `TEXTURE` keeps the node's modulate by passing `COLOR` from `vertex()` (as in the CC0 [Squigglevision](https://godotshaders.com/shader/squigglevision/) shader, read, not copied), confirmed by rendering both ways in 4.7.2.
 
 **S5.7 First-person path scenes** · Sonnet · Needs: S5.5
 `Path3D` camera with limited look, gaze dwell interactions and choices, hotspots.

@@ -2113,6 +2113,98 @@ func _scenario_dread() -> void:
 	await close(stage)
 
 
+# Comic presenter (S5.6): the placeholder comic played through a Sequencer and
+# ComicStage over an empty scene. Shots: the first panel fading in; its narration
+# box; the live 3D panel sliding in; its speech balloon; the eye bleeding over
+# the page (halfway, then full, with a found collectible and a glint); the
+# choice; the page turning; the new page; then a long line, a shout and a
+# thought balloon with a larger caption size.
+func _scenario_comic() -> void:
+	var sb: Node = Node.new()
+	add_child(sb)
+	var saved_size: float = SettingsService.settings.get_float("captions/size")
+	SettingsService.set_value("captions/size", 1.0)
+	var presenter: ComicPresenter = ComicPresenter.new()
+	for page: ComicPageDef in PlaceholderComic.pages():
+		presenter.add_page(page)
+	sb.add_child(presenter)
+	# Time is advanced by hand, so the transitions can be caught halfway.
+	presenter.set_process(false)
+	var sequencer: Sequencer = Sequencer.new()
+	var roll: Callable = func(seconds: float) -> void:
+		for i: int in int(round(seconds * 60.0)):
+			sequencer.tick(1.0 / 60.0)
+			presenter.advance(1.0 / 60.0)
+	var read_on: Callable = func() -> void:
+		sequencer.press(InputActions.INTERACT)
+		sequencer.tick(1.0 / 60.0)
+	sequencer.play(PlaceholderComic.sequence(), ComicStage.new(presenter, sequencer))
+	roll.call(0.17)
+	await frames(3)
+	await shot("fade_halfway")
+	roll.call(0.4)
+	read_on.call()
+	await frames(3)
+	await shot("narration")
+	read_on.call()
+	roll.call(0.15)
+	await frames(3)
+	await shot("slide_halfway")
+	roll.call(1.0)
+	read_on.call()
+	await frames(5)
+	await shot("speech_live_panel")
+	read_on.call()
+	roll.call(0.25)
+	await frames(3)
+	await shot("bleed_halfway")
+	roll.call(1.0)
+	var view: ComicPanelView = presenter.panel_view(&"eye")
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = view.position + view.def.hotspots[0].rect.get_center() * view.size
+	presenter._unhandled_input(motion)
+	roll.call(0.1)
+	await frames(3)
+	await shot("bleed_full_glint")
+	print("capture: comic examine %s" % presenter.examine_at(motion.position))
+	await frames(3)
+	await shot("found_mark")
+	read_on.call()
+	await frames(5)
+	await shot("choice")
+	presenter.choice_buttons()[0].pressed.emit()
+	sequencer.tick(1.0 / 60.0)
+	roll.call(0.3)
+	await frames(3)
+	await shot("page_turning")
+	roll.call(1.0)
+	await frames(3)
+	await shot("page_two")
+	sequencer.abort(&"capture")
+	presenter.show_panel(PlaceholderComic.PAGE_ONE, &"corridor", ComicReveal.FADE)
+	presenter.show_panel(PlaceholderComic.PAGE_ONE, &"keeper", ComicReveal.FADE)
+	presenter.complete_reveals()
+	SettingsService.set_value("captions/size", 1.5)
+	presenter.show_line(PlaceholderComic.SPEAKER, "COMIC_DEMO_LONG")
+	await frames(5)
+	await shot("long_line_size_150")
+	print("capture: comic long line font %d fits %s" % [presenter.balloon().fitted.font_size, str(presenter.balloon().fitted.fits)])
+	var slot: ComicBalloonSlot = presenter.panel_view(&"keeper").def.balloons[0]
+	slot.style = ComicBalloonSlot.BalloonStyle.SHOUT
+	presenter.show_line(PlaceholderComic.SPEAKER, "COMIC_DEMO_SHOUT")
+	await frames(3)
+	await shot("shout")
+	slot.style = ComicBalloonSlot.BalloonStyle.THOUGHT
+	presenter.show_line(PlaceholderComic.SPEAKER, "COMIC_DEMO_THOUGHT")
+	presenter.show_input_hint(InputActions.INTERACT)
+	await frames(3)
+	await shot("thought_and_hint")
+	SettingsService.set_value("captions/size", saved_size)
+	# quit() skips the delayed save; write the restored value now.
+	SettingsService.save_now()
+	await close(sb)
+
+
 # Settings menu (S4.10) over the sandbox: the audio, display, comfort,
 # captions (with a big caption size and no background, to see the preview)
 # and controls tabs, then the controls tab after a swap and scrolled down.
