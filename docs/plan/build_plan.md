@@ -586,8 +586,18 @@ Panel pages with reveal transitions, parallax, line-boil shader, live 3D panels,
 **S5.7 First-person path scenes** · Sonnet · Needs: S5.5
 `Path3D` camera with limited look, gaze dwell interactions and choices, hotspots.
 
-**S5.8 Presentation modes** · Haiku
+**S5.8 Presentation modes** · Haiku · Done (12 Dec 2026, built by Sonnet; reviewed)
 Flashback, dream, hallucination and delusion presets as resources applied by a step.
+
+As built (12 Dec 2026):
+- `PresentationMode` (`src/data/presentation/presentation_mode.gd`, resource): `mode_id`, `name_key`, `default_fade`; image channels (`image`: any `DistortionParams` channel and `pulse_rate`); a low-pass cutoff per audio bus (`bus_muffle`); panel style (`panel_tint` with its alpha as strength, `panel_saturation`, `panel_line_boil`); UI style (`ui_tint`, `ui_glitch`). `validate()` also rejects a mode that changes nothing and keeps values inside the comfort limits (pulse rate at most 2, cutoff at least 300 Hz, UI tint and glitch at most 0.5).
+- Presets: `PlaceholderPresentationModes` (code, `src/placeholder/`) builds the four modes; `tools/headless/export_placeholders.gd` saves them as `content/presentation/{flashback,dream,hallucination,delusion}.tres`; `validate_content.gd` now also checks `mode_id` for duplicates; names are in `locale/en.po` (`PRESENTATION_*`).
+- `PresentationModeController` (`src/presentation/modes/`, `RefCounted`): `add_mode`, `set_mode(id, enabled, fade)` (a negative fade uses the mode's default, 0 is at once, an unknown id returns false), `advance(dt)`, `is_on`, `weight_of`, `active_ids`, `clear`, `look()` returns a `PresentationLook` (image as `DistortionParams`, `bus_muffle`, tints, saturation, line boil, UI glitch). Blending does not depend on order (D-48).
+- `PresentationModeDirector` (`Node`, not an autoload): loads `content/presentation`, `set_mode()`, steps in real seconds, sends `look.image` to the stack's new `overlay` and `look.bus_muffle` to the audio director's new `set_muffle_floors()`, emits `look_changed`, and puts both back when it leaves the tree.
+- Changes outside the card: `DistortionParams.max_with()`, `DistortionStack.overlay` and `set_overlay()` (the stack takes the larger of the director's channels and the overlay before comfort and the telegraph mask); `AudioDirectorCore.set_muffle_floors()` and the `AudioDirector` forwarder (the bus filter is shared with voice bindings, the lowest cutoff wins).
+- Tests (37 new): `test_presentation_modes` (data and presets, fades, blending, the mask, audio floors) and `test_presentation_mode_director` (the node against a real stack: draw, fade out, larger-channel rule, pulse, telegraph mask, comfort master 0, signal, leaving the tree). Capture scenario `presentation_modes`.
+- Review fix (12 Dec 2026, 03:42 reviewer run): `PresentationMode` lives in `src/data` (foundation) but called `DistortionParams` and `AudioBusSetup` (render and audio, above it). It now keeps its own copies (`IMAGE_CHANNELS`, `MUFFLE_BUSES`, `LOWPASS_OPEN_HZ`, as `DreadProfile.CHANNELS` does), a test checks they match, and the unused `image_params()` is gone.
+- Not done here: nothing calls `set_mode` from a sequence yet. `SequenceStage.set_presentation()` is in S5.5 (#55), and the story stage (S5.10) must forward it to a `PresentationModeDirector`. Panel and UI values have no reader until S5.6 and the story UI, and the muffle is checked by tests only (no audio device in the workspace). The look of the presets is a first guess from the capture sheet: flashback reads clearly, dream, hallucination and delusion are subtle at 480-pixel tiles.
 
 **S5.9 Codex** · Haiku
 Persistent record of storylets, pairs, choices and endings in the profile save.

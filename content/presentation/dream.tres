@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="PresentationMode" format=3]
+
+[ext_resource type="Script" path="res://src/data/presentation/presentation_mode.gd" id="1_71uc8"]
+
+[resource]
+script = ExtResource("1_71uc8")
+mode_id = &"dream"
+name_key = "PRESENTATION_DREAM"
+default_fade = 1.5
+image = {
+&"chromatic": 0.2,
+&"desaturation": 0.15,
+&"ghosting": 0.6,
+&"pulse_rate": 0.4,
+&"vignette": 0.3,
+&"warp": 0.35
+}
+bus_muffle = {
+&"Music": 5000.0,
+&"SFX": 2500.0,
+&"Voice": 4000.0
+}
+panel_tint = Color(0.62, 0.62, 0.95, 0.4)
+panel_saturation = 0.8
+panel_line_boil = 0.5
+ui_tint = Color(0.62, 0.62, 0.95, 0.2)
+ui_glitch = 0.1

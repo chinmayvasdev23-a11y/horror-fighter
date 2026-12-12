@@ -12,6 +12,8 @@ extends CanvasLayer
 # copy a screen-reading shader needs costs a frame on weak GPUs).
 # A telegraph that is never closed leaves warp and ghosting low, which errs
 # on the side of readability.
+# A presentation mode's image values come in through `overlay` and pass the
+# same comfort scales and telegraph mask as the director's.
 # Layers: this is 10, the telegraph overlay 15 and the HUD 20, so highlights
 # and the HUD are drawn over the distortion, not through it.
 
@@ -23,6 +25,10 @@ const WAVE_WRAP: float = TAU * 10.0
 
 # What the director asks for (before comfort and the mask).
 var channels: DistortionParams = DistortionParams.new()
+# What a presentation mode adds (S5.8): combined with `channels` by taking the
+# larger of each, then comfort and the mask apply to the sum. Its pulse rate is
+# 0 so it never speeds up the director's.
+var overlay: DistortionParams = _no_overlay()
 # What was drawn in the last step.
 var output: DistortionParams = DistortionParams.new()
 var mixer: DistortionMixer = DistortionMixer.new()
@@ -69,6 +75,16 @@ func set_channels(values: DistortionParams) -> void:
 	channels = values if values != null else DistortionParams.new()
 
 
+func set_overlay(values: DistortionParams) -> void:
+	overlay = values if values != null else _no_overlay()
+
+
+static func _no_overlay() -> DistortionParams:
+	var p: DistortionParams = DistortionParams.new()
+	p.pulse_rate = 0.0
+	return p
+
+
 func open_telegraph(key: StringName) -> void:
 	_open_telegraphs[key] = true
 
@@ -90,7 +106,7 @@ func is_drawing() -> bool:
 func step(delta: float) -> void:
 	mixer.set_telegraph_open(not _open_telegraphs.is_empty())
 	mixer.advance(delta)
-	output = mixer.mix(channels)
+	output = mixer.mix(channels.max_with(overlay))
 	_pulse_phase = fposmod(_pulse_phase + delta * output.pulse_rate, 1.0)
 	_wave_phase = fposmod(_wave_phase + delta * WAVE_SPEED, WAVE_WRAP)
 	_grain_clock += delta

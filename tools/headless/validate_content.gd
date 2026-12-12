@@ -101,7 +101,7 @@ func _collect(dir: String, out: PackedStringArray) -> void:
 
 
 func _id_of(res: Resource) -> String:
-	for field: String in ["boss_id", "special_id", "action_id", "sequence_id", "encounter_id", "arena_id"]:
+	for field: String in ["boss_id", "special_id", "action_id", "sequence_id", "encounter_id", "arena_id", "mode_id"]:
 		if field in res:
 			var value: Variant = res.get(field)
 			if value != null and str(value) != "":
