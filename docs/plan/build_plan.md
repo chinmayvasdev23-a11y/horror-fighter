@@ -580,7 +580,7 @@ As built (12 Dec 2026): twelve steps in `src/data/cinematic/steps/`: `WaitForInp
 - A presentation mode the sequence switched on and did not switch off is switched off when the sequence ends or aborts. Music is not: the next state replaces it.
 - Not done here: the `WorldState` and `Predicate` classes (S5.2) are not used, so `BranchStep` takes a flag or a choice only; a predicate-based branch can come with the transition director (S5.4). Panels, lines and choices have no visible presenter until S5.6 and S5.10, so there is nothing to capture yet.
 
-**S5.6 Comic presenter** · Sonnet · Needs: S5.5 · Built, waiting for review (12 Dec 2026)
+**S5.6 Comic presenter** · Sonnet · Needs: S5.5 · Done (12 Dec 2026)
 Panel pages with reveal transitions, parallax, line-boil shader, live 3D panels, balloons with auto-fit, collectible hotspots.
 
 As built (12 Dec 2026):
