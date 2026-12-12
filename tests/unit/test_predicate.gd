@@ -170,17 +170,17 @@ func test_malformed_composites_are_false_not_errors() -> void:
 	assert_false(bad_not.evaluate(world), "NOT with no child")
 	var with_hole: Predicate = Predicate.new()
 	with_hole.kind = Predicate.Kind.ALL
-	with_hole.children = [null] as Array[Predicate]
+	with_hole.children = [null] as Array[Resource]
 	assert_false(with_hole.evaluate(world))
 
 
 func test_a_predicate_that_contains_itself_stops() -> void:
 	var loop: Predicate = Predicate.new()
 	loop.kind = Predicate.Kind.ANY
-	loop.children = [loop] as Array[Predicate]
+	loop.children = [loop] as Array[Resource]
 	assert_false(loop.evaluate(world))
 	assert_gt(loop.validate().size(), 0.0, "validate reports the cycle")
-	loop.children = [] as Array[Predicate]
+	loop.children = [] as Array[Resource]
 
 
 func test_complexity_counts_the_tree() -> void:
@@ -223,8 +223,13 @@ func test_validate_reports_each_kind_of_mistake() -> void:
 	bad_not.kind = Predicate.Kind.NOT
 	assert_gt(bad_not.validate().size(), 0.0, "NOT without a child")
 	var leaf_with_child: Predicate = Predicate.flag(&"a")
-	leaf_with_child.children = _list([Predicate.flag(&"b")])
+	leaf_with_child.children.assign(_list([Predicate.flag(&"b")]))
 	assert_gt(leaf_with_child.validate().size(), 0.0, "a flag does not take children")
+	var foreign: Predicate = Predicate.new()
+	foreign.kind = Predicate.Kind.ALL
+	foreign.children = [Resource.new()] as Array[Resource]
+	assert_false(foreign.evaluate(WorldState.new()), "a child that is not a Predicate is false")
+	assert_gt(foreign.validate().size(), 0.0, "a child that is not a Predicate is an error")
 	var nested: Predicate = Predicate.all_of(_list([Predicate.flag(&"")]))
 	var messages: PackedStringArray = nested.validate()
 	assert_eq(messages.size(), 1)

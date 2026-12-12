@@ -5,7 +5,7 @@ extends Resource
 # resources, tests and code build them with the static helpers below.
 #
 # Which fields a kind reads:
-#   FLAG                    key                       a flag set in the run or the profile
+#   FLAG                    key                       a flag set (the run value, else the profile)
 #   VAR_COMPARE             key, compare, number      the variable (0 when never set) against number
 #   BOSS_DEFEATED           boss_id                   the boss is in the defeated list
 #   BOSS_OUTCOME            boss_id, outcome          the boss's latest fight ended this way;
@@ -57,7 +57,11 @@ const MAX_DEPTH: int = 12
 @export var option: StringName = &""
 @export var tag: String = ""
 @export var count: int = 1
-@export var children: Array[Predicate] = []
+# Typed as Resource, not Predicate: a script whose member is a typed array of
+# its own class keeps a reference to itself, and Godot 4.7.2 then reports
+# "1 resources still in use at exit" (predicate.gd). A child that is not a
+# Predicate is false when asked and an error in validate().
+@export var children: Array[Resource] = []
 
 
 # --- Building ---------------------------------------------------------------
@@ -149,14 +153,14 @@ static func device_used(device_id: StringName) -> Predicate:
 static func all_of(parts: Array[Predicate]) -> Predicate:
 	var made: Predicate = Predicate.new()
 	made.kind = Kind.ALL
-	made.children = parts
+	made.children.assign(parts)
 	return made
 
 
 static func any_of(parts: Array[Predicate]) -> Predicate:
 	var made: Predicate = Predicate.new()
 	made.kind = Kind.ANY
-	made.children = parts
+	made.children.assign(parts)
 	return made
 
 
@@ -164,7 +168,7 @@ static func negate(part: Predicate) -> Predicate:
 	var made: Predicate = Predicate.new()
 	made.kind = Kind.NOT
 	var parts: Array[Predicate] = [part]
-	made.children = parts
+	made.children.assign(parts)
 	return made
 
 
@@ -211,19 +215,24 @@ func _evaluate(world: WorldState, depth: int) -> bool:
 		Kind.DEVICE_USED:
 			return world.device_used(key)
 		Kind.ALL:
-			for part: Predicate in children:
+			for item: Resource in children:
+				var part: Predicate = item as Predicate
 				if part == null or not part._evaluate(world, depth + 1):
 					return false
 			return true
 		Kind.ANY:
-			for part: Predicate in children:
+			for item: Resource in children:
+				var part: Predicate = item as Predicate
 				if part != null and part._evaluate(world, depth + 1):
 					return true
 			return false
 		Kind.NOT:
-			if children.size() != 1 or children[0] == null:
+			if children.size() != 1:
 				return false
-			return not children[0]._evaluate(world, depth + 1)
+			var only: Predicate = children[0] as Predicate
+			if only == null:
+				return false
+			return not only._evaluate(world, depth + 1)
 	return false
 
 
@@ -268,7 +277,8 @@ func _complexity(depth: int) -> int:
 	if depth > MAX_DEPTH:
 		return 0
 	var total: int = 1
-	for part: Predicate in children:
+	for item: Resource in children:
+		var part: Predicate = item as Predicate
 		if part != null:
 			total += part._complexity(depth + 1)
 	return total
@@ -308,9 +318,12 @@ func _validate_into(errors: PackedStringArray, depth: int) -> void:
 	if kind != Kind.ALL and kind != Kind.ANY and kind != Kind.NOT:
 		DataValidation.check(errors, children.is_empty(), "%s does not use children" % label)
 	var index: int = 0
-	for part: Predicate in children:
-		if part == null:
+	for item: Resource in children:
+		var part: Predicate = item as Predicate
+		if item == null:
 			errors.append("%s child %d is empty" % [label, index])
+		elif part == null:
+			errors.append("%s child %d is not a Predicate" % [label, index])
 		else:
 			var inner: PackedStringArray = PackedStringArray()
 			part._validate_into(inner, depth + 1)

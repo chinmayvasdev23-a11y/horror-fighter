@@ -95,8 +95,12 @@ func clear_flag(name_id: StringName, scope: Scope = Scope.RUN) -> void:
 
 
 func has_flag(name_id: StringName) -> bool:
-	# True when the flag is set in the run or in the profile.
-	return _truthy_in(run_vars, name_id) or _truthy_in(profile_vars, name_id)
+	# True when the flag is set. Like var_value, the run variable wins when
+	# there is one (so a run can set a profile flag to false for this run),
+	# otherwise the profile decides.
+	if run_vars.has(name_id):
+		return _truthy_in(run_vars, name_id)
+	return _truthy_in(profile_vars, name_id)
 
 
 func var_value(name_id: StringName) -> float:
@@ -179,7 +183,7 @@ func begin_boss(boss_id: StringName) -> void:
 
 func finish_boss(boss_id: StringName, outcome_id: StringName, victory: bool) -> void:
 	# Records the outcome of a fight. A victory also adds the boss to the
-	# defeated list (once). A defeat is another attempt (D-45), so the boss
+	# defeated list (once). A defeat is another attempt (D-46), so the boss
 	# stays out of the list; its latest outcome is still recorded.
 	if boss_id == &"":
 		return

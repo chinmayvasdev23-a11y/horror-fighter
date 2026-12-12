@@ -52,6 +52,16 @@ func test_run_variable_wins_over_profile_variable() -> void:
 	assert_almost(world.var_value(&"trust"), 1.0)
 
 
+func test_run_variable_wins_over_profile_flag() -> void:
+	world.set_flag(&"cursed", WorldState.Scope.PROFILE)
+	assert_true(world.has_flag(&"cursed"))
+	world.set_var(&"cursed", false)
+	assert_false(world.has_flag(&"cursed"), "a run value of false hides the profile flag, as var_value does")
+	assert_almost(world.var_value(&"cursed"), 0.0)
+	world.clear_flag(&"cursed")
+	assert_true(world.has_flag(&"cursed"), "with the run value gone the profile decides again")
+
+
 func test_choices_any_option_or_a_specific_one() -> void:
 	assert_false(world.choice_made(&"door"))
 	assert_true(world.record_choice(&"door", &"left"))
@@ -90,7 +100,7 @@ func test_victory_defeats_and_outcomes() -> void:
 	world.begin_boss(&"giant")
 	assert_eq(world.current_boss, &"giant")
 	world.finish_boss(&"giant", &"defeat", false)
-	assert_false(world.is_defeated(&"giant"), "a loss is another attempt (D-45)")
+	assert_false(world.is_defeated(&"giant"), "a loss is another attempt (D-46)")
 	assert_eq(world.outcome_of(&"giant"), &"defeat")
 	assert_eq(world.current_boss, &"", "the fight is over")
 	world.begin_boss(&"giant")
