@@ -1619,6 +1619,62 @@ func _scenario_play_fights() -> void:
 	await close(select)
 
 
+# Feel systems in a playable fight (S4.F1, gate M4): the duelist fight with
+# its FightFeel. Shots at the start, during a boss telegraph (warp held down),
+# after hits on the player raise tension, and with the comfort distortion
+# slider at 0. Labels carry the tension (t), the warp actually drawn (w) and
+# the number of open telegraphs.
+func _scenario_feel_fight() -> void:
+	var select: FightSelect = (load("res://scenes/sandbox/fight_select.tscn") as PackedScene).instantiate() as FightSelect
+	add_child(select)
+	await frames(3)
+	var problems: PackedStringArray = await select.start_fight(0)
+	print("capture: feel_fight loaded, problems %s" % str(problems))
+	var feel: FightFeel = select.feel
+	var label: Callable = func(name_: String) -> String:
+		return "%s_t%02d_w%02d_open%d" % [name_, int(round(feel.dread.core.tension * 100.0)), int(round(feel.stack.output.warp * 100.0)), feel.stack.open_telegraph_count()]
+	await frames(20)
+	await shot(label.call("start"))
+	# Raise tension: hits on the player, as the duelist would land them.
+	for n: int in 4:
+		var r: HitResult = HitResult.new()
+		r.attacker_id = &"duelist"
+		r.defender_id = &"player"
+		r.outcome = HitResult.Outcome.HIT
+		r.hp_damage = 1.0
+		EventBus.hit_resolved.emit(r)
+	EventBus.special_confirmed.emit(&"duelist", &"special")
+	await frames(10)
+	await shot(label.call("tense"))
+	var seen: bool = false
+	for f: int in 600:
+		await get_tree().physics_frame
+		if feel.stack.open_telegraph_count() > 0:
+			seen = true
+			break
+	print("capture: feel_fight telegraph seen %s, open %d" % [str(seen), feel.stack.open_telegraph_count()])
+	# The mask falls over 0.08 s of real time; let it settle (a lead is 0.4 s
+	# or more).
+	await frames(2)
+	await shot(label.call("telegraph" if seen else "no_telegraph"))
+	for f: int in 120:
+		await get_tree().physics_frame
+		if feel.stack.open_telegraph_count() == 0:
+			break
+	await frames(2)
+	await shot(label.call("after_telegraph"))
+	var distortion_before: float = SettingsService.get_float("comfort/distortion")
+	SettingsService.set_value("comfort/distortion", 0.0)
+	await frames(10)
+	await shot(label.call("comfort_0"))
+	# Put the slider back and write it now: quit() skips the delayed save, and
+	# a saved 0 would switch the distortion off in later runs and tests.
+	SettingsService.set_value("comfort/distortion", distortion_before)
+	SettingsService.save_now()
+	remove_child(select)
+	await close(select)
+
+
 # --- Bot playtests (S3.16) -----------------------------------------------------
 # The S3.11 player bot fights each placeholder boss in its arena, through the
 # same encounter presenter, special director and HUD the game uses, for up to

@@ -36,6 +36,8 @@ var player: CombatActor = null
 var rig: CameraRig = null
 var presenter: EncounterPresenter = null
 var result: StringName = &""
+# Dread Director, distortion, telegraph overlay, dread sounds and music (S4.F1).
+var feel: FightFeel = null
 
 var _menu: CanvasLayer = null
 var _overlay: CanvasLayer = null
@@ -144,6 +146,12 @@ func start_fight(index: int) -> PackedStringArray:
 		_result_label.text = "The fight did not load (see the log). F4 back to the list."
 		return problems
 	presenter.encounter.ended.connect(_on_ended)
+	feel = FightFeel.new()
+	feel.name = "FightFeel"
+	feel.music_track = PlaceholderMusic.build_track()
+	feel.music_section = PlaceholderMusic.SECTION_FIGHT
+	stage.add_child(feel)
+	feel.bind(presenter, rig.camera)
 	fight_loaded.emit(index)
 	return problems
 
@@ -168,6 +176,7 @@ func _close_stage() -> void:
 	player = null
 	rig = null
 	presenter = null
+	feel = null
 
 
 func _build_player() -> CombatActor:
