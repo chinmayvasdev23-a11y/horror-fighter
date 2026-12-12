@@ -487,7 +487,7 @@ Status: **Built** (S4.8, reviewed); climbing and colossus footsteps still have t
 ### 11.1 Run structure
 
 - `RunConfig`: the run lengths the player can pick at the start of a run, [13, 17, 23, 29], like a difficulty setting, and the default (D-24 revised).
-- `RunPlan` (pure): playthrough index, length, run seed, ordered list of defeated bosses, failed attempts per boss, the open fight, outcome (`complete` or `abandoned`), progress p. A defeat is another attempt, not the end of the run (D-45); each boss at most once per run.
+- `RunPlan` (pure): playthrough index, length, run seed, ordered list of defeated bosses, failed attempts per boss, the open fight, outcome (`complete` or `abandoned`), progress p. A defeat is another attempt, not the end of the run (D-46); each boss at most once per run.
 - `RunSession` (`RefCounted`) starts, saves (after every change), resumes and ends a `RunPlan` through a `SaveStore` and signals `started`, `boss_defeated` and `ended`; the autoload `RunService` forwards them to `EventBus.run_started`, `boss_defeated` and `run_ended`. `begin_encounter`/`finish_encounter` are what the transition flow (S5.4, S5.10) calls; `encounter_seed` gives the fight's seed.
 - Roster validation: the roster must exceed the longest run (≥ 30 bosses for the current lengths).
 - Content scale for reference: 30 bosses give 870 one-way transitions; a 13-boss run shows 12 of them, a 29-boss run 28.
