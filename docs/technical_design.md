@@ -83,7 +83,7 @@ Status: **Built**.
 - Writes go to `<file>.tmp` and are renamed over the target, so a crash mid-write never corrupts a save.
 - The logic lives in `SaveStore` (path injected, testable); `SaveService` wraps it.
 
-Status: **Built** (store, migrations, service). The run-resume contents are built (S5.1): `RunPlan.to_dict()` in the `run` slot.
+Status: **Built** (store, migrations, service). The run-resume contents are built (S5.1): `RunPlan.to_dict()` in the `run` slot. A read reports `missing` only when neither the file nor its backup exists, and neither `RunSession` nor `Codex` writes over a profile that cannot be read (D-52, S5.F1).
 
 ## 4. Combat simulation
 
@@ -492,7 +492,7 @@ Status: **Built** (S4.8, reviewed); in the playable fights since S4.F2 (waiting 
 - Roster validation: the roster must exceed the longest run (≥ 30 bosses for the current lengths).
 - Content scale for reference: 30 bosses give 870 one-way transitions; a 13-boss run shows 12 of them, a 29-boss run 28.
 
-Status: **Built** (`RunConfig`; `RunPlan`, `RunSession` and `RunService` in S5.1).
+Status: **Built** (`RunConfig`; `RunPlan`, `RunSession` and `RunService` in S5.1; an unreadable profile is left as it is, S5.F1).
 
 ### 11.2 Narrative model
 

@@ -57,6 +57,9 @@ func read(slot: String, kind: String) -> Dictionary:
 		if backup["ok"]:
 			backup["from_backup"] = true
 			result = backup
+		elif result["missing"]:
+			# Only a damaged backup is left: the slot is unreadable, not missing.
+			result = backup
 	if not result["ok"]:
 		return result
 	var data: Dictionary = result["data"]

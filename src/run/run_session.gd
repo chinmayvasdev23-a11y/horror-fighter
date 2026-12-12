@@ -12,6 +12,11 @@ extends RefCounted
 # (mid-fight snapshots are EncounterSnapshot's job, S3.8). Resuming does not
 # emit run_started again, so listeners count a run once.
 #
+# The profile slot also holds the codex (D-52), so it is only written when its
+# contents are known: one that exists but cannot be read (damaged with no good
+# backup, or from a newer version) is left as it is, counts as no finished
+# playthroughs and is logged once. A missing one starts empty.
+#
 # The flow that picks the next boss (S5.4, S5.10) calls begin_encounter() and
 # finish_encounter(); nothing here chooses bosses or checks a roster.
 
@@ -30,6 +35,8 @@ var saves: SaveStore = null
 # The current run, kept after it ends so an end screen can read it; null
 # before the first run.
 var plan: RunPlan = null
+
+var _profile_error_logged: bool = false
 
 
 func _init(save_store: SaveStore = null, run_config: RunConfig = null) -> void:
@@ -130,9 +137,7 @@ func _conclude() -> void:
 	# tell everyone.
 	saves.delete(SLOT_RUN)
 	if plan.outcome == RunPlan.OUTCOME_COMPLETE:
-		var profile: Dictionary = _read(SLOT_PROFILE)
-		profile[PROFILE_PLAYTHROUGHS] = _playthroughs_done(profile) + 1
-		_write(SLOT_PROFILE, profile)
+		_count_playthrough()
 	GameLog.info(&"run", "run ended: %s after %d bosses" % [plan.outcome, plan.boss_index()])
 	ended.emit(plan.outcome)
 
@@ -156,9 +161,37 @@ func _load_saved() -> RunPlan:
 	return saved
 
 
-func _playthroughs_done(profile: Dictionary = {}) -> int:
-	var data: Dictionary = profile if not profile.is_empty() else _read(SLOT_PROFILE)
-	return maxi(int(data.get(PROFILE_PLAYTHROUGHS, 0)), 0)
+func _count_playthrough() -> void:
+	# Adds one finished run to the profile, keeping its other entries.
+	var found: Dictionary = _read_profile()
+	if not found["ok"]:
+		return
+	var profile: Dictionary = found["data"]
+	profile[PROFILE_PLAYTHROUGHS] = _playthroughs_in(profile) + 1
+	_write(SLOT_PROFILE, profile)
+
+
+func _playthroughs_done() -> int:
+	# 0 when there is no profile or it cannot be read.
+	var profile: Dictionary = _read_profile()["data"]
+	return _playthroughs_in(profile)
+
+
+func _playthroughs_in(profile: Dictionary) -> int:
+	return maxi(int(profile.get(PROFILE_PLAYTHROUGHS, 0)), 0)
+
+
+func _read_profile() -> Dictionary:
+	# {"ok": bool, "data": Dictionary}; a missing profile is ok and empty.
+	var result: Dictionary = saves.read(SLOT_PROFILE, SLOT_PROFILE)
+	if result["ok"]:
+		return {"ok": true, "data": result["data"]}
+	if result["missing"]:
+		return {"ok": true, "data": {}}
+	if not _profile_error_logged:
+		_profile_error_logged = true
+		GameLog.error(&"run", "could not read %s, it will not be written: %s" % [saves.path_for(SLOT_PROFILE), str(result["error"])])
+	return {"ok": false, "data": {}}
 
 
 func _fresh_seed() -> int:
