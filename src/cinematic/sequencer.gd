@@ -17,6 +17,12 @@ extends RefCounted
 # and the prompt are released, SequenceStage.finish() runs and `finished`
 # is emitted exactly once, whether the sequence completes or aborts.
 #
+# Story steps (S5.5): Line, Panel and WaitForInput wait for press(action) (or
+# a timeout, or a skip); Choice waits for choose(index) and jumps to the
+# option's label; Branch jumps on a flag or an earlier choice; SetFlag keeps
+# its flag for later Branch steps. Presentation modes a sequence turned on are
+# turned off when it ends.
+#
 # Lifetime: waiting steps are connected to `ticked`, which keeps this object
 # alive. Abort a sequence before dropping its sequencer; abort wakes every
 # waiting step so they all return.
@@ -72,6 +78,13 @@ var _results: Dictionary = {}
 var _time_requests: Dictionary = {}
 var _open_prompt: StringName = &""
 var _prompt_pressed: bool = false
+var _open_input: StringName = &""
+var _input_pressed: bool = false
+var _open_choice: ChoiceStep = null
+var _chosen: int = -1
+var _choices: Dictionary = {}
+var _flags: Dictionary = {}
+var _presentations: Dictionary = {}
 var _pending_jump: StringName = &""
 var _background: Group = Group.new()
 var _index: int = -1
@@ -95,6 +108,11 @@ func result(result_name: StringName) -> bool:
 	return bool(_results.get(result_name, false))
 
 
+# The option id the sequence's answer to `choice_id` was, or &"" before it is made.
+func choice(choice_id: StringName) -> StringName:
+	return _choices.get(choice_id, &"") as StringName
+
+
 # Starts `seq` on `on_stage` (null = a stage that does nothing). A sequence
 # already running is aborted with ABORT_REPLACED. Steps up to the first wait
 # run before this returns.
@@ -111,6 +129,13 @@ func play(seq: CinematicSequence, on_stage: SequenceStage = null) -> void:
 	_time_requests = {}
 	_open_prompt = &""
 	_prompt_pressed = false
+	_open_input = &""
+	_input_pressed = false
+	_open_choice = null
+	_chosen = -1
+	_choices = {}
+	_flags = {}
+	_presentations = {}
 	_pending_jump = &""
 	_background = Group.new()
 	_index = -1
@@ -142,8 +167,19 @@ func skip() -> void:
 # The input for an open prompt. Presses for any other action, or before the
 # prompt opens, are ignored.
 func press(action: StringName) -> void:
-	if _running and _open_prompt != &"" and action == _open_prompt:
+	if not _running:
+		return
+	if _open_prompt != &"" and action == _open_prompt:
 		_prompt_pressed = true
+	if _open_input != &"" and action == _open_input:
+		_input_pressed = true
+
+
+# The answer to an open ChoiceStep: the index of the option. Ignored when no
+# choice is open or the index is out of range.
+func choose(option_index: int) -> void:
+	if _running and _open_choice != null and option_index >= 0 and option_index < _open_choice.options.size():
+		_chosen = option_index
 
 
 # Stops the sequence at once. Safe to call any number of times.
@@ -173,6 +209,16 @@ func _finish(reason: StringName) -> void:
 	if _open_prompt != &"":
 		_open_prompt = &""
 		stage.hide_prompt()
+	if _open_input != &"":
+		_open_input = &""
+		stage.hide_input_hint()
+	if _open_choice != null:
+		_open_choice = null
+		stage.hide_choice()
+	for mode_id: StringName in _presentations.keys():
+		if bool(_presentations[mode_id]):
+			stage.set_presentation(mode_id, false, 0.0)
+	_presentations.clear()
 	stage.finish(reason)
 	finished.emit(reason)
 
@@ -281,6 +327,49 @@ func _run_step(step: SequenceStep, strand: Strand, generation: int) -> void:
 			stage.attach_climber(climb.actor, climb.carrier, climb.zone_id)
 		else:
 			stage.detach_climber(climb.actor)
+	elif step is WaitForInputStep:
+		var wait_step: WaitForInputStep = step as WaitForInputStep
+		stage.show_input_hint(wait_step.action)
+		await _input(strand, wait_step.action, wait_step.timeout, skippable, generation)
+		if _alive(generation):
+			stage.hide_input_hint()
+	elif step is FaceStep:
+		await _face(step as FaceStep, strand, generation)
+	elif step is CameraShakeStep:
+		var shake: CameraShakeStep = step as CameraShakeStep
+		stage.camera_shake(shake.strength, shake.duration)
+		await _wait(strand, shake.duration, skippable, generation)
+	elif step is PanelStep:
+		var panel: PanelStep = step as PanelStep
+		stage.show_panel(panel.page_id, panel.panel_id, panel.transition)
+		await _input(strand, panel.advance_action, panel.hold, skippable, generation)
+	elif step is LineStep:
+		var line: LineStep = step as LineStep
+		stage.show_line(line.speaker_key, line.text_key, line.voice_cue)
+		await _input(strand, line.advance_action, line.hold, skippable, generation)
+		if _alive(generation):
+			stage.hide_line()
+	elif step is ChoiceStep:
+		await _choose(step as ChoiceStep, strand, generation)
+	elif step is BranchStep:
+		_branch(step as BranchStep)
+	elif step is SetFlagStep:
+		var flag_step: SetFlagStep = step as SetFlagStep
+		_flags[flag_step.flag] = flag_step.value
+		stage.set_flag(flag_step.flag, flag_step.value, flag_step.persistent)
+	elif step is EmitStep:
+		var emit: EmitStep = step as EmitStep
+		stage.emit_game_event(emit.event_name, emit.data)
+	elif step is AudioStep:
+		var audio: AudioStep = step as AudioStep
+		stage.play_audio(audio.cue_id, audio.bus)
+	elif step is MusicStep:
+		var music: MusicStep = step as MusicStep
+		stage.set_music(music.music_state, music.fade_time)
+	elif step is PresentationStep:
+		var presentation: PresentationStep = step as PresentationStep
+		_presentations[presentation.mode_id] = presentation.enabled
+		stage.set_presentation(presentation.mode_id, presentation.enabled, presentation.fade_time)
 	# LabelStep and the base class do nothing.
 
 
@@ -364,3 +453,91 @@ func _parallel(step: ParallelStep, strand: Strand, generation: int) -> void:
 	if waiting and group.count > 0:
 		await group.done
 	strand.time = maxf(strand.time, group.latest)
+
+
+# Waits for press(action), for `timeout` seconds when that is positive, or for
+# a skip. Returns true when the action was pressed.
+func _input(strand: Strand, action: StringName, timeout: float, skippable: bool, generation: int) -> bool:
+	_open_input = action
+	_input_pressed = false
+	var begin_time: float = strand.time
+	var deadline: float = begin_time + timeout if timeout > 0.0 else INF
+	var cut_short: bool = timeout <= 0.0
+	while _alive(generation) and now < deadline - EPSILON:
+		if _input_pressed or _skipped(skippable):
+			cut_short = true
+			break
+		await ticked
+	if not _alive(generation):
+		return false
+	var pressed: bool = _input_pressed
+	_open_input = &""
+	_input_pressed = false
+	strand.time = maxf(now, begin_time) if cut_short or pressed else deadline
+	return pressed
+
+
+func _face(step: FaceStep, strand: Strand, generation: int) -> void:
+	var from: Transform3D = stage.actor_transform(step.actor)
+	var direction: Vector3 = stage.actor_transform(step.toward).origin - from.origin
+	direction.y = 0.0
+	var goal: Transform3D = from
+	if direction.length_squared() > 0.000001:
+		goal = Transform3D(Basis.looking_at(direction.normalized(), Vector3.UP), from.origin)
+	var begin_time: float = strand.time
+	strand.time += step.duration
+	while _alive(generation) and now < strand.time - EPSILON:
+		if _skipped(step.skippable):
+			strand.time = maxf(now, begin_time)
+			break
+		var t: float = clampf((now - begin_time) / step.duration, 0.0, 1.0)
+		var turned: Basis = from.basis.orthonormalized().slerp(goal.basis, smoothstep(0.0, 1.0, t))
+		stage.place_actor(step.actor, Transform3D(turned, from.origin))
+		await ticked
+	if _alive(generation):
+		stage.place_actor(step.actor, goal)
+
+
+func _choose(step: ChoiceStep, strand: Strand, generation: int) -> void:
+	_open_choice = step
+	_chosen = -1
+	stage.show_choice(step.choice_id, step.prompt_key, step.options, step.default_index, step.timeout)
+	var begin_time: float = strand.time
+	var deadline: float = begin_time + step.timeout if step.timeout > 0.0 else INF
+	var cut_short: bool = false
+	while _alive(generation) and now < deadline - EPSILON:
+		if _chosen >= 0 or (_skipped(step.skippable) and step.has_default()):
+			cut_short = true
+			break
+		await ticked
+	if not _alive(generation):
+		return
+	var index: int = _chosen
+	if index < 0:
+		index = step.default_index
+	_open_choice = null
+	_chosen = -1
+	stage.hide_choice()
+	strand.time = maxf(now, begin_time) if cut_short else deadline
+	if index < 0 or index >= step.options.size():
+		return
+	var option: ChoiceOption = step.options[index]
+	_choices[step.choice_id] = option.option_id
+	if option.set_flag != &"":
+		_flags[option.set_flag] = true
+		stage.set_flag(option.set_flag, true, false)
+	stage.record_choice(step.choice_id, option.option_id)
+	if option.target != &"":
+		_pending_jump = option.target
+
+
+func _branch(step: BranchStep) -> void:
+	var holds: bool = false
+	if step.flag != &"":
+		var value: bool = bool(_flags[step.flag]) if _flags.has(step.flag) else stage.get_flag(step.flag)
+		holds = value == step.expected
+	else:
+		holds = choice(step.choice_id) == step.option_id
+	var next: StringName = step.target if holds else step.else_target
+	if next != &"":
+		_pending_jump = next

@@ -547,8 +547,15 @@ Salience, priority, repeat rules and effects.
 **S5.4 Transition director** · Opus · Needs: S5.2, S5.3
 Resolution + bridge + intro; template bridges from shared tags; next-boss candidates offered as choices.
 
-**S5.5 Story steps** · Sonnet · Needs: S3.6
+**S5.5 Story steps** · Sonnet · Needs: S3.6 · Built, waiting for review (12 Dec 2026)
 Sequencer steps: panel, line, choice, branch, set flag, presentation mode, music.
+
+As built (12 Dec 2026): twelve steps in `src/data/cinematic/steps/`: `WaitForInputStep`, `FaceStep`, `CameraShakeStep`, `PanelStep`, `LineStep`, `ChoiceStep` (with `ChoiceOption`), `BranchStep`, `SetFlagStep`, `EmitStep`, `AudioStep`, `MusicStep`, `PresentationStep`. `Sequencer` runs them (`press(action)` advances a line, panel or wait; `choose(index)` answers a choice; `choice(choice_id)` reads the answer) and `SequenceStage` has a do-nothing hook for each, so the story stage (S5.10) and the presenters (S5.6, S5.7) override only what they show.
+- Line and panel wait for `advance_action` (default `interact`) or for `hold` seconds when that is positive; hold 0 waits for the press only. A press that comes before the step opens is ignored. A skip ends them.
+- A choice jumps to its option's label, sets the option's flag, and tells the stage (`record_choice`, which the story stage posts as `EventBus.choice_made`). It cannot be skipped unless it has a valid `default_index`; a `timeout` picks the default.
+- `BranchStep` reads a flag (the sequence's own `SetFlagStep` values first, then the stage's `get_flag`) or an earlier choice of the same sequence. Choices and branches must wait for completion and are not allowed inside a `ParallelStep`; `CinematicSequence.validate()` checks their targets.
+- A presentation mode the sequence switched on and did not switch off is switched off when the sequence ends or aborts. Music is not: the next state replaces it.
+- Not done here: the `WorldState` and `Predicate` classes (S5.2) are not used, so `BranchStep` takes a flag or a choice only; a predicate-based branch can come with the transition director (S5.4). Panels, lines and choices have no visible presenter until S5.6 and S5.10, so there is nothing to capture yet.
 
 **S5.6 Comic presenter** · Sonnet · Needs: S5.5
 Panel pages with reveal transitions, parallax, line-boil shader, live 3D panels, balloons with auto-fit, collectible hotspots.

@@ -81,3 +81,71 @@ func attach_climber(_actor: StringName, _carrier: StringName, _zone_id: StringNa
 
 func detach_climber(_actor: StringName) -> void:
 	pass
+
+
+# --- Story steps (S5.5). The story stage (S5.10) and the presenters
+# (S5.6, S5.7) override what they show; headless, none of it does anything.
+
+func camera_shake(_strength: float, _duration: float) -> void:
+	pass
+
+
+func show_panel(_page_id: StringName, _panel_id: StringName, _transition: StringName) -> void:
+	pass
+
+
+# `voice_cue` may be empty.
+func show_line(_speaker_key: String, _text_key: String, _voice_cue: StringName) -> void:
+	pass
+
+
+func hide_line() -> void:
+	pass
+
+
+# Shows the "press to continue" hint while a wait for input is open.
+func show_input_hint(_action: StringName) -> void:
+	pass
+
+
+func hide_input_hint() -> void:
+	pass
+
+
+# The presenter answers with Sequencer.choose(index).
+func show_choice(_choice_id: StringName, _prompt_key: String, _options: Array[ChoiceOption], _default_index: int, _seconds: float) -> void:
+	pass
+
+
+func hide_choice() -> void:
+	pass
+
+
+# The choice is made; the story stage posts EventBus.choice_made.
+func record_choice(_choice_id: StringName, _option_id: StringName) -> void:
+	pass
+
+
+func set_flag(_flag: StringName, _value: bool, _persistent: bool) -> void:
+	pass
+
+
+func get_flag(_flag: StringName) -> bool:
+	return false
+
+
+# The story stage posts EventBus.game_event.
+func emit_game_event(_event_name: StringName, _data: Dictionary) -> void:
+	pass
+
+
+func play_audio(_cue_id: StringName, _bus: StringName) -> void:
+	pass
+
+
+func set_music(_music_state: StringName, _fade_time: float) -> void:
+	pass
+
+
+func set_presentation(_mode_id: StringName, _enabled: bool, _fade_time: float) -> void:
+	pass
