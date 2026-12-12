@@ -606,7 +606,7 @@ As built (12 Dec 2026):
 - Review fixes (12 Dec 2026, 04:42 reviewer run): (1) the balloon's smallest text was 15 px while captions draw at 20 px, so at every caption size a long line read smaller than the captions, against D-49. The floor is now the caption size itself (`CaptionView.BASE_FONT_SIZE` × `captions/size`, `ComicPresenter.balloon_min_font()`), with a test at sizes 0.75 to 2. (2) A balloon pushed to the top of the page left the speaker's name tag off screen; the layout now keeps room for it (`ComicBalloon.speaker_tag_size()`). (3) A balloon too big to sit by its speaker now steps sideways before up or down, so it does not cover the speaker (seen at 150 % caption size).
 - Looked up: under the `canvas_items` stretch mode a `SubViewportContainer` renders at the design resolution ([forum](https://forum.godotengine.org/t/excluding-subviewportcontainer-from-canvas-item-scaling-mode/142100), godot #77149), so the live panel sizes its own `SubViewport`; a canvas shader that resamples `TEXTURE` keeps the node's modulate by passing `COLOR` from `vertex()` (as in the CC0 [Squigglevision](https://godotshaders.com/shader/squigglevision/) shader, read, not copied), confirmed by rendering both ways in 4.7.2.
 
-**S5.7 First-person path scenes** · Sonnet · Needs: S5.5 · Built, waiting for review (12 Dec 2026)
+**S5.7 First-person path scenes** · Sonnet · Needs: S5.5 · Done (12 Dec 2026, reviewed)
 `Path3D` camera with limited look, gaze dwell interactions and choices, hotspots.
 
 As built (12 Dec 2026):
