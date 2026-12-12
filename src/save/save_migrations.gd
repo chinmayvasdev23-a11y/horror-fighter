@@ -5,7 +5,7 @@ extends RefCounted
 # format changes: bump its entry in CURRENT_VERSIONS and register a step in
 # register_builtin_steps() that converts the old data. Never edit old steps.
 
-const CURRENT_VERSIONS := {"settings": 1, "profile": 1, "run": 1}
+const CURRENT_VERSIONS := {"settings": 1, "profile": 1, "run": 1, "run_story": 1}
 
 var _steps: Dictionary = {}
 

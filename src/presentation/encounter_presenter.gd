@@ -53,6 +53,9 @@ var attempt: int = 0
 var auto_finish_sequences: bool = true
 # The camera whose far plane the arena sets; null = the viewport's current one.
 var arena_camera: Camera3D = null
+# boss_id -> Color for that boss's body, where the maker's own colour should
+# not show (the placeholder roster, S5.10).
+var tints: Dictionary = {}
 
 var encounter: Encounter = null
 var encounter_node: EncounterNode = null
@@ -238,6 +241,9 @@ func _spawn_body(actor: EncounterActorDef, boss: BossDefinition, where: Transfor
 	body.global_transform = where
 	body.reset_physics_interpolation()
 	var mannequin: Node3D = MannequinFactory.for_body(boss.body_type, boss.height)
+	if tints.has(boss.boss_id):
+		var tint: Color = tints[boss.boss_id]
+		MannequinFactory.recolor(mannequin, tint)
 	var rig_parts: Dictionary = MannequinSetup.attach(body, mannequin, actions_of(boss), true, boss.scale_tier)
 	var combat: CombatActor = CombatActor.new()
 	combat.name = "CombatActor"

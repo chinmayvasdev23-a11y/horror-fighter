@@ -4,16 +4,13 @@ extends Node3D
 # placeholder encounters (PlaceholderBosses.all_encounters()); picking one
 # stages it the way the bot fights in tools/ci/capture.gd do (S3.16), through
 # the EncounterPresenter, its HUD, the SpecialDirector and SpecialPresentation,
-# but with the keyboard or pad player (PlayerInputDriver) instead of the bot.
+# but with the keyboard or pad player (PlayerInputDriver) instead of the bot,
+# all built by a FightStage.
 # Keys: 1-5 pick a fight; F5 fights the same boss again; F4 goes back to the
 # list (from the list, back to the sandbox); Esc frees the mouse. The sandbox
 # opens this scene with F4. Debug text is literal, as in the sandbox.
 
 const SANDBOX_SCENE: String = "res://scenes/sandbox/sandbox.tscn"
-const PLAYER_START: Vector3 = Vector3(0.0, 0.0, 4.0)
-const LAYER_WORLD: int = 1
-const LAYER_PLAYER: int = 2
-const LAYER_BOSS: int = 3
 const LABELS := [
 	"Duelist: a human-sized swordsman, two phases and a special",
 	"Giant: two arenas (court, then the hall below), reach at its feet",
@@ -30,7 +27,7 @@ signal fight_ended(index: int, result: StringName)
 var current: int = -1
 # Fights of the current boss so far (Encounter attempt number).
 var attempts: int = 0
-var stage: Node3D = null
+var stage: FightStage = null
 var world: CombatWorld = null
 var player: CombatActor = null
 var rig: CameraRig = null
@@ -104,33 +101,14 @@ func start_fight(index: int) -> PackedStringArray:
 	_overlay.visible = true
 	_result_label.text = ""
 	var definition: EncounterDefinition = PlaceholderBosses.all_encounters()[index]
-	stage = Node3D.new()
+	stage = FightStage.new()
 	stage.name = "Fight"
 	add_child(stage)
-	world = CombatWorld.new()
-	world.name = "CombatWorld"
-	stage.add_child(world)
-	player = _build_player()
-	rig = CameraRig.new()
-	rig.name = "CameraRig"
-	rig.target_path = NodePath("../Player")
-	stage.add_child(rig)
-	var director: SpecialDirector = SpecialDirector.new()
-	director.name = "SpecialDirector"
-	stage.add_child(director)
-	var view: SpecialPresentation = SpecialPresentation.new()
-	view.name = "SpecialPresentation"
-	stage.add_child(view)
-	presenter = EncounterPresenter.new()
-	presenter.name = "EncounterPresenter"
-	presenter.attempt = attempts
-	stage.add_child(presenter)
-	view.follow(director, presenter, rig)
-	var driver: PlayerInputDriver = PlayerInputDriver.new()
-	driver.name = "PlayerInputDriver"
-	driver.actor_path = player.get_path()
-	driver.camera_rig_path = rig.get_path()
-	stage.add_child(driver)
+	stage.build(attempts)
+	world = stage.world
+	player = stage.player
+	rig = stage.rig
+	presenter = stage.presenter
 	var built: Node3D = stage
 	await get_tree().process_frame
 	# Closed meanwhile (show_menu or another fight from code): that call owns
@@ -147,13 +125,8 @@ func start_fight(index: int) -> PackedStringArray:
 		_result_label.text = "The fight did not load (see the log). F4 back to the list."
 		return problems
 	presenter.encounter.ended.connect(_on_ended)
-	feel = FightFeel.new()
-	feel.name = "FightFeel"
-	feel.music_track = PlaceholderMusic.build_track()
-	feel.music_section = PlaceholderMusic.SECTION_FIGHT
-	feel.camera_rig = rig
-	stage.add_child(feel)
-	feel.bind(presenter, rig.camera)
+	stage.start_feel()
+	feel = stage.feel
 	fight_loaded.emit(index)
 	return problems
 
@@ -179,34 +152,6 @@ func _close_stage() -> void:
 	rig = null
 	presenter = null
 	feel = null
-
-
-func _build_player() -> CombatActor:
-	var body: CharacterBody3D = CharacterBody3D.new()
-	body.name = "Player"
-	body.position = PLAYER_START
-	body.collision_layer = 1 << (LAYER_PLAYER - 1)
-	body.collision_mask = (1 << (LAYER_WORLD - 1)) | (1 << (LAYER_BOSS - 1))
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var capsule: CapsuleShape3D = CapsuleShape3D.new()
-	capsule.radius = 0.35
-	capsule.height = 1.8
-	shape.shape = capsule
-	shape.position = Vector3(0.0, 0.9, 0.0)
-	body.add_child(shape)
-	stage.add_child(body)
-	var rig_parts: Dictionary = MannequinSetup.attach(body, MannequinFactory.player(), ProceduralClips.default_actions(), false)
-	var actor: CombatActor = CombatActor.new()
-	actor.actor_id = &"player"
-	actor.is_player = true
-	actor.stats = PlaceholderMoves.player_stats()
-	actor.hurt_capsules = PlaceholderMoves.player_hurt_capsules()
-	actor.skeleton_path = NodePath("../Mannequin/Skeleton")
-	actor.socket_offsets = {&"torso": Vector3(0.0, 1.2, 0.0)}
-	body.add_child(actor)
-	MannequinSetup.setup_drivers(actor, rig_parts)
-	actor.fighter.brain = PlayerBrain.new(PlaceholderMoves.player_moveset(), actor.combatant().defense.config)
-	return actor
 
 
 func _build_menu() -> void:

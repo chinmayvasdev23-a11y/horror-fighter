@@ -492,7 +492,7 @@ Status: **Built** (S4.8, reviewed); in the playable fights since S4.F2 (waiting 
 - Roster validation: the roster must exceed the longest run (≥ 30 bosses for the current lengths).
 - Content scale for reference: 30 bosses give 870 one-way transitions; a 13-boss run shows 12 of them, a 29-boss run 28.
 
-Status: **Built** (`RunConfig`; `RunPlan`, `RunSession` and `RunService` in S5.1; an unreadable profile is left as it is, S5.F1).
+Status: **Built** (`RunConfig`; `RunPlan`, `RunSession` and `RunService` in S5.1; an unreadable profile is left as it is, S5.F1). The order of a run is `RunFlow` (`src/narrative`, S5.10, D-54), played with placeholder content by `RunDemo` (waiting for review).
 
 ### 11.2 Narrative model
 
@@ -503,7 +503,7 @@ Status: **Built** (`RunConfig`; `RunPlan`, `RunSession` and `RunService` in S5.1
 - **Next-boss candidates**: from the remaining roster, score = relation strength(A, B) + unseen-pair bonus + pacing constraints (tiers, set pieces at fixed positions) + seeded noise. The top 2–3 become the transition's choices; which choice leads where is hidden but learnable across playthroughs.
 - **Codex** (persistent): storylets seen, pairs seen, choices made, endings reached, per-playthrough history.
 
-Status: **Partial** (S5.2, S5.3, S5.9): `WorldState` and `Predicate` (all kinds above plus DEVICE_FOUND and DEVICE_USED, D-47) are Built in `src/narrative`. `Storylet`, `StoryletEffect` and `StoryletSelector` are Built (S5.3, D-50): priority, then salience, then specificity, then a seeded pick; a storylet's choices are steps of its sequence. The codex record is Built (S5.9, D-52): `Codex` keeps the keys above, the profile variables and a history per run in the `profile` save, and `CodexRecorder` writes it from `EventBus`. `TransitionDirector`, `TransitionPlan`, `BridgeTemplate` and `BossCandidate` are Built (S5.4, D-53): a bespoke bridge beats a general one inside a priority tier, templates fill pairs with no bridge, next-boss candidates are scored and seeded as above. The codex screens are Planned. A7 may still tune selection.
+Status: **Partial** (S5.2, S5.3, S5.9): `WorldState` and `Predicate` (all kinds above plus DEVICE_FOUND and DEVICE_USED, D-47) are Built in `src/narrative`. `Storylet`, `StoryletEffect` and `StoryletSelector` are Built (S5.3, D-50): priority, then salience, then specificity, then a seeded pick; a storylet's choices are steps of its sequence. The codex record is Built (S5.9, D-52): `Codex` keeps the keys above, the profile variables and a history per run in the `profile` save, and `CodexRecorder` writes it from `EventBus`. `TransitionDirector`, `TransitionPlan`, `BridgeTemplate` and `BossCandidate` are Built (S5.4, D-53): a bespoke bridge beats a general one inside a priority tier, templates fill pairs with no bridge, next-boss candidates are scored and seeded as above. The codex screens are Planned. A7 may still tune selection. The placeholder run (S5.10) uses all of it with code-built content (`PlaceholderStory`, `PlaceholderRoster`).
 
 ### 11.3 Sequencer
 
@@ -522,19 +522,19 @@ Story steps (S5.5, **Built**): `press(action)` advances a Line, Panel or WaitFor
 - Balloons fit their text: the font shrinks to a floor, then the balloon widens, then grows taller. Text and the floor follow `captions/size`; speaker names follow `captions/speaker_names`.
 - Comfort: line boil scales with `comfort/distortion` × `comfort/warp`, parallax with `comfort/camera_shake` (D-49).
 
-Status: **Built** (S5.6), with placeholder pages; no content pages and nothing opens one in the game yet (S5.10). Art direction pending A8 and F6.
+Status: **Built** (S5.6), with placeholder pages and no content pages; the placeholder run opens them through `StoryComicStage` (S5.10). Art direction pending A8 and F6.
 
 ### 11.5 First-person path scenes
 
 `RailScene`: a `Path3D` with a `PathFollow3D` camera at a capped speed, limited look (yaw and pitch ranges, no roll), gaze interaction by raycast with a dwell time, choices made by looking at or selecting objects, and collectible hotspots found by looking.
 
-Status: **Built** (S5.7, D-51): `RailSceneDef` data in `src/data/rail`; `RailView`, `RailMotion`, `RailLook`, `GazeTracker` and `RailHud` in `src/presentation/rail`; `RailStage` and `RailScene` in `src/cinematic`; the `TravelStep` sequence step. The gaze is a ray against each object's sphere (nearest wins) plus a world-layer ray-cast so walls hide things. Speed is capped at 2.5 m/s. Nothing in a run opens one yet (S5.10).
+Status: **Built** (S5.7, D-51): `RailSceneDef` data in `src/data/rail`; `RailView`, `RailMotion`, `RailLook`, `GazeTracker` and `RailHud` in `src/presentation/rail`; `RailStage` and `RailScene` in `src/cinematic`; the `TravelStep` sequence step. The gaze is a ray against each object's sphere (nearest wins) plus a world-layer ray-cast so walls hide things. Speed is capped at 2.5 m/s. The placeholder run opens one half way, through `StoryRailStage` (S5.10).
 
 ### 11.6 Presentation modes
 
 `PresentationMode` presets (flashback, dream, hallucination, delusion) bundle post-processing values, audio filters, panel styling and UI style; sequences switch them on and off.
 
-Status: **Built** (S5.8, D-48): `PresentationMode` resources in `content/presentation/`, `PresentationModeController` (fades and order-free blending), `PresentationModeDirector` (feeds `DistortionStack.overlay` and `AudioDirectorCore.set_muffle_floors()`). Panels and UI read `PresentationLook` when S5.6 and the story stage exist; the sequence step that calls it is S5.5.
+Status: **Built** (S5.8, D-48): `PresentationMode` resources in `content/presentation/`, `PresentationModeController` (fades and order-free blending), `PresentationModeDirector` (feeds `DistortionStack.overlay` and `AudioDirectorCore.set_muffle_floors()`). The sequence step (S5.5) reaches it through the story stages (S5.10); panels and UI do not read `PresentationLook` yet.
 
 ## 12. Meta
 

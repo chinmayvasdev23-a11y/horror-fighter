@@ -41,7 +41,8 @@ var world: WorldState
 var saves: SaveStore
 # One entry per run, oldest first:
 #   {"playthrough": int, "length": int, "entries": Array of key Strings in the
-#    order first seen in that run, "outcome": String, "" while it is running}
+#    order first seen in that run (a completed run's ending included), "outcome":
+#    String, "" while it is running}
 var history: Array[Dictionary] = []
 
 var _loaded: bool = false
@@ -147,7 +148,12 @@ func record_choice(choice_id: StringName, option_id: StringName) -> bool:
 func record_ending(ending_id: StringName) -> bool:
 	if ending_id == &"":
 		return false
-	return _record(ending_key(ending_id))
+	var ran: bool = not _open_entry().is_empty()
+	if not _record(ending_key(ending_id)):
+		return false
+	if not ran:
+		_add_to_history(_completed_entry(), ending_key(ending_id))
+	return true
 
 
 # --- Reading ----------------------------------------------------------------
@@ -193,12 +199,25 @@ func _record(key: StringName) -> bool:
 	if not world.mark_codex_seen(key):
 		GameLog.warn(&"codex", "not recorded, the key is over %d characters: %s" % [WorldState.MAX_NAME_LENGTH, key])
 		return false
-	var open: Dictionary = _open_entry()
-	if not open.is_empty():
-		var entries: Array = open["entries"]
-		if not entries.has(String(key)):
-			entries.append(String(key))
+	_add_to_history(_open_entry(), key)
 	return true
+
+
+func _add_to_history(run_entry: Dictionary, key: StringName) -> void:
+	if run_entry.is_empty():
+		return
+	var entries: Array = run_entry["entries"]
+	if not entries.has(String(key)):
+		entries.append(String(key))
+
+
+# The last run when it was completed. Its ending plays after the run has
+# ended (S5.10), so an ending still belongs to it until the next run begins.
+func _completed_entry() -> Dictionary:
+	if history.is_empty():
+		return {}
+	var last: Dictionary = history[history.size() - 1]
+	return last if str(last["outcome"]) == String(RunPlan.OUTCOME_COMPLETE) else {}
 
 
 func _open_entry() -> Dictionary:
