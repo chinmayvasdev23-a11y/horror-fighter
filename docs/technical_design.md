@@ -42,7 +42,7 @@ The code is layered. Lower layers never call upper layers; upper layers listen t
 | `InputSetup` | Registers input actions and default bindings at startup (keyboard, mouse, gamepad) and applies saved remaps | Built |
 | `SettingsService` | Loads, saves and exposes settings, including comfort and accessibility values | Built |
 | `SaveService` | Profile and run saves: JSON, versioned, migrated, written atomically | Built |
-| `RunService` | Owns the current run: playthrough index, run length, defeated bosses, seed (a thin wrapper over `RunSession`) | Built (S5.1, in review) |
+| `RunService` | Owns the current run: playthrough index, run length, defeated bosses, seed (a thin wrapper over `RunSession`) | Built (S5.1) |
 | `AudioDirector` | Audio events, parameters and states over a swappable backend | Built (S4.2); synthesised placeholders built (S4.3, in review) |
 | `DreadDirector` | Tension model that drives sound, image, camera, UI and animation distortion | Planned (P4) |
 | `ProgressionService` | Hidden power, achievements, collectibles, rewards | Planned (P6) |
@@ -83,7 +83,7 @@ Status: **Built**.
 - Writes go to `<file>.tmp` and are renamed over the target, so a crash mid-write never corrupts a save.
 - The logic lives in `SaveStore` (path injected, testable); `SaveService` wraps it.
 
-Status: **Built** (store, migrations, service). The run-resume contents are built (S5.1, in review): `RunPlan.to_dict()` in the `run` slot.
+Status: **Built** (store, migrations, service). The run-resume contents are built (S5.1): `RunPlan.to_dict()` in the `run` slot.
 
 ## 4. Combat simulation
 
@@ -492,7 +492,7 @@ Status: **Built** (S4.8, reviewed); climbing and colossus footsteps still have t
 - Roster validation: the roster must exceed the longest run (≥ 30 bosses for the current lengths).
 - Content scale for reference: 30 bosses give 870 one-way transitions; a 13-boss run shows 12 of them, a 29-boss run 28.
 
-Status: **Built** (`RunConfig`; `RunPlan`, `RunSession` and `RunService` in S5.1, in review).
+Status: **Built** (`RunConfig`; `RunPlan`, `RunSession` and `RunService` in S5.1).
 
 ### 11.2 Narrative model
 
