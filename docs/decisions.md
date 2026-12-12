@@ -122,6 +122,9 @@ Evidence: D-03 (deterministic fixed step); A3 §2 (hit detection after movement)
 
 **D-28 Gameplay effects at action times are data.** An action's `effect_time` and `effect_id` fire once (for example the heal in the heal action); `fx_cues` stay cosmetic (D-12).
 
+**D-45 Telegraphs follow the action's own clock (11 Dec 2026, S4.F1).** The presentation layer finds telegraphs itself: `TelegraphTracker` reads each boss fighter's `ActionExecutor` (action time, `run_serial`) and the action's `TelegraphCue`, so per-actor hit-stop and slow motion stretch the telegraph exactly as they stretch the swing. `EventBus.telegraph_started` carries `tracked: true` and `EventBus.telegraph_ended(actor_id)` closes it at the first active frame or when the move ends early; listeners keep a long fallback timer (`DreadDirector.TRACKED_TELEGRAPH_MAX`, 5 s) only in case a close never comes. The overlay ring's progress is set from the same action time. The simulation does not emit these events: it stays free of presentation concerns, and the tracker sees every action whichever brain started it.
+Evidence: S4.6 and S4.1 reviews (a slowed boss clock closed the ring and the mask before the hit). Consequence: whoever stages a fight adds a `FightFeel` (or its own tracker) for the fairness mask to work.
+
 ## Process
 
 **D-23 Testing and validation.** An in-repo headless test runner with no add-on dependencies. Every change is checked by the GDScript parser (gdtoolkit) and by a script that compares every engine call with the 4.7.2 class reference. The suite runs with `tools/run_tests.sh` (or `.ps1`). Update 4 Dec 2026: the official Godot 4.7.2 Linux build runs headless in the Claude workspace, so builders run the suite before handing work back; the static check stays as the fast first pass.
