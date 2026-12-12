@@ -503,7 +503,7 @@ Status: **Built** (`RunConfig`; `RunPlan`, `RunSession` and `RunService` in S5.1
 - **Next-boss candidates**: from the remaining roster, score = relation strength(A, B) + unseen-pair bonus + pacing constraints (tiers, set pieces at fixed positions) + seeded noise. The top 2–3 become the transition's choices; which choice leads where is hidden but learnable across playthroughs.
 - **Codex** (persistent): storylets seen, pairs seen, choices made, endings reached, per-playthrough history.
 
-Status: **Planned** (P5). Pending A7 for selection details.
+Status: **Partial** (S5.2): `WorldState` and `Predicate` (all kinds above plus DEVICE_FOUND and DEVICE_USED, D-47) are Built in `src/narrative`. `Storylet`, selection, the transition director, the codex and `BridgeTemplate` are Planned (P5). Pending A7 for selection details.
 
 ### 11.3 Sequencer
 
