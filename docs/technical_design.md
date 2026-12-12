@@ -42,7 +42,7 @@ The code is layered. Lower layers never call upper layers; upper layers listen t
 | `InputSetup` | Registers input actions and default bindings at startup (keyboard, mouse, gamepad) and applies saved remaps | Built |
 | `SettingsService` | Loads, saves and exposes settings, including comfort and accessibility values | Built |
 | `SaveService` | Profile and run saves: JSON, versioned, migrated, written atomically | Built |
-| `RunService` | Owns the current run: playthrough index, run length, defeated bosses, seed | Planned (P5) |
+| `RunService` | Owns the current run: playthrough index, run length, defeated bosses, seed (a thin wrapper over `RunSession`) | Built (S5.1) |
 | `AudioDirector` | Audio events, parameters and states over a swappable backend | Built (S4.2); synthesised placeholders built (S4.3, in review) |
 | `DreadDirector` | Tension model that drives sound, image, camera, UI and animation distortion | Planned (P4) |
 | `ProgressionService` | Hidden power, achievements, collectibles, rewards | Planned (P6) |
@@ -83,7 +83,7 @@ Status: **Built**.
 - Writes go to `<file>.tmp` and are renamed over the target, so a crash mid-write never corrupts a save.
 - The logic lives in `SaveStore` (path injected, testable); `SaveService` wraps it.
 
-Status: **Built** (store, migrations, service). The run-resume contents arrive with `RunService` (P5).
+Status: **Built** (store, migrations, service). The run-resume contents are built (S5.1): `RunPlan.to_dict()` in the `run` slot.
 
 ## 4. Combat simulation
 
@@ -487,11 +487,12 @@ Status: **Built** (S4.8, reviewed); climbing and colossus footsteps still have t
 ### 11.1 Run structure
 
 - `RunConfig`: the run lengths the player can pick at the start of a run, [13, 17, 23, 29], like a difficulty setting, and the default (D-24 revised).
-- `RunPlan`: playthrough index, length, run seed, ordered list of defeated bosses, outcomes, progress p.
+- `RunPlan` (pure): playthrough index, length, run seed, ordered list of defeated bosses, failed attempts per boss, the open fight, outcome (`complete` or `abandoned`), progress p. A defeat is another attempt, not the end of the run (D-46); each boss at most once per run.
+- `RunSession` (`RefCounted`) starts, saves (after every change), resumes and ends a `RunPlan` through a `SaveStore` and signals `started`, `boss_defeated` and `ended`; the autoload `RunService` forwards them to `EventBus.run_started`, `boss_defeated` and `run_ended`. `begin_encounter`/`finish_encounter` are what the transition flow (S5.4, S5.10) calls; `encounter_seed` gives the fight's seed.
 - Roster validation: the roster must exceed the longest run (≥ 30 bosses for the current lengths).
 - Content scale for reference: 30 bosses give 870 one-way transitions; a 13-boss run shows 12 of them, a 29-boss run 28.
 
-Status: **Built** (`RunConfig`); `RunPlan` and `RunService` are P5.
+Status: **Built** (`RunConfig`; `RunPlan`, `RunSession` and `RunService` in S5.1).
 
 ### 11.2 Narrative model
 
