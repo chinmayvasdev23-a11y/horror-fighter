@@ -8,7 +8,7 @@ paused: no
 | --- | --- | --- | --- |
 | M0-M2 | 0-2 | owner | passed (owner played 0.5 on 4 Dec 2026; fixes merged) |
 | M3 | 3 | owner | waiting (reviewer check passed 11 Dec 2026; play the five fights from F4 in the sandbox once S3.F4 is merged) |
-| M4 | 4 | reviewer | open |
+| M4 | 4 | reviewer | open (check 2 on 12 Dec 2026: sound and distortion respond; some comfort sliders and haptics are not wired in fights yet, fix S4.F2) |
 | M5 | 5 | owner | open |
 | M6 | 6 | reviewer | open |
 | M7 | 7 | owner | open |

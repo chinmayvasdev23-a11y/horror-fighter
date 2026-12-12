@@ -531,7 +531,23 @@ M4 asks that dread sound and distortion respond to the fight, but no fight added
 - Found while testing: a capture that changes a setting must put it back and call `SettingsService.save_now()`; a saved `comfort/distortion` of 0 made `test_distortion_scene` fail in later runs in the same workspace (that test reads the saved settings).
 - Not done here (for later steps or the M4 check): the bot fights in `tools/ci/capture.gd` still run without the feel; the director is not switched off in intros and phase cutscenes (`set_active`); arm-group executors (many-armed bosses) are not watched; camera FOV breathing, uncanny intensity and UI glitch still have no listener of `dread_changed`; the retro material (S4.5), haptics (S4.8) and the flash limiter (S4.7) are not wired in.
 
+**S4.F2 Finish wiring the stage-4 systems into the fights** · Sonnet · Fix (found in the M4 gate check, 12 Dec 2026) · Needs: S4.F1
+The second M4 check passed on dread sound and distortion (see S4.11), but some stage-4 systems and settings still do nothing in the playable fights (`FightSelect`, F4 in the sandbox). Wire them through `FightFeel` (or nodes it owns), without changing the systems themselves:
+- Haptics: add a `HapticsDirector` and bind the player's health, as `src/debug/sandbox.gd` already does. The "Controller vibration" and "Heartbeat vibration" sliders then act in fights.
+- `dread_changed` listeners: camera FOV breathing and roll on the fight camera (`CameraRig`, scaled by `comfort/fov_effects`, already applied by `DreadDirectorCore`), and uncanny intensity on the boss mannequins' uncanny layers (scaled by `comfort/uncanny_motion`). Until now the "Field of view effects" and "Uncanny motion" sliders had nothing to act on.
+- Retro look (S4.5): the display setting "Retro look" and its sliders reach the fight's meshes through `RenderSettings` / `PsxMaterial`, as in the `retro` capture.
+- Cutscenes: switch the director off (`DreadDirector.set_active(false)`) while an intro or phase cutscene or a special runs, if those exist in the fight flow; back on afterwards.
+- Capture: the five bot fights in `tools/ci/capture.gd` run with the feel (without sound), so the sheets show what a player sees; add `feel_fight` shots with FOV and uncanny effects at high tension and with both sliders at 0.
+- Tests: haptics bound in the duelist fight; FOV offset and uncanny intensity rise with tension and are 0 with their sliders at 0; the synth bed levels follow tension (the reviewer's check below is a starting point).
+Not in this step: arm-group executors for many-armed bosses, UI glitch, ghosting's feedback buffer, weapon trails.
+
 **S4.11 Gate M4** · Opus review, you test.
+- Gate check 1 (11 Dec 2026, reviewer): not passed. Nothing in a fight responded (fix S4.F1).
+- Gate check 2 (12 Dec 2026, 02:41 reviewer run, on `main` after S4.F1): **dread sound and distortion respond to the fight: yes.**
+  - Capture `feel_fight`: tension 0.15 at the start with almost no distortion; about 0.75 after hits, with grain, vignette and desaturation; while a duelist telegraph is open, the warp drops to 0.13 and the boss stays sharp; with comfort distortion at 0 the image is clean. Sheets `dread`, `distortion` (including photosensitivity and the telegraph rings) and `settings_menu` look right. The bot fights had 0 rule breaks.
+  - Sound (a scratch headless test in the duelist fight; the dummy audio driver plays nothing, so it renders the synth sources directly, one second each): at tension 0.15, drone RMS 0.054, heartbeat 0.024 at 73 bpm, wind 0.030, music intensity 0.15. After six hits, at tension 0.59: drone 0.195, heartbeat 0.114 at 107 bpm, wind 0.207, music intensity 0.59. Whispers stay silent up to 0.59. The `audio/dread` slider at 0 puts the Dread bus at -80 dB, and back at 1 it returns to 0 dB.
+  - **Comfort sliders work: only partly.** Distortion and its channels, camera shake, flash reduction and photosensitivity mode act in fights. Controller vibration, heartbeat vibration, field-of-view effects and uncanny motion have nothing to act on there (no haptics node, no `dread_changed` listener), and the retro look is not applied in fights. This became fix step S4.F2. M4 stays `open`; the next check after S4.F2 is merged should be short.
+  - Still for the owner's ears and hands (not checkable headless): how loud and how good the bed and music are on a real driver, and how the rumble feels on a real pad. These go in the M5 play list.
 
 ## Stage 5: Story framework
 
