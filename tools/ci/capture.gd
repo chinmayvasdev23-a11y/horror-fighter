@@ -324,6 +324,111 @@ func _scenario_sandbox() -> void:
 	await close(sb)
 
 
+# The first-person path scene (S5.7): the walk, a line at the portrait, the
+# dwell ring, a note, the hidden doll, the choice with names over the doors,
+# the answer, and large captions. Driven at 60 steps a second whatever the
+# rendering speed.
+func _scenario_rail() -> void:
+	var saved_size: Variant = SettingsService.get_value("captions/size")
+	SettingsService.set_value("captions/size", 1.0)
+	var holder: Node3D = Node3D.new()
+	add_child(holder)
+	PlaceholderRail.build_world(holder)
+	var rail: RailScene = RailScene.new()
+	holder.add_child(rail)
+	rail.set_process(false)
+	var view: RailView = rail.view
+	view.set_physics_process(false)
+	rail.play(PlaceholderRail.definition())
+	await physics(4)
+	_rail_run(rail, 1.3)
+	await frames(3)
+	await shot("walking")
+	_rail_walk(rail)
+	await frames(3)
+	print("capture: rail portrait stop, eye %s, heading %.0f deg, line '%s'" % [str(view.eye()), rad_to_deg(view.look.base_yaw), view.hud.line_text()])
+	await shot("portrait_stop")
+	view.look_toward(PlaceholderRail.PORTRAIT_AT)
+	_rail_gaze(rail, 0.6)
+	await frames(3)
+	print("capture: rail dwell %.2f on '%s'" % [view.hud.ring_fraction(), view.hud.name_text()])
+	await shot("dwell")
+	_rail_gaze(rail, 0.6)
+	await frames(3)
+	print("capture: rail examined, note '%s', flag %s" % [view.hud.note_text(), str(rail.stage.get_flag(PlaceholderRail.FLAG_PORTRAIT))])
+	await shot("examined")
+	view.look_toward(PlaceholderRail.DOLL_AT)
+	_rail_run(rail, 0.1)
+	_rail_gaze(rail, 1.0)
+	await frames(3)
+	print("capture: rail doll found %s, look yaw %.0f pitch %.0f deg" % [str(view.is_found(PlaceholderRail.DOLL)), rad_to_deg(view.look.yaw), rad_to_deg(view.look.pitch)])
+	await shot("doll_found")
+	view.press(InputActions.INTERACT)
+	_rail_walk(rail)
+	view.look_toward(Vector3(0.0, 1.45, -12.0))
+	_rail_run(rail, 0.1)
+	await frames(3)
+	await shot("doors")
+	view.press(InputActions.INTERACT)
+	_rail_run(rail, 0.1)
+	_rail_gaze(rail, 0.1)
+	await frames(3)
+	await shot("choice")
+	view.look_toward(view.answer_object(2).position)
+	_rail_run(rail, 0.1)
+	_rail_gaze(rail, 0.9)
+	await frames(3)
+	print("capture: rail spot dwell %.2f, spot %s" % [view.hud.ring_fraction(), str(view.is_spot(2))])
+	await shot("spot_dwell")
+	view.look_toward(PlaceholderRail.RIGHT_DOOR_AT)
+	_rail_run(rail, 0.1)
+	_rail_gaze(rail, 0.9)
+	await frames(3)
+	print("capture: rail choice dwell %.2f on '%s'" % [view.hud.ring_fraction(), view.hud.name_text()])
+	await shot("choice_dwell")
+	_rail_gaze(rail, 0.8)
+	_rail_run(rail, 0.2)
+	await frames(3)
+	print("capture: rail chose %s, line '%s'" % [rail.sequencer.choice(PlaceholderRail.CHOICE), view.hud.line_text()])
+	await shot("chosen")
+	SettingsService.set_value("captions/size", 2.0)
+	rail.play(PlaceholderRail.definition())
+	await physics(4)
+	_rail_walk(rail)
+	view.press(InputActions.INTERACT)
+	_rail_run(rail, 0.1)
+	_rail_walk(rail)
+	view.press(InputActions.INTERACT)
+	_rail_run(rail, 0.1)
+	_rail_gaze(rail, 0.1)
+	await frames(3)
+	await shot("choice_large_text")
+	SettingsService.set_value("captions/size", saved_size)
+	SettingsService.save_now()
+	await close(holder)
+
+
+func _rail_run(rail: RailScene, seconds: float) -> void:
+	for i: int in int(round(seconds * 60.0)):
+		rail.step(1.0 / 60.0)
+
+
+# Walks until the camera stands, and a second more for the view to settle.
+func _rail_walk(rail: RailScene) -> void:
+	# A press only reaches the sequence on its next tick, which starts the walk.
+	_rail_run(rail, 0.1)
+	var count: int = 0
+	while rail.view.is_moving() and count < 1200:
+		rail.step(1.0 / 60.0)
+		count += 1
+	_rail_run(rail, 1.0)
+
+
+func _rail_gaze(rail: RailScene, seconds: float) -> void:
+	for i: int in int(round(seconds * 60.0)):
+		rail.view.look_step(1.0 / 60.0)
+
+
 # Captions (S4.9) over the sandbox: speech with a speaker, three sounds with
 # directions (one from a world position, one repeated), then the large size
 # with no background, then speaker names and sound captions turned off.
